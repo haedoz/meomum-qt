@@ -13,42 +13,6 @@ document.addEventListener('selectionchange', () => {
   if (editor === document.activeElement) selectionTrackers.get(editor)?.();
 });
 
-let dockFrame;
-function refreshDock() {
-  if (dockFrame) return;
-  dockFrame = requestAnimationFrame(() => {
-    dockFrame = undefined;
-    for (const slot of document.querySelectorAll('.reflection-toolbar-slot:not([hidden])')) {
-      const shell = slot.parentElement;
-      const dock = slot.firstElementChild;
-      const viewport = window.visualViewport;
-      const focused = shell.contains(document.activeElement);
-      const mobile = matchMedia('(pointer: coarse)').matches;
-      const viewportTop = viewport?.offsetTop ?? 0;
-      const headerBottom = document.querySelector('.top')?.getBoundingClientRect().bottom ?? 0;
-      const top = Math.max(viewportTop, headerBottom);
-      const anchor = shell.getBoundingClientRect();
-      const fixed = mobile && focused && anchor.top <= top;
-      if (fixed) {
-        slot.style.minHeight = dock.offsetHeight + 'px';
-        dock.style.setProperty('--dock-top', top + 'px');
-        dock.style.setProperty('--dock-left', anchor.left + 'px');
-        dock.style.setProperty('--dock-width', anchor.width + 'px');
-      } else {
-        slot.style.removeProperty('min-height');
-      }
-      slot.classList.toggle('reflection-toolbar-fixed', fixed);
-      dock.classList.toggle('reflection-toolbar-pinned', fixed || slot.getBoundingClientRect().top > anchor.top + 1);
-    }
-  });
-}
-window.addEventListener('scroll',refreshDock,{passive:true});
-window.addEventListener('resize',refreshDock);
-window.visualViewport?.addEventListener('resize',refreshDock);
-window.visualViewport?.addEventListener('scroll',refreshDock,{passive:true});
-document.addEventListener('focusin',refreshDock);
-document.addEventListener('focusout',refreshDock);
-
 const safeColor = /^(#[a-f0-9]{3,8}|rgba?\([\d.,%\s]+\))$/i;
 
 function webUrl(value) {
@@ -380,7 +344,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
   dockSlot.append(dock);
   shell.prepend(dockSlot);
-  refreshDock();
   let range, historyIndex = 0;
   const history = [editor.innerHTML];
   const remember = () => {
@@ -716,8 +679,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       removeQuoteStyle(window.getSelection(),quote);
       return true;
     });
-    tool('굵게','B',() => { closePanel(); command('bold'); },'reflection-tool-symbol reflection-tool-bold reflection-tool-section');
-    tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline');
+    const bold = tool('굵게','B',() => { closePanel(); command('bold'); },'reflection-tool-symbol reflection-tool-bold reflection-tool-section');
+    const underline = tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline');
     tool('구분선','—',() => { closePanel(); insertAttachment(make('hr')); },'reflection-tool-symbol');
 
     function colorPicker(label,value,apply,icon) {
@@ -757,6 +720,47 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       })),trigger);
     },'reflection-icon-tool');
     palette.setAttribute('aria-expanded','false');
+
+    const quickTools = make('div',{class:'reflection-toolbar reflection-selection-tools',role:'group','aria-label':'선택한 글 서식',hidden:''});
+    const originals = [bold,underline,...swatches];
+    const quickButtons = originals.map(original => {
+      const button = original.cloneNode(true);
+      button.classList.remove('reflection-tool-section');
+      button.addEventListener('click',() => {
+        quickTools.hidden = true;
+        original.click();
+      });
+      quickTools.append(button);
+      return button;
+    });
+    quickTools.addEventListener('pointerdown',event => event.preventDefault());
+    quickTools.addEventListener('mousedown',event => event.preventDefault());
+    shell.append(quickTools);
+
+    function showSelectionTools() {
+      remember();
+      const selection = window.getSelection();
+      if (!range || !selection?.rangeCount || selection.isCollapsed || !editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+        quickTools.hidden = true;
+        return;
+      }
+      const target = range.getClientRects()[0];
+      if (!target) { quickTools.hidden = true; return; }
+      const bounds = shell.getBoundingClientRect();
+      const viewportTop = window.visualViewport?.offsetTop ?? 0;
+      const headerBottom = document.querySelector('.top')?.getBoundingClientRect().bottom ?? 0;
+      quickButtons.slice(2).forEach((button,index) => button.style.setProperty('--reflection-swatch',colors[index]));
+      quickTools.hidden = false;
+      const width = quickTools.offsetWidth;
+      const left = target.left - bounds.left + (target.width - width) / 2;
+      const above = target.top - quickTools.offsetHeight - 8;
+      quickTools.style.left = Math.max(0,Math.min(bounds.width - width,left)) + 'px';
+      quickTools.style.top = ((above >= Math.max(viewportTop,headerBottom) ? above : target.bottom + 8) - bounds.top) + 'px';
+    }
+    selectionTrackers.set(editor,showSelectionTools);
+    editor.addEventListener('dblclick',showSelectionTools);
+    editor.addEventListener('focusout',() => { quickTools.hidden = true; });
+
   }
 
   const photo = make('input',{type:'file',accept:'image/*',multiple:'',hidden:''});

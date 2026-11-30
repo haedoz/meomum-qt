@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko" class="app-booting" data-palette="gray">
+<html lang="ko" data-palette="gray">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="meomum-pages-v385">
+<meta name="app-version" content="meomum-pages-v386">
 <meta name="description" content="말씀을 읽고 묵상을 남기는 나만의 QT 노트">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="로그바이블">
-<link rel="apple-touch-icon" href="./icon-180-v3.png"><link rel="manifest" href="./manifest.webmanifest?v=6">
+<link rel="apple-touch-icon" href="./icon-180-v3.png"><link rel="manifest" href="./manifest.webmanifest?v=7">
 <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <title>로그바이블</title>
 <script>
@@ -23,7 +23,6 @@
  root.dataset.appearance=dark?'dark':'light';
  root.style.colorScheme=dark?'dark':'only light';
  root.style.backgroundColor=background;
- root.style.setProperty('--launch-paper',background);
  document.querySelector('meta[name=color-scheme]').content=dark?'dark':'only light';
  const theme=document.createElement('meta');
  theme.name='theme-color';
@@ -31,13 +30,9 @@
  document.head.append(theme);
 })();
 </script>
-<style>
-html.app-booting,html.app-booting body{background:var(--launch-paper,Canvas)}
-html.app-booting #main > [data-launch-placeholder],html.app-booting .top-actions,html.app-booting .bottom{visibility:hidden}
-</style>
-<link rel="modulepreload" href="./app.js?v=384">
-<link rel="stylesheet" data-app-style href="./style.css?v=384">
-<script type="module" src="./app-loader.js?v=384"></script>
+<link rel="modulepreload" href="./app.js?v=386">
+<link rel="stylesheet" data-app-style href="./style.css?v=386">
+<script type="module" src="./app-loader.js?v=386"></script>
 </head>
 <body>
 <header class="top"><div class="frame top-inner"><div class="top-start"><button class="back-button icon-action" data-action="back" data-icon="back" aria-label="뒤로가기" hidden></button><a class="brand" href="#today"><span class="brand-icon" data-icon="brandBook"></span><span class="brand-name">로그바이블</span></a></div><div class="top-actions">
@@ -50,7 +45,7 @@ html.app-booting #main > [data-launch-placeholder],html.app-booting .top-actions
 <button class="settings" data-nav="settings" aria-label="저장 및 설정" data-icon="settings"></button>
 </div></div></header>
 <div class="workspace">
-<main id="main" class="frame" tabindex="-1" aria-label="QT 기록"><p data-launch-placeholder>말씀 노트를 열고 있어요…</p></main>
+<main id="main" class="frame" tabindex="-1" aria-label="QT 기록"></main>
 <nav class="bottom" aria-label="주 메뉴"><div class="frame nav-inner">
 <button data-nav="today"><span data-icon="sun"></span>오늘</button><button data-nav="bible"><span data-icon="book"></span>성경</button><button data-nav="calendar"><span data-icon="calendar"></span>캘린더</button><button data-nav="atlas"><span data-icon="library"></span>자료실</button><button data-nav="records"><span data-icon="folder"></span>기록실</button>
 </div></nav>
