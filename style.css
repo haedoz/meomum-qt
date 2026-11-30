@@ -4430,11 +4430,22 @@ textarea.reflection-source[hidden],
   background: transparent !important;
   min-width: 0;
 }
-.reflection-toolbar-dock {
+.reflection-toolbar-slot {
   position: sticky;
   top: calc(var(--top-bar-height) + env(safe-area-inset-top));
   z-index: 4;
   min-width: 0;
+}
+.reflection-toolbar-dock { position: relative; }
+.reflection-toolbar-slot.reflection-toolbar-keyboard { min-height: 44px; }
+.reflection-toolbar-keyboard > .reflection-toolbar-dock {
+  position: fixed;
+  top: var(--reflection-dock-top);
+  left: var(--reflection-dock-left);
+  width: var(--reflection-dock-width);
+}
+.reflection-toolbar-keyboard .reflection-tool-panel:not([hidden]) {
+  max-height: min(230px, var(--reflection-dock-room));
 }
 .reflection-editor {
   position: relative;
@@ -4657,6 +4668,13 @@ textarea.reflection-source[hidden],
   font: 700 25px/.8 Georgia, serif;
   transform: translateY(4px);
 }
+.reflection-choice-preview[data-preview=quote-none]::after {
+  content: '×';
+  width: auto;
+  height: auto;
+  border: 0;
+  font: 550 16px/1 system-ui, sans-serif;
+}
 .reflection-tool-panel input[type=url] {
   flex: 1 0 8rem;
   min-width: 0;
@@ -4732,16 +4750,31 @@ textarea.reflection-source[hidden],
   background: var(--light);
 }
 .reflection-editor-body blockquote[data-quote-style=mark] {
-  position: relative;
-  padding: .5em .7em .5em 1.8em;
+  padding: .15em 0;
   border: 0;
 }
-.reflection-editor-body blockquote[data-quote-style=mark]::before {
-  position: absolute;
-  inset: .15em auto auto 0;
+.reflection-editor-body blockquote[data-quote-style=mark]:not(:has(> :is(div,p,h2,h3):first-child))::before,
+.reflection-editor-body blockquote[data-quote-style=mark] > :is(div,p,h2,h3):first-child::before {
   content: '“';
+  margin-inline-end: .13em;
+}
+.reflection-editor-body blockquote[data-quote-style=mark]:not(:has(> :is(div,p,h2,h3):last-child))::after,
+.reflection-editor-body blockquote[data-quote-style=mark] > :is(div,p,h2,h3):last-child::after {
+  content: '”';
+  margin-inline-start: .13em;
+}
+.reflection-editor-body blockquote[data-quote-style=mark]::before,
+.reflection-editor-body blockquote[data-quote-style=mark]::after,
+.reflection-editor-body blockquote[data-quote-style=mark] > :is(div,p,h2,h3):is(:first-child,:last-child)::before,
+.reflection-editor-body blockquote[data-quote-style=mark] > :is(div,p,h2,h3):is(:first-child,:last-child)::after {
   color: var(--muted);
-  font: 2.2em/1 Georgia, serif;
+  font: 600 1.15em/1 Georgia, serif;
+}
+.reflection-editor-body blockquote.reflection-empty-quote::before,
+.reflection-editor-body blockquote.reflection-empty-quote::after,
+.reflection-editor-body blockquote.reflection-empty-quote > :is(div,p,h2,h3)::before,
+.reflection-editor-body blockquote.reflection-empty-quote > :is(div,p,h2,h3)::after {
+  content: none !important;
 }
 .reflection-image-row {
   display: grid;
