@@ -23,7 +23,7 @@ function refreshDock() {
     const keyboardOpen = viewport && layoutHeight - viewport.height * viewport.scale > 100;
     const activeEditor = keyboardOpen && document.activeElement?.closest('.reflection-editor');
     const header = activeEditor && document.querySelector('.top')?.getBoundingClientRect();
-    for (const dock of document.querySelectorAll('.reflection-toolbar-dock')) {
+    for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden]) > .reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
       const noteKeyboard = editor === activeEditor && slot.classList.contains('reflection-toolbar-note');
@@ -380,6 +380,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
   if (field.closest('.journal-editor,.prayer-editor,.thought-editor')) dockSlot.classList.add('reflection-toolbar-note');
   dock.append(toolbar);
+  if (field.closest('.prayer-editor,.thought-editor')) dockSlot.hidden = true;
   dockSlot.append(dock);
   shell.prepend(dockSlot);
   refreshDock();

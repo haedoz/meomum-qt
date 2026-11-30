@@ -4437,6 +4437,11 @@ textarea.reflection-source[hidden],
   min-width: 0;
 }
 .reflection-toolbar-slot.reflection-toolbar-editing-inline { position: relative; top: auto; }
+.reflection-toolbar-slot[hidden] { display: none; }
+.reflection-toolbar-slot[hidden] + .reflection-editor-body[contenteditable=true] {
+  border-top: 1px solid var(--line);
+  border-radius: 9px;
+}
 .reflection-toolbar-dock { position: relative; }
 .reflection-toolbar-editing-inline > .reflection-toolbar-dock {
   transform: translateY(var(--reflection-dock-shift, 0px));
