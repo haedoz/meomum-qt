@@ -26,15 +26,8 @@ function refreshDock() {
     for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden]) > .reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
-      const noteKeyboard = editor === activeEditor && slot.classList.contains('reflection-toolbar-note');
-      slot.classList.toggle('reflection-toolbar-editing-inline',noteKeyboard);
       const bounds = slot.getBoundingClientRect();
-      const keyboard = editor === activeEditor && bounds.width > 0 && !noteKeyboard;
-      const offset = noteKeyboard ? Math.max(0,viewport.offsetTop,header?.bottom || 0) - bounds.top : 0;
-      if (noteKeyboard) {
-        dock.style.setProperty('--reflection-dock-shift',Math.max(0,offset)+'px');
-        dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.offsetTop+viewport.height-Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0)-50)+'px');
-      }
+      const keyboard = editor === activeEditor && bounds.width > 0;
       if (keyboard) {
         const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
         const left = Math.max(bounds.left,viewport.offsetLeft);
@@ -45,7 +38,7 @@ function refreshDock() {
         dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.offsetTop+viewport.height-top-50)+'px');
       }
       slot.classList.toggle('reflection-toolbar-keyboard',keyboard);
-      dock.classList.toggle('reflection-toolbar-pinned',noteKeyboard ? offset > 0 : keyboard || bounds.top > editor.getBoundingClientRect().top + 1);
+      dock.classList.toggle('reflection-toolbar-pinned',keyboard || bounds.top > editor.getBoundingClientRect().top + 1);
     }
   },0);
 }
@@ -378,7 +371,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const toolbar = make('div',{class:'reflection-toolbar',role:'group','aria-label':'묵상 편집 도구'});
   const dock = make('div',{class:'reflection-toolbar-dock'});
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
-  if (field.closest('.journal-editor,.prayer-editor,.thought-editor')) dockSlot.classList.add('reflection-toolbar-note');
   dock.append(toolbar);
   if (field.closest('.prayer-editor,.thought-editor')) dockSlot.hidden = true;
   dockSlot.append(dock);
@@ -717,7 +709,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     removeQuoteStyle(window.getSelection(),quote);
     return true;
   });
-  tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline reflection-tool-section');
+  tool('굵게','B',() => { closePanel(); command('bold'); },'reflection-tool-symbol reflection-tool-bold reflection-tool-section');
+  tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline');
   tool('구분선','—',() => { closePanel(); insertAttachment(make('hr')); },'reflection-tool-symbol');
 
   function colorPicker(label,value,apply,icon) {
