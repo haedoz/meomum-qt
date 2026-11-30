@@ -4436,11 +4436,26 @@ textarea.reflection-source[hidden],
   z-index: 4;
   min-width: 0;
 }
-.reflection-toolbar-slot.reflection-toolbar-journal-editing { position: relative; top: auto; }
 .reflection-toolbar-slot[hidden] { display: none; }
 .reflection-toolbar-slot[hidden] + .reflection-editor-body[contenteditable=true] {
   border-top: 1px solid var(--line);
   border-radius: 9px;
+}
+.reflection-toolbar-slot.reflection-toolbar-parked,
+.reflection-toolbar-slot.reflection-toolbar-attachments { position: relative; top: auto; }
+.reflection-toolbar-parked + .reflection-editor-body[contenteditable=true] {
+  border-top: 1px solid var(--line);
+  border-radius: 9px;
+}
+body > .reflection-toolbar-dock.reflection-toolbar-floating {
+  position: fixed;
+  z-index: 7;
+  top: var(--reflection-dock-top);
+  left: var(--reflection-dock-left);
+  width: var(--reflection-dock-width);
+}
+.reflection-toolbar-floating .reflection-tool-panel:not([hidden]) {
+  max-height: min(230px, var(--reflection-dock-room));
 }
 .reflection-toolbar-dock { position: relative; }
 .reflection-toolbar-slot.reflection-toolbar-keyboard { min-height: 44px; }

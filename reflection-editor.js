@@ -13,7 +13,7 @@ document.addEventListener('selectionchange', () => {
   if (editor === document.activeElement) selectionTrackers.get(editor)?.();
 });
 
-let dockUpdate;
+let dockUpdate, floatingJournal;
 function refreshDock() {
   if (dockUpdate) return;
   dockUpdate = setTimeout(() => {
@@ -21,21 +21,44 @@ function refreshDock() {
     const viewport = window.visualViewport;
     const layoutHeight = Math.max(window.innerHeight,document.documentElement.clientHeight);
     const keyboardOpen = viewport && layoutHeight - viewport.height * viewport.scale > 100;
-    const activeEditor = keyboardOpen && document.activeElement?.closest('.reflection-editor');
+    const focused = document.activeElement;
+    const activeEditor = keyboardOpen && (focused?.closest('.reflection-editor') ||
+      (floatingJournal?.dock.contains(focused) && floatingJournal.slot.parentElement));
+    if (floatingJournal && (!floatingJournal.slot.isConnected || floatingJournal.slot.parentElement !== activeEditor)) {
+      const {dock,slot} = floatingJournal;
+      dock.classList.remove('reflection-toolbar-floating');
+      slot.classList.remove('reflection-toolbar-parked');
+      if (slot.isConnected) slot.append(dock);
+      else dock.remove();
+      floatingJournal = undefined;
+    }
+    const journalSlot = activeEditor && activeEditor.querySelector('.reflection-toolbar-journal');
+    if (journalSlot && !floatingJournal) {
+      const dock = journalSlot.firstElementChild;
+      if (dock) {
+        floatingJournal = {dock,slot:journalSlot};
+        journalSlot.classList.add('reflection-toolbar-parked');
+        dock.classList.add('reflection-toolbar-floating','reflection-toolbar-pinned');
+        document.body.append(dock);
+      }
+    }
+    if (floatingJournal) {
+      const {dock,slot} = floatingJournal;
+      const bounds = slot.getBoundingClientRect();
+      const top = Math.max(0,viewport.offsetTop);
+      dock.style.setProperty('--reflection-dock-top',top+'px');
+      dock.style.setProperty('--reflection-dock-left',bounds.left+'px');
+      dock.style.setProperty('--reflection-dock-width',bounds.width+'px');
+      dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.height-50)+'px');
+    }
     const header = activeEditor && document.querySelector('.top')?.getBoundingClientRect();
-    for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden]) > .reflection-toolbar-dock')) {
+    for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden],.reflection-toolbar-attachments) > .reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
-      const journal = slot.classList.contains('reflection-toolbar-journal');
-      const journalEditing = journal && editor === activeEditor;
-      slot.classList.toggle('reflection-toolbar-journal-editing',journalEditing);
       const bounds = slot.getBoundingClientRect();
-      const visibleTop = viewport?.offsetTop || 0;
-      const stickyTop = journal ? visibleTop : Math.max(visibleTop,header?.bottom || 0);
-      const keyboard = editor === activeEditor && bounds.width > 0 &&
-        (!journal || bounds.top < stickyTop - 1);
+      const keyboard = editor === activeEditor && bounds.width > 0;
       if (keyboard) {
-        const top = Math.max(bounds.top,stickyTop);
+        const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
         const left = Math.max(bounds.left,viewport.offsetLeft);
         const right = Math.min(bounds.right,viewport.offsetLeft + viewport.width);
         dock.style.setProperty('--reflection-dock-top',top+'px');
@@ -377,9 +400,14 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const toolbar = make('div',{class:'reflection-toolbar',role:'group','aria-label':'묵상 편집 도구'});
   const dock = make('div',{class:'reflection-toolbar-dock'});
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
-  if (field.closest('.journal-editor')) dockSlot.classList.add('reflection-toolbar-journal');
   dock.append(toolbar);
-  if (field.closest('.prayer-editor,.thought-editor')) dockSlot.hidden = true;
+  const attachmentsOnly = Boolean(field.closest('.thought-editor'));
+  if (field.closest('.prayer-editor')) dockSlot.hidden = true;
+  if (field.closest('.journal-editor')) dockSlot.classList.add('reflection-toolbar-journal');
+  if (attachmentsOnly) {
+    dockSlot.classList.add('reflection-toolbar-attachments');
+    toolbar.setAttribute('aria-label','첨부 도구');
+  }
   dockSlot.append(dock);
   shell.prepend(dockSlot);
   refreshDock();
@@ -666,97 +694,101 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     },style);
     trigger.setAttribute('aria-expanded','false');
   }
-  shell.addEventListener('keydown',event => {
+  function closePanelWithEscape(event) {
     if (event.key !== 'Escape' || panel.hidden) return;
     event.stopPropagation();
     closePanel();
     restore();
-  });
-
-  menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => toggleValue('formatBlock',value,'p'));
-  menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => toggleValue('fontSize',value,'3'));
-  function removeQuoteStyle(selection,quote) {
-    if (!selection.rangeCount) return;
-    const selected = selection.getRangeAt(0);
-    let {startContainer,endContainer,startOffset,endOffset} = selected;
-    const body = make('div');
-    body.append(...quote.childNodes);
-    quote.replaceWith(body);
-    if (startContainer === quote) startContainer = body;
-    if (endContainer === quote) endContainer = body;
-    if (editor.contains(startContainer) && editor.contains(endContainer)) {
-      const remaining = document.createRange();
-      remaining.setStart(startContainer,Math.min(startOffset,startContainer.length ?? startContainer.childNodes.length));
-      remaining.setEnd(endContainer,Math.min(endOffset,endContainer.length ?? endContainer.childNodes.length));
-      selection.removeAllRanges();
-      selection.addRange(remaining);
-    }
-    sync();
   }
-  menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
-    restore();
-    const selection = window.getSelection();
-    const current = selection.anchorNode;
-    const quote = (current?.nodeType === Node.ELEMENT_NODE ? current : current?.parentElement)?.closest('blockquote');
-    if (quote && editor.contains(quote) && quote.contains(selection.focusNode)) quote.dataset.quoteStyle = value;
-    else {
-      const existing = new Set(editor.querySelectorAll('blockquote'));
-      document.execCommand('formatBlock',false,'blockquote');
-      for (const block of editor.querySelectorAll('blockquote')) {
-        if (!existing.has(block)) block.dataset.quoteStyle = value;
+  shell.addEventListener('keydown',closePanelWithEscape);
+  dock.addEventListener('keydown',closePanelWithEscape);
+
+  if (!attachmentsOnly) {
+    menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => toggleValue('formatBlock',value,'p'));
+    menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => toggleValue('fontSize',value,'3'));
+    function removeQuoteStyle(selection,quote) {
+      if (!selection.rangeCount) return;
+      const selected = selection.getRangeAt(0);
+      let {startContainer,endContainer,startOffset,endOffset} = selected;
+      const body = make('div');
+      body.append(...quote.childNodes);
+      quote.replaceWith(body);
+      if (startContainer === quote) startContainer = body;
+      if (endContainer === quote) endContainer = body;
+      if (editor.contains(startContainer) && editor.contains(endContainer)) {
+        const remaining = document.createRange();
+        remaining.setStart(startContainer,Math.min(startOffset,startContainer.length ?? startContainer.childNodes.length));
+        remaining.setEnd(endContainer,Math.min(endOffset,endContainer.length ?? endContainer.childNodes.length));
+        selection.removeAllRanges();
+        selection.addRange(remaining);
       }
+      sync();
     }
-    sync();
-  },'',() => {
-    const node = range?.commonAncestorContainer;
-    const quote = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('blockquote');
-    if (!quote || !editor.contains(quote)) return false;
-    closePanel();
-    restore();
-    removeQuoteStyle(window.getSelection(),quote);
-    return true;
-  });
-  tool('굵게','B',() => { closePanel(); command('bold'); },'reflection-tool-symbol reflection-tool-bold reflection-tool-section');
-  tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline');
-  tool('구분선','—',() => { closePanel(); insertAttachment(make('hr')); },'reflection-tool-symbol');
-
-  function colorPicker(label,value,apply,icon) {
-    const wrapper = make('label',{class:'reflection-color-picker',title:label},icon ? '' : label);
-    const input = make('input',{type:'color','aria-label':label,value});
-    if (icon) {
-      wrapper.classList.add('reflection-text-color');
-      wrapper.style.setProperty('--reflection-text-swatch',value);
-      wrapper.append(icon);
-      input.addEventListener('input',() => wrapper.style.setProperty('--reflection-text-swatch',input.value));
-    }
-    input.addEventListener('change',() => {
-      if (icon) wrapper.style.setProperty('--reflection-text-swatch',input.value);
-      apply(input.value);
+    menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
+      restore();
+      const selection = window.getSelection();
+      const current = selection.anchorNode;
+      const quote = (current?.nodeType === Node.ELEMENT_NODE ? current : current?.parentElement)?.closest('blockquote');
+      if (quote && editor.contains(quote) && quote.contains(selection.focusNode)) quote.dataset.quoteStyle = value;
+      else {
+        const existing = new Set(editor.querySelectorAll('blockquote'));
+        document.execCommand('formatBlock',false,'blockquote');
+        for (const block of editor.querySelectorAll('blockquote')) {
+          if (!existing.has(block)) block.dataset.quoteStyle = value;
+        }
+      }
+      sync();
+    },'',() => {
+      const node = range?.commonAncestorContainer;
+      const quote = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('blockquote');
+      if (!quote || !editor.contains(quote)) return false;
+      closePanel();
+      restore();
+      removeQuoteStyle(window.getSelection(),quote);
+      return true;
     });
-    wrapper.append(input);
-    return wrapper;
+    tool('굵게','B',() => { closePanel(); command('bold'); },'reflection-tool-symbol reflection-tool-bold reflection-tool-section');
+    tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline');
+    tool('구분선','—',() => { closePanel(); insertAttachment(make('hr')); },'reflection-tool-symbol');
+
+    function colorPicker(label,value,apply,icon) {
+      const wrapper = make('label',{class:'reflection-color-picker',title:label},icon ? '' : label);
+      const input = make('input',{type:'color','aria-label':label,value});
+      if (icon) {
+        wrapper.classList.add('reflection-text-color');
+        wrapper.style.setProperty('--reflection-text-swatch',value);
+        wrapper.append(icon);
+        input.addEventListener('input',() => wrapper.style.setProperty('--reflection-text-swatch',input.value));
+      }
+      input.addEventListener('change',() => {
+        if (icon) wrapper.style.setProperty('--reflection-text-swatch',input.value);
+        apply(input.value);
+      });
+      wrapper.append(input);
+      return wrapper;
+    }
+    toolbar.append(colorPicker('글자색','#333333',value => toggleValue('foreColor',value,getComputedStyle(editor).color),toolbarIcon('m6 16 6-12 6 12M8 12h8')));
+    const colors = readColors(defaultColors);
+    const swatchGroup = make('div',{class:'reflection-swatches',role:'group','aria-label':'형광펜'});
+    const swatches = colors.map((color,index) => {
+      const swatch = action('',() => { closePanel(); toggleValue('hiliteColor',colors[index],'transparent'); });
+      const label = '형광펜 '+(index+1);
+      swatch.title = label;
+      swatch.setAttribute('aria-label',label);
+      swatch.style.setProperty('--reflection-swatch',color);
+      swatchGroup.append(swatch);
+      return swatch;
+    });
+    toolbar.append(swatchGroup);
+    const palette = tool('형광펜 색상 변경',toolbarIcon(paletteOutline),trigger => {
+      showPanel(colors.map((color,index) => colorPicker((index+1)+'번 색상',color,value => {
+        colors[index] = value;
+        swatches[index].style.setProperty('--reflection-swatch',value);
+        try { localStorage.setItem(paletteKey,JSON.stringify(colors)); } catch {}
+      })),trigger);
+    },'reflection-icon-tool');
+    palette.setAttribute('aria-expanded','false');
   }
-  toolbar.append(colorPicker('글자색','#333333',value => toggleValue('foreColor',value,getComputedStyle(editor).color),toolbarIcon('m6 16 6-12 6 12M8 12h8')));
-  const colors = readColors(defaultColors);
-  const swatchGroup = make('div',{class:'reflection-swatches',role:'group','aria-label':'형광펜'});
-  const swatches = colors.map((color,index) => {
-    const swatch = action('',() => { closePanel(); toggleValue('hiliteColor',colors[index],'transparent'); });
-    const label = '형광펜 '+(index+1);
-    swatch.title = label;
-    swatch.setAttribute('aria-label',label);
-    swatch.style.setProperty('--reflection-swatch',color);
-    swatchGroup.append(swatch);
-    return swatch;
-  });
-  toolbar.append(swatchGroup);
-  const palette = tool('형광펜 색상 변경',toolbarIcon(paletteOutline),trigger => {
-    showPanel(colors.map((color,index) => colorPicker((index+1)+'번 색상',color,value => {
-      colors[index] = value;
-      swatches[index].style.setProperty('--reflection-swatch',value);
-      try { localStorage.setItem(paletteKey,JSON.stringify(colors)); } catch {}
-    })),trigger);
-  },'reflection-icon-tool');
-  palette.setAttribute('aria-expanded','false');
 
   const photo = make('input',{type:'file',accept:'image/*',multiple:'',hidden:''});
   shell.append(photo);
@@ -765,7 +797,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     closePanel();
     pendingPhotoRange = range?.cloneRange();
     photo.click();
-  },'reflection-tool-section reflection-icon-tool');
+  },attachmentsOnly ? 'reflection-icon-tool' : 'reflection-tool-section reflection-icon-tool');
   photo.addEventListener('change',() => {
     const files = Array.from(photo.files);
     photo.value = '';
