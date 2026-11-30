@@ -68,6 +68,7 @@ export function cleanReflectionHtml(html) {
         }
         if (tag === 'div' && node.classList.contains('reflection-image-row')) target.className = 'reflection-image-row';
         if (tag === 'span' && node.classList.contains('reflection-photo') && parent.matches('.reflection-image-row')) target.className = 'reflection-photo';
+        if (tag === 'span' && node.classList.contains('reflection-link-item')) target.className = 'reflection-link-item';
         if (tag === 'span' && parent.matches('a.reflection-link-preview')) {
           if (node.classList.contains('reflection-link-title')) target.className = 'reflection-link-title';
           if (node.classList.contains('reflection-link-site')) target.className = 'reflection-link-site';
@@ -218,7 +219,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
 
   const toolbar = make('div',{class:'reflection-toolbar',role:'group','aria-label':'묵상 편집 도구'});
-  shell.prepend(toolbar);
+  const dock = make('div',{class:'reflection-toolbar-dock'});
+  dock.append(toolbar);
+  shell.prepend(dock);
   let range, historyIndex = 0;
   const history = [editor.innerHTML];
   const remember = () => {
@@ -244,7 +247,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     const html = cleanReflectionHtml(editor.innerHTML);
     if (html.length > reflectionFormatLimit) {
       editor.innerHTML = history[historyIndex];
-      decoratePhotos();
+      decorateAttachments();
       range = undefined;
       return notify('본문과 이미지 용량이 너무 커요. 이미지를 줄여 주세요.');
     }
@@ -270,7 +273,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     if (next < 0 || next >= history.length) return;
     historyIndex = next;
     editor.innerHTML = history[next];
-    decoratePhotos();
+    decorateAttachments();
     editor.focus({preventScroll:true});
     range = document.createRange();
     range.selectNodeContents(editor);
@@ -328,7 +331,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     range.selectNodeContents(following);
     range.collapse(true);
     restore();
-    decoratePhotos();
+    decorateAttachments();
     sync();
   }
 
@@ -342,23 +345,37 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   });
 
   const panel = make('div',{class:'reflection-tool-panel',hidden:''});
-  toolbar.after(panel);
+  dock.append(panel);
+  panel.addEventListener('mousedown',event => {
+    if (event.target.closest('button')) event.preventDefault();
+  });
+  toolbar.addEventListener('scroll',() => {
+    if (activeTool) closePanel();
+  });
   let activeTool;
   function closePanel() {
     activeTool?.setAttribute('aria-expanded','false');
     activeTool = undefined;
     panel.hidden = true;
-    panel.classList.remove('reflection-photo-panel');
+    panel.classList.remove('reflection-photo-panel','reflection-option-menu');
     panel.style.removeProperty('--reflection-panel-top');
+    panel.style.removeProperty('--reflection-panel-left');
     panel.replaceChildren();
   }
-  function showPanel(contents,trigger) {
+  function showPanel(contents,trigger,menu = false) {
     if (trigger && activeTool === trigger) return closePanel();
     closePanel();
     activeTool = trigger;
     activeTool?.setAttribute('aria-expanded','true');
+    (trigger ? dock : shell).append(panel);
+    panel.classList.toggle('reflection-option-menu',menu);
     panel.replaceChildren(...contents);
     panel.hidden = false;
+    if (trigger) {
+      const offset = trigger.getBoundingClientRect().left - dock.getBoundingClientRect().left;
+      const left = Math.max(0,Math.min(offset,dock.clientWidth-panel.offsetWidth));
+      panel.style.setProperty('--reflection-panel-left',left+'px');
+    }
   }
   function action(label,onClick) {
     const control = make('button',{type:'button'},label);
@@ -375,10 +392,17 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     return control;
   }
   function menu(label,display,options,select,style = '') {
-    const trigger = tool(label,display,button => showPanel(options.map(([value,text]) => action(text,() => {
-      closePanel();
-      select(value);
-    })),button),style);
+    const trigger = tool(label,display,button => showPanel(options.map(([value,text,preview]) => {
+      const item = action(text,() => {
+        closePanel();
+        select(value);
+      });
+      item.className = 'reflection-menu-choice';
+      if (preview) {
+        item.prepend(make('span',{class:'reflection-choice-preview','data-preview':preview,'aria-hidden':'true'}));
+      }
+      return item;
+    }),button,true),style);
     trigger.setAttribute('aria-expanded','false');
   }
   shell.addEventListener('keydown',event => {
@@ -390,9 +414,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
 
   tool('되돌리기',historyIcon(-1),() => { closePanel(); stepHistory(-1); },'reflection-tool-symbol');
   tool('다시 실행',historyIcon(1),() => { closePanel(); stepHistory(1); },'reflection-tool-symbol');
-  menu('제목과 본문','Aa',[['h2','제목'],['h3','소제목'],['p','본문']],value => command('formatBlock',value),'reflection-tool-section');
-  menu('글자 크기','크기',[['2','작게'],['3','보통'],['4','크게'],['5','더 크게']],value => command('fontSize',value));
-  menu('인용 스타일','인용',[['line','세로선'],['card','배경 카드'],['mark','따옴표']],value => {
+  menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => command('formatBlock',value),'reflection-tool-section');
+  menu('글자 크기','크기',[['2','작게','type-small'],['3','보통','type-body'],['4','크게','type-heading'],['5','더 크게','type-title']],value => command('fontSize',value));
+  menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
     restore();
     const selection = window.getSelection();
     const current = selection.anchorNode;
@@ -468,7 +492,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       if (targetRow?.isConnected) {
         if (targetRow.childElementCount + images.length > 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
         targetRow.append(...row.children);
-        decoratePhotos();
+        decorateAttachments();
         sync();
       } else {
         range = insertion;
@@ -490,7 +514,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     row.append(wrapped);
     return wrapped;
   }
-  function decoratePhotos() {
+  function decorateAttachments() {
     for (const image of editor.querySelectorAll(attachedPhoto)) {
       image.draggable = true;
       const item = photoItem(image);
@@ -500,6 +524,20 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         'aria-label':'이미지 삭제: '+image.alt,title:'이미지 삭제'
       });
       item.append(remove);
+    }
+    for (const preview of editor.querySelectorAll('a.reflection-link-preview')) {
+      let item = preview.parentElement;
+      if (!item.matches('.reflection-link-item')) {
+        item = make('span',{class:'reflection-link-item'});
+        preview.before(item);
+        item.append(preview);
+      }
+      if (!item.querySelector('.reflection-link-delete')) {
+        item.append(make('button',{
+          class:'reflection-link-delete',type:'button',contenteditable:'false',
+          'aria-label':'링크 삭제: '+preview.hostname,title:'링크 삭제'
+        }));
+      }
     }
   }
   function movePhoto(image,target,after) {
@@ -512,7 +550,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     if (after) destination.after(item);
     else destination.before(item);
     if (!source.childElementCount) source.remove();
-    decoratePhotos();
+    decorateAttachments();
     sync();
   }
   function adjacentPhoto(row,direction) {
@@ -527,12 +565,22 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     }
     return null;
   }
-  decoratePhotos();
+  decorateAttachments();
   history[0] = cleanReflectionHtml(editor.innerHTML);
   editor.addEventListener('pointerdown',event => {
-    if (!event.target.closest('.reflection-photo, img, .reflection-link-preview')) closePanel();
+    if (!event.target.closest('.reflection-photo, img')) closePanel();
   });
   editor.addEventListener('click',event => {
+    const deleteLink = event.target.closest('.reflection-link-delete');
+    if (deleteLink) {
+      const item = deleteLink.closest('.reflection-link-item');
+      const parent = item.parentElement;
+      if (parent !== editor && parent.matches('div') && parent.childNodes.length === 1) parent.remove();
+      else item.remove();
+      closePanel();
+      sync();
+      return;
+    }
     if (event.target.closest('a')) {
       event.preventDefault();
       return;
@@ -549,7 +597,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     const image = event.target.closest(attachedPhoto);
     if (!image) return;
     const item = photoItem(image);
-    decoratePhotos();
+    decorateAttachments();
     const row = item.parentElement;
     const sizeOptions = photoWidths.map(width => {
       const choice = action(width+'%',() => {

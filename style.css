@@ -4424,6 +4424,18 @@ textarea.reflection-source[hidden],
 .reflection-editor input[type=file][hidden] {
   display: none !important;
 }
+#main :is(.journal-editor .writing-panel, .torah-note-editor) > .field:has(> .reflection-source) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  min-width: 0;
+}
+.reflection-toolbar-dock {
+  position: sticky;
+  top: calc(var(--top-bar-height) + env(safe-area-inset-top));
+  z-index: 4;
+  min-width: 0;
+}
 .reflection-editor {
   position: relative;
   min-width: 0;
@@ -4442,6 +4454,7 @@ textarea.reflection-source[hidden],
   border: 1px solid var(--line);
   border-radius: 9px 9px 0 0;
   background: color-mix(in srgb, var(--ink) 4%, var(--card));
+  box-shadow: 0 1px 2px #0001;
 }
 .reflection-toolbar::-webkit-scrollbar { display: none; }
 .reflection-toolbar :is(button, .reflection-color-picker) {
@@ -4528,25 +4541,32 @@ textarea.reflection-source[hidden],
   border-radius: 4px;
 }
 .reflection-tool-panel:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: var(--reflection-panel-left, 0px);
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 7px 8px;
-  border-inline: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  gap: 5px;
+  width: max-content;
+  max-width: 100%;
+  max-height: min(230px, 42dvh);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
   background: var(--card);
+  box-shadow: 0 8px 24px #0002;
 }
 .reflection-tool-panel.reflection-photo-panel:not([hidden]) {
-  position: absolute;
   top: var(--reflection-panel-top, 0);
   inset-inline: 6px;
-  z-index: 2;
-  width: max-content;
   max-width: calc(100% - 12px);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  box-shadow: 0 6px 18px #0002;
+}
+.reflection-tool-panel.reflection-option-menu:not([hidden]) {
+  display: grid;
+  gap: 2px;
 }
 .reflection-tool-panel :is(button, .reflection-color-picker) {
   display: inline-flex;
@@ -4561,6 +4581,57 @@ textarea.reflection-source[hidden],
   cursor: pointer;
 }
 .reflection-tool-panel button:is(:hover,[aria-pressed=true]) { background: var(--accent-soft); color: var(--accent-ink); }
+.reflection-tool-panel .reflection-menu-choice {
+  justify-content: flex-start;
+  min-width: 114px;
+  gap: 8px;
+  padding-inline: 7px 11px;
+  background: transparent;
+}
+.reflection-choice-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 25px;
+  flex: none;
+  border-radius: 5px;
+  background: var(--light);
+  color: var(--ink);
+}
+.reflection-choice-preview[data-preview^="type-"]::before { content: '가'; }
+.reflection-choice-preview[data-preview=type-small] { font-size: 10px; }
+.reflection-choice-preview[data-preview=type-heading] { font-size: 15px; font-weight: 650; }
+.reflection-choice-preview[data-preview=type-title] { font-size: 19px; font-weight: 700; }
+.reflection-choice-preview[data-preview^="quote-"]::after {
+  content: '';
+  width: 12px;
+  height: 5px;
+  border-block: 1px solid currentColor;
+  opacity: .65;
+}
+.reflection-choice-preview[data-preview=quote-line]::before {
+  content: '';
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: 5px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--green);
+}
+.reflection-choice-preview[data-preview=quote-card] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.reflection-choice-preview[data-preview=quote-mark]::after {
+  content: '“';
+  width: auto;
+  height: auto;
+  border: 0;
+  opacity: 1;
+  font: 700 25px/.8 Georgia, serif;
+  transform: translateY(4px);
+}
 .reflection-tool-panel input[type=url] {
   flex: 1 0 8rem;
   min-width: 0;
@@ -4574,7 +4645,7 @@ textarea.reflection-source[hidden],
 }
 .reflection-editor-body {
   min-height: 140px;
-  padding: 10px 2px 4px;
+  padding: 8px 4px;
   color: var(--ink);
   font-family: var(--font-ko, var(--sans));
   font-size: max(16px, var(--reading-size, 16px));
@@ -4585,7 +4656,7 @@ textarea.reflection-source[hidden],
   overflow-wrap: anywhere;
 }
 .reflection-editor-body[contenteditable=true] {
-  padding: 12px 10px;
+  padding: 10px 7px;
   border: 1px solid var(--line);
   border-top: 0;
   border-radius: 0 0 9px 9px;
@@ -4671,29 +4742,48 @@ textarea.reflection-source[hidden],
   object-fit: contain;
 }
 .reflection-editor-body[contenteditable=true] .reflection-photo > img { cursor: grab; }
-.reflection-photo > .reflection-photo-delete {
-  position: relative;
+.reflection-editor-body :is(.reflection-photo-delete,.reflection-link-delete) {
+  position: absolute;
   z-index: 1;
-  grid-area: 1 / 1;
-  justify-self: end;
-  align-self: start;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
+  width: 26px;
+  height: 26px;
   min-height: 0;
-  margin: 4px;
+  margin: 0;
   padding: 0;
+  border: 1px solid #ffffff80;
   border-radius: 50%;
-  background: #16191cbd;
-  color: white;
+  background: #ffffffd1;
+  color: #b71931;
+  box-shadow: 0 1px 5px #27102438, inset 0 1px #fff9;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   cursor: pointer;
 }
-.reflection-photo-delete::before {
+:root[data-appearance=dark] .reflection-editor-body :is(.reflection-photo-delete,.reflection-link-delete) {
+  background: #23252ad4;
+  border-color: #ffffff40;
+  color: #ff8994;
+  box-shadow: 0 1px 5px #0b060b55, inset 0 1px #fff2;
+}
+.reflection-editor-body :is(.reflection-photo-delete,.reflection-link-delete)::before {
   content: '×';
-  font: 500 19px/1 system-ui, sans-serif;
+  font: 600 18px/1 system-ui, sans-serif;
 }
 .reflection-photo > .reflection-drop-target { outline: 2px solid var(--green); outline-offset: 2px; }
+.reflection-link-item {
+  position: relative;
+  display: inline-grid;
+  max-width: 100%;
+  vertical-align: top;
+}
+.reflection-link-item > .reflection-link-preview {
+  padding-inline-end: 38px;
+}
+.reflection-link-item > .reflection-link-delete { inset-block-start: 8px; }
 .reflection-link-preview {
   display: inline-grid;
   grid-template-columns: auto minmax(0,1fr);
