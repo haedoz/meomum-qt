@@ -255,17 +255,22 @@ async function linkMetadata(url) {
   }
 }
 
-function historyIcon(direction) {
+function toolbarIcon(outline,transform) {
   const ns = 'http://www.w3.org/2000/svg';
   const icon = document.createElementNS(ns,'svg');
   icon.setAttribute('viewBox','0 0 24 24');
   icon.setAttribute('aria-hidden','true');
   const path = document.createElementNS(ns,'path');
-  path.setAttribute('d','M9.5 5.5 5 10l4.5 4.5M5 10h9a5 5 0 1 1 0 10h-2');
-  if (direction > 0) path.setAttribute('transform','translate(24 0) scale(-1 1)');
+  path.setAttribute('d',outline);
+  if (transform) path.setAttribute('transform',transform);
   icon.append(path);
   return icon;
 }
+
+const historyOutline = 'M9.5 5.5 5 10l4.5 4.5M5 10h9a5 5 0 1 1 0 10h-2';
+const paletteOutline = 'M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.05 1.2 1.2 0 0 1 .88-2.02h1.55A4.1 4.1 0 0 0 21 11.8 8.85 8.85 0 0 0 12 3ZM7.5 12h.01M9.5 7.8h.01M14 7.5h.01M17.4 11h.01';
+const photoOutline = 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 16l4.8-4.8 4.4 4.4L16 12l5 5M15.5 8h.01';
+const linkOutline = 'M10 13.8l4-4m-6 6.1-1 .9a3.5 3.5 0 0 1-5-4.95l4.2-4.2a3.5 3.5 0 0 1 4.9 0m4.9.45 1-.9a3.5 3.5 0 0 1 5 4.95l-4.2 4.2a3.5 3.5 0 0 1-4.9 0';
 
 async function compressedPhoto(file) {
   if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/i.test(file.type) || file.size > 12_000_000) throw Error();
@@ -530,8 +535,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     restore();
   });
 
-  tool('되돌리기',historyIcon(-1),() => { closePanel(); stepHistory(-1); },'reflection-tool-symbol');
-  tool('다시 실행',historyIcon(1),() => { closePanel(); stepHistory(1); },'reflection-tool-symbol');
+  tool('되돌리기',toolbarIcon(historyOutline),() => { closePanel(); stepHistory(-1); },'reflection-tool-symbol');
+  tool('다시 실행',toolbarIcon(historyOutline,'translate(24 0) scale(-1 1)'),() => { closePanel(); stepHistory(1); },'reflection-tool-symbol');
   menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => command('formatBlock',value),'reflection-tool-section');
   menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => command('fontSize',value));
   menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
@@ -552,14 +557,23 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline reflection-tool-section');
   tool('구분선','—',() => { closePanel(); command('insertHorizontalRule'); },'reflection-tool-symbol');
 
-  function colorPicker(label,value,apply) {
-    const wrapper = make('label',{class:'reflection-color-picker'},label);
+  function colorPicker(label,value,apply,icon) {
+    const wrapper = make('label',{class:'reflection-color-picker',title:label},icon ? '' : label);
     const input = make('input',{type:'color','aria-label':label,value});
-    input.addEventListener('change',() => apply(input.value));
+    if (icon) {
+      wrapper.classList.add('reflection-text-color');
+      wrapper.style.setProperty('--reflection-text-swatch',value);
+      wrapper.append(icon);
+      input.addEventListener('input',() => wrapper.style.setProperty('--reflection-text-swatch',input.value));
+    }
+    input.addEventListener('change',() => {
+      if (icon) wrapper.style.setProperty('--reflection-text-swatch',input.value);
+      apply(input.value);
+    });
     wrapper.append(input);
     return wrapper;
   }
-  toolbar.append(colorPicker('글자색','#333333',value => command('foreColor',value)));
+  toolbar.append(colorPicker('글자색','#333333',value => command('foreColor',value),toolbarIcon('m6 16 6-12 6 12M8 12h8')));
   const colors = readColors(defaultColors);
   const swatchGroup = make('div',{class:'reflection-swatches',role:'group','aria-label':'형광펜'});
   const swatches = colors.map((color,index) => {
@@ -572,23 +586,23 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     return swatch;
   });
   toolbar.append(swatchGroup);
-  const palette = tool('형광펜 색상 변경','색상',trigger => {
+  const palette = tool('형광펜 색상 변경',toolbarIcon(paletteOutline),trigger => {
     showPanel(colors.map((color,index) => colorPicker((index+1)+'번 색상',color,value => {
       colors[index] = value;
       swatches[index].style.setProperty('--reflection-swatch',value);
       try { localStorage.setItem(paletteKey,JSON.stringify(colors)); } catch {}
     })),trigger);
-  });
+  },'reflection-icon-tool');
   palette.setAttribute('aria-expanded','false');
 
   const photo = make('input',{type:'file',accept:'image/*',multiple:'',hidden:''});
   shell.append(photo);
   let pendingPhotoRange;
-  tool('이미지 첨부','이미지',() => {
+  tool('이미지 첨부',toolbarIcon(photoOutline),() => {
     closePanel();
     pendingPhotoRange = range?.cloneRange();
     photo.click();
-  },'reflection-tool-section');
+  },'reflection-tool-section reflection-icon-tool');
   photo.addEventListener('change',() => {
     const files = Array.from(photo.files);
     photo.value = '';
@@ -821,7 +835,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     void hydrateLink(preview,url);
   }
 
-  const linkTool = tool('링크 첨부','링크',trigger => {
+  const linkTool = tool('링크 첨부',toolbarIcon(linkOutline),trigger => {
     if (activeTool === trigger) return closePanel();
     const input = make('input',{type:'url',placeholder:'https://…','aria-label':'링크 주소'});
     function attach(value) {
@@ -843,6 +857,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     });
     showPanel([input,action('첨부',() => attach(input.value))],trigger);
     input.focus({preventScroll:true});
-  });
+  },'reflection-icon-tool');
   linkTool.setAttribute('aria-expanded','false');
 }

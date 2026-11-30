@@ -4511,6 +4511,30 @@ textarea.reflection-source[hidden],
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.reflection-toolbar :is(.reflection-icon-tool,.reflection-text-color) {
+  width: 34px;
+  padding: 0;
+}
+.reflection-toolbar .reflection-text-color {
+  position: relative;
+}
+.reflection-text-color::after {
+  position: absolute;
+  inset: auto 9px 6px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--reflection-text-swatch);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+  pointer-events: none;
+  content: '';
+}
+.reflection-toolbar .reflection-text-color input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
 .reflection-swatches {
   display: flex;
   flex: none;
@@ -4828,6 +4852,8 @@ textarea.reflection-source[hidden],
 }
 .reflection-link-item:has(.reflection-video-surface) .reflection-link-thumbnail,
 .reflection-link-item:has(.reflection-video-surface) .reflection-link-preview:not(:has(.reflection-link-thumbnail))::before {
+  width: 100%;
+  min-width: 0;
   min-height: 200px;
 }
 .reflection-link-item:has(.reflection-video-surface) .reflection-link-preview:not(:has(.reflection-link-thumbnail))::before {
@@ -4838,16 +4864,19 @@ textarea.reflection-source[hidden],
 .reflection-video-surface {
   position: absolute;
   inset: 1px 1px auto;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  min-height: 200px;
+  box-sizing: border-box;
+  height: 0;
+  padding-top: max(200px, calc((100% - 2px) * .5625));
   border-radius: 11px 11px 0 0;
   overflow: hidden;
   pointer-events: none;
 }
 .reflection-video-surface :is(button,iframe) { pointer-events: auto; }
 .reflection-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
   width: 55px;
@@ -4865,8 +4894,12 @@ textarea.reflection-source[hidden],
   border-inline-start: 12px solid currentColor;
 }
 .reflection-video-surface iframe {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: 100%;
   border: 0;
   background: #151618;
