@@ -4436,7 +4436,6 @@ textarea.reflection-source[hidden],
   z-index: 4;
   min-width: 0;
 }
-.reflection-toolbar-slot.reflection-toolbar-inline { position: relative; top: auto; }
 .reflection-toolbar-dock { position: relative; }
 .reflection-toolbar-slot.reflection-toolbar-keyboard { min-height: 44px; }
 .reflection-toolbar-keyboard > .reflection-toolbar-dock {
@@ -4707,8 +4706,8 @@ textarea.reflection-source[hidden],
 }
 .reflection-editor-body font[size="2"] { font-size: .875em; }
 .reflection-editor-body font[size="3"] { font-size: 1em; }
-.reflection-editor-body font[size="4"] { font-size: 1.15em; }
-.reflection-editor-body font[size="5"] { font-size: 1.3em; }
+.reflection-editor-body font[size="4"] { font-size: 1.08em; }
+.reflection-editor-body font[size="5"] { font-size: 1.16em; }
 .reflection-editor-body[contenteditable=true]:empty::before {
   content: attr(data-placeholder);
   color: var(--muted);
@@ -4719,8 +4718,8 @@ textarea.reflection-source[hidden],
   margin-block: .35em .2em;
   line-height: 1.3;
 }
-.reflection-editor-body h2 { font-size: 1.35em; }
-.reflection-editor-body h3 { font-size: 1.15em; }
+.reflection-editor-body h2 { font-size: 1.16em; }
+.reflection-editor-body h3 { font-size: 1.07em; }
 .reflection-editor-body hr {
   border: 0;
   border-top: 1px solid var(--line);
@@ -4941,3 +4940,7 @@ textarea.reflection-source[hidden],
   font: 550 11px var(--sans);
 }
 .reflection-video-close::before { content: '닫기'; }
+
+.torah-reader .torah-page-header h1 { font-size: 16px !important; }
+.torah-title-meaning { color: var(--muted); font-size: .75em; font-weight: 400; margin-inline-start: .35em; }
+.reflection-editor-body blockquote > :is(div,p,h2,h3) { display: block; white-space: pre-wrap; }

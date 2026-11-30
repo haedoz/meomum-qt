@@ -1,4 +1,60 @@
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=369';
+const torahTitleMeanings = {
+  '베조트 하브라카':'이것은 그 축복이다',
+  '베레쉬트':'태초에',
+  '노아흐':'노아',
+  '레크 레카':'너는 떠나라',
+  '바예라':'그가 나타나셨다',
+  '하예이 사라':'사라의 생애',
+  '톨도트':'계보',
+  '바예쩨':'그가 떠났다',
+  '바이쉴라흐':'그가 보냈다',
+  '바예쉐브':'그가 거주했다',
+  '미케쯔':'끝에',
+  '바이가쉬':'그가 가까이 갔다',
+  '바예히':'그가 살았다',
+  '쉐모트':'이름들',
+  '바에라':'내가 나타났다',
+  '보':'들어가라',
+  '베샬라흐':'그가 내보냈을 때',
+  '이트로':'이드로',
+  '미쉬파팀':'법규',
+  '테루마':'예물',
+  '테짜베':'너는 명령하라',
+  '키 티사':'네가 계수할 때',
+  '바야크헬':'그가 모았다',
+  '페쿠데이':'결산',
+  '바이크라':'그가 부르셨다',
+  '짜브':'명령하라',
+  '쉐미니':'여덟째',
+  '타즈리아':'그 여인이 잉태하면',
+  '메쪼라':'피부병 환자',
+  '아하레이 모트':'죽은 뒤에',
+  '케도쉼':'거룩한 사람들',
+  '에모르':'말하라',
+  '베하르':'산에서',
+  '베후코타이':'내 법규를 따르면',
+  '바미드바르':'광야에서',
+  '낫소':'수를 세어라',
+  '베하알로트카':'네가 등불을 켤 때',
+  '쉘라흐':'보내라',
+  '코라흐':'고라',
+  '후카트':'규례',
+  '발라크':'발락',
+  '핀하스':'비느하스',
+  '마토트':'지파들',
+  '마쎄이':'여정들',
+  '데바림':'말씀들',
+  '바에트하난':'내가 간구했다',
+  '에케브':'그 까닭에',
+  '레에':'보라',
+  '쇼프팀':'재판관들',
+  '키 테쩨':'네가 나갈 때',
+  '키 타보':'네가 들어갈 때',
+  '니짜빔':'너희가 서 있다',
+  '바옐레흐':'그가 갔다',
+  '하아지누':'귀를 기울여라'
+};
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=371';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
@@ -866,10 +922,14 @@ function torahAddresses(portion){
 }
 function torahRangeLabel(portion){return portion?.ranges.map(([book,c1,v1,c2,v2])=>titles[book]+' '+c1+':'+v1+'–'+(c1===c2?'':c2+':')+v2).join(' · ')||'';}
 function torahNoteExists(day){const note=state.torahNotes[day];return Boolean(note?.body?.trim()||note?.done);}
+function torahMeaningMarkup(name) {
+  const meaning = name.split(/ · |–/).map(part=>torahTitleMeanings[part]).filter(Boolean).join(' · ');
+  return meaning ? ' <span class="torah-title-meaning">'+esc(meaning)+'</span>' : '';
+}
 function torahCalendarCard(day,label='매일 토라포션'){
   const portion=torahDays[day];if(!portion)return '';
   const note=state.torahNotes[day];
-  return '<button type="button" class="torah-calendar-card" data-nav="torah/'+day+'"><span class="torah-card-icon">'+icon('book')+'</span><span><small>'+esc(label)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</small><strong>'+icon('book')+'<span>'+esc(portion.name)+'</span></strong><span>'+esc(torahRangeLabel(portion))+'</span>'+'</span>'+icon('right')+'</button>';
+  return '<button type="button" class="torah-calendar-card" data-nav="torah/'+day+'"><span class="torah-card-icon">'+icon('book')+'</span><span><small>'+esc(label)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</small><strong>'+icon('book')+'<span>'+esc(portion.name)+torahMeaningMarkup(portion.name)+'</span></strong><span>'+esc(torahRangeLabel(portion))+'</span>'+'</span>'+icon('right')+'</button>';
 }
 let torahPopupTimer,torahTappedVerse;
 function clearTorahTapFeedback(){
@@ -941,7 +1001,7 @@ function torahScreen(){
     return head+'<button type="button" class="verse torah-verse" data-torah-verse="'+key+'" aria-pressed="'+chosen.has(key)+'" aria-label="'+esc(titles[book]+' '+chapter+'장 '+verse+'절 선택')+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+verse+'</span><span class="verse-content">'+markedText(body||'현재 번역본에 이 구절이 없어요.',marker)+'</span></button>';
   }).join('');
   const textContent=edition?passage:'<p class="muted">설정에서 한국어 성경 번역본을 한 번 추가하면 이 범위를 선택한 번역본으로 읽을 수 있어요.</p><button class="btn" data-nav="settings" data-import-link>성경 자료 추가</button>';
-  return '<section class="torah-reader"><header class="torah-page-header"><div><p class="eyebrow">DAILY TORAH</p><h1>'+esc(portion.name)+'</h1><p class="muted">'+longDate(day)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</p></div><nav aria-label="토라포션 날짜 이동"><button type="button" data-nav="torah/'+(previousDay||day)+'" '+(!previousDay?'disabled':'')+' aria-label="전날">'+icon('left')+'</button><button type="button" data-nav="torah/'+(nextDay||day)+'" '+(!nextDay?'disabled':'')+' aria-label="다음 날">'+icon('right')+'</button></nav></header><div class="torah-reading-meta"><strong>'+esc(torahRangeLabel(portion))+'</strong><button type="button" data-action="torah-edition">'+esc(edition?editionLabel(edition):'번역본 선택')+icon('down')+'</button></div><div class="torah-study-layout"><article class="reading bible-passage torah-passage">'+textContent+'</article><section class="card torah-note-editor"><header class="torah-reflection-heading"><span class="torah-reflection-icon">'+icon('edit')+'</span><div><h2>오늘의 토라 묵상</h2></div><span class="save" id="save-status" hidden></span></header><div class="field"><textarea '+(note.done&&!editingCompletedTorah.has(day)?'readonly ':'')+'aria-label="토라포션 묵상 내용" data-torah-note="'+day+'" rows="5" placeholder="읽으며 마음에 남은 말씀과 생각을 남겨보세요.">'+esc(note.body||'')+'</textarea></div><footer class="torah-reflection-footer"><div class="torah-reflection-status">'+(note.done&&!editingCompletedTorah.has(day)?'<span class="completion-label">'+icon('check')+' 묵상 완료</span>':'')+'</div><div class="torah-reflection-actions"><button type="button" class="btn destructive" data-delete-torah="'+day+'" '+(!torahNoteExists(day)?'hidden':'')+'>'+icon('trash')+' 삭제</button>'+(note.done&&!editingCompletedTorah.has(day)?'<button type="button" class="btn" data-edit-completed-torah="'+day+'">'+icon('edit')+' 수정</button>':'<button type="button" class="btn primary" data-torah-done="'+day+'">'+icon('check')+' '+(note.done?'수정 저장':'묵상 마치기')+'</button>')+'</div></footer></section></div>'+torahSelectionTools()+'</section>';
+  return '<section class="torah-reader"><header class="torah-page-header"><div><p class="eyebrow">DAILY TORAH</p><h1>'+esc(portion.name)+' <span class="torah-title-meaning">'+esc(portion.name.split(/ · |–/).map(name=>torahTitleMeanings[name]).filter(Boolean).join(' · '))+'</span></h1><p class="muted">'+longDate(day)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</p></div><nav aria-label="토라포션 날짜 이동"><button type="button" data-nav="torah/'+(previousDay||day)+'" '+(!previousDay?'disabled':'')+' aria-label="전날">'+icon('left')+'</button><button type="button" data-nav="torah/'+(nextDay||day)+'" '+(!nextDay?'disabled':'')+' aria-label="다음 날">'+icon('right')+'</button></nav></header><div class="torah-reading-meta"><strong>'+esc(torahRangeLabel(portion))+'</strong><button type="button" data-action="torah-edition">'+esc(edition?editionLabel(edition):'번역본 선택')+icon('down')+'</button></div><div class="torah-study-layout"><article class="reading bible-passage torah-passage">'+textContent+'</article><section class="card torah-note-editor"><header class="torah-reflection-heading"><span class="torah-reflection-icon">'+icon('edit')+'</span><div><h2>오늘의 토라 묵상</h2></div><span class="save" id="save-status" hidden></span></header><div class="field"><textarea '+(note.done&&!editingCompletedTorah.has(day)?'readonly ':'')+'aria-label="토라포션 묵상 내용" data-torah-note="'+day+'" rows="5" placeholder="읽으며 마음에 남은 말씀과 생각을 남겨보세요.">'+esc(note.body||'')+'</textarea></div><footer class="torah-reflection-footer"><div class="torah-reflection-status">'+(note.done&&!editingCompletedTorah.has(day)?'<span class="completion-label">'+icon('check')+' 묵상 완료</span>':'')+'</div><div class="torah-reflection-actions"><button type="button" class="btn destructive" data-delete-torah="'+day+'" '+(!torahNoteExists(day)?'hidden':'')+'>'+icon('trash')+' 삭제</button>'+(note.done&&!editingCompletedTorah.has(day)?'<button type="button" class="btn" data-edit-completed-torah="'+day+'">'+icon('edit')+' 수정</button>':'<button type="button" class="btn primary" data-torah-done="'+day+'">'+icon('check')+' '+(note.done?'수정 저장':'묵상 마치기')+'</button>')+'</div></footer></section></div>'+torahSelectionTools()+'</section>';
 }
 function torahNotesScreen(){return journalsScreen();}
 function torahSelectionTools(){
@@ -1034,7 +1094,7 @@ function torahReferenceChips(day){
   }).join('')+'</nav>';
 }
 function torahDevotionCard(day,note){
-  return '<article class="card stack journal-feed-card torah-feed-card">'+devotionCardHeading(torahDays[day]?.name||'토라포션',true)+torahReferenceChips(day)+'<div class="devotion-reflection-copy">'+esc(note.body||'')+'</div><footer class="journal-feed-actions"><button type="button" class="text-action destructive" data-delete-torah="'+day+'">삭제</button><button type="button" class="btn" data-edit-torah-note="'+day+'">'+icon('edit')+' 수정</button><button type="button" class="btn" data-nav="torah/'+day+'">본문 읽기 '+icon('right')+'</button></footer></article>';
+  return '<article class="card stack journal-feed-card torah-feed-card">'+devotionCardHeading(torahDays[day]?.name||'토라포션',true)+torahReferenceChips(day)+'<div class="devotion-reflection-copy">'+(noteRichBody(note.body,note.reflectionFormat)||esc(note.body||''))+'</div><footer class="journal-feed-actions"><button type="button" class="text-action destructive" data-delete-torah="'+day+'">삭제</button><button type="button" class="btn" data-edit-torah-note="'+day+'">'+icon('edit')+' 수정</button><button type="button" class="btn" data-nav="torah/'+day+'">본문 읽기 '+icon('right')+'</button></footer></article>';
 }
 function journalsScreen() {
   const entries = [
@@ -1052,7 +1112,7 @@ function journalsScreen() {
     return '<article class="card stack journal-feed-card" style="gap:10px">'+
       devotionCardHeading(entry.title||'나의 묵상')+
       versesHtml+
-      (entry.reflection ? '<div class="record-text devotion-reflection-copy">'+esc(entry.reflection)+'</div>' : '')+
+      (entry.reflection ? '<div class="record-text devotion-reflection-copy">'+(noteRichBody(entry.reflection,entry.reflectionFormat)||esc(entry.reflection))+'</div>' : '')+
       devotionCommentSummary(entry.comments)+
       '<footer class="journal-feed-actions">'+
       '<button type="button" class="text-action destructive" data-delete-journal="'+day+'" data-journal-note="'+noteId+'" aria-label="'+esc(date)+' 묵상 삭제">삭제</button>'+
@@ -2281,8 +2341,8 @@ function calendarItemActions(edit,remove) {
 function calendarPrayer(prayer) {
   const thought = prayer.kind==='thought';
   return '<article class="day-detail-item tappable-card">'+cardHit(thought?'생각 기록 열기':'기도 기록 열기','data-nav="prayer/'+prayer.id+'"')+
-    (thought?thoughtCopy(prayer):'<strong>'+esc(prayer.title)+'</strong>'+calendarText(prayer.body)+
-      (prayer.answer?'<span class="muted">응답 기록</span>'+calendarText(prayer.answer):''))+
+    (thought?thoughtCopy(prayer):'<strong>'+esc(prayer.title)+'</strong>'+(noteRichBody(prayer.body,prayer.bodyFormat)||calendarText(prayer.body))+
+      (prayer.answer?'<span class="muted">응답 기록</span>'+(noteRichBody(prayer.answer,prayer.answerFormat)||calendarText(prayer.answer)):''))+
     calendarItemActions('data-prayer="'+prayer.id+'"','data-delete-prayer="'+prayer.id+'"')+'</article>';
 }
 function calendarDaySummary(day,items,records) {
@@ -2317,11 +2377,11 @@ function calendarDaySummary(day,items,records) {
     for(const row of rows){const {book,chapter}=readRef(row.key);const key=book+'/'+chapter;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
     return [...groups].map(([key,rows])=>'<details class="calendar-mark-group"><summary><strong>'+esc(chapterLabel(key))+'</strong><span>'+rows.length+'건 '+icon('down')+'</span></summary><div>'+recordDetails(rows,isNote)+'</div></details>').join('');
   };
-  const journalCards=journals.map(([,entry,id])=>'<article class="calendar-journal-summary"><button type="button" class="calendar-journal-open" data-nav="'+journalRoute(day,id)+'"><span><strong>'+icon('edit')+'<span>'+esc(entry.title||'묵상 노트')+'</span></strong><p>'+esc(entry.reflection||'담아둔 말씀과 묵상을 확인하세요.')+'</p></span></button>'+devotionCommentSummary(entry.comments)+calendarItemActions('data-edit-journal="'+day+'" data-journal-note="'+id+'"','data-delete-journal="'+day+'" data-journal-note="'+id+'"')+'</article>').join('');
+  const journalCards=journals.map(([,entry,id])=>'<article class="calendar-journal-summary"><button type="button" class="calendar-journal-open" data-nav="'+journalRoute(day,id)+'"><span><strong>'+icon('edit')+'<span>'+esc(entry.title||'묵상 노트')+'</span></strong></span></button>'+(noteRichBody(entry.reflection,entry.reflectionFormat)||calendarText(entry.reflection||'담아둔 말씀과 묵상을 확인하세요.'))+devotionCommentSummary(entry.comments)+calendarItemActions('data-edit-journal="'+day+'" data-journal-note="'+id+'"','data-delete-journal="'+day+'" data-journal-note="'+id+'"')+'</article>').join('');
   const empty=!note&&!journals.length&&!prayers.length&&!thoughts.length&&!chapters.length&&!notes.length&&!highlights.length&&!torahNoteExists(day);
   return '<section class="calendar-summaries day-summary" data-date="'+day+'" aria-labelledby="day-summary-heading">'+
     '<header class="day-summary-title"><span class="day-detail-icon">'+icon('calendar')+'</span><div><p class="eyebrow">선택한 날짜</p><h2 id="day-summary-heading"><time datetime="'+day+'">'+longDate(day)+'</time></h2></div></header>'+
-    torahCalendarCard(day)+(state.torahNotes[day]?.body?'<details open class="calendar-torah-reflection"><summary>'+icon('edit')+'<strong>오늘의 토라 묵상</strong>'+icon('down')+'</summary><p>'+esc(state.torahNotes[day].body)+'</p>'+calendarItemActions('data-edit-torah-page="'+day+'"','data-delete-torah="'+day+'"')+'</details>':'')+
+    torahCalendarCard(day)+(state.torahNotes[day]?.body?'<details open class="calendar-torah-reflection"><summary>'+icon('edit')+'<strong>오늘의 토라 묵상</strong>'+icon('down')+'</summary>'+(noteRichBody(state.torahNotes[day].body,state.torahNotes[day].reflectionFormat)||'<p>'+esc(state.torahNotes[day].body)+'</p>')+calendarItemActions('data-edit-torah-page="'+day+'"','data-delete-torah="'+day+'"')+'</details>':'')+
     (note?calendarDetail('comment','말씀 묵상','1건','<div class="tappable-card">'+cardHit('말씀 묵상 열기','data-edit-daily-note="'+day+'"')+calendarText(note.body)+calendarItemActions('data-edit-daily-note="'+day+'"','data-delete-daily-note="'+day+'"')+'</div>'):'')+
     (journals.length?calendarDetail('note','묵상 노트',journals.length+'편',journalCards):'')+
     (prayers.length?calendarDetail('prayer','기도 노트',prayers.length+'건',prayers.map(calendarPrayer).join('')):'')+
@@ -2404,6 +2464,7 @@ function recordRows() {
       journal: true,
       journalTitle: entry.title,
       journalReflection: entry.reflection,
+      reflectionFormat: entry.reflectionFormat,
       journalDone: entry.done,
       combinedRefTitle,
       allRefs: validRefs
@@ -2414,7 +2475,7 @@ function recordRows() {
     const portion=torahDays[day],edition=state.reader.edition;
     const refs=edition?torahAddresses(portion).map(address=>edition+'/'+address).filter(ref=>validRef(ref)&&verseText(ref)):[];
     const first=refs[0]||[edition||'krv','GEN',1,1].join('/');
-    add(first,refs.map(ref=>readRef(ref).verse),day,{journal:true,torah:true,journalTitle:portion?.name||'토라포션',journalReflection:note.body,allRefs:refs},undefined,'torah/'+day,note.recordAt||note.updated);
+    add(first,refs.map(ref=>readRef(ref).verse),day,{journal:true,torah:true,journalTitle:portion?.name||'토라포션',journalReflection:note.body,reflectionFormat:note.reflectionFormat,allRefs:refs},undefined,'torah/'+day,note.recordAt||note.updated);
   }
   return [...rows.values()].sort((left,right)=>compareRecordTime(right,left));
 }
@@ -2508,7 +2569,7 @@ function renderRecordCard(item) {
     if (mark.journalReflection?.trim()) {
       reflectionHtml = '<div class="record-journal-content">'+
         (mark.journalTitle ? '<h4 class="record-journal-title">'+esc(mark.journalTitle)+'</h4>' : '')+
-        '<div class="record-journal-text'+(mark.torah?' record-torah-reflection':'')+'">'+esc(mark.journalReflection)+'</div>'+
+        '<div class="record-journal-text'+(mark.torah?' record-torah-reflection':'')+'">'+(noteRichBody(mark.journalReflection,mark.reflectionFormat)||esc(mark.journalReflection))+'</div>'+
       '</div>';
     } else if (mark.journalTitle) {
       reflectionHtml = '<div class="record-journal-content">'+
@@ -2523,7 +2584,7 @@ function renderRecordCard(item) {
       const range=portion?torahRangeLabel(portion):hasRefs?groupedPassageRefs(mark.allRefs).map(group=>passageGroupLabel(group,false)).join(' · '):'';
       badgeTitle=esc(range||'토라포션');
       content='<div class="record-torah-range"><p class="record-torah-portion-name">'+icon('book')+'<span>'+esc(portionName)+' </span>'+'</p></div>'+
-        '<section class="record-torah-note"><span>'+icon('edit')+' 나의 묵상</span><div class="record-journal-text">'+esc(mark.journalReflection||'')+'</div></section>';
+        '<section class="record-torah-note"><span>'+icon('edit')+' 나의 묵상</span><div class="record-journal-text">'+(noteRichBody(mark.journalReflection,mark.reflectionFormat)||esc(mark.journalReflection||''))+'</div></section>';
     }
   } else if (mark.note) {
     const passage = recordPassage(key,verses);
@@ -5679,7 +5740,7 @@ try {
 }
 resetRestoredAndroidSettings();
 render();
-startAppUpdates({version:'meomum-pages-v369',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
+startAppUpdates({version:'meomum-pages-v371',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;

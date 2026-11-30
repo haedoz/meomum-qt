@@ -23,7 +23,7 @@ function refreshDock() {
     const keyboardOpen = viewport && layoutHeight - viewport.height * viewport.scale > 100;
     const activeEditor = keyboardOpen && document.activeElement?.closest('.reflection-editor');
     const header = activeEditor && document.querySelector('.top')?.getBoundingClientRect();
-    for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not(.reflection-toolbar-inline) > .reflection-toolbar-dock')) {
+    for (const dock of document.querySelectorAll('.reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
       const bounds = slot.getBoundingClientRect();
@@ -371,7 +371,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const toolbar = make('div',{class:'reflection-toolbar',role:'group','aria-label':'묵상 편집 도구'});
   const dock = make('div',{class:'reflection-toolbar-dock'});
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
-  if (field.closest('.journal-editor,.prayer-editor,.thought-editor')) dockSlot.classList.add('reflection-toolbar-inline');
   dock.append(toolbar);
   dockSlot.append(dock);
   shell.prepend(dockSlot);
@@ -423,6 +422,30 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     document.execCommand(name,false,value);
     sync();
   };
+  function toggleValue(name,value,reset) {
+    restore();
+    const current = document.queryCommandValue(name);
+    const normalize = color => {
+      const sample = document.createElement('span');
+      sample.style.color = color;
+      return sample.style.color;
+    };
+    const selection = window.getSelection();
+    const position = selection.rangeCount && selection.getRangeAt(0);
+    const node = position?.commonAncestorContainer;
+    const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+    const highlight = name === 'hiliteColor' && element?.closest('[style*="background-color"]');
+    if (highlight && editor.contains(highlight) && normalize(highlight.style.backgroundColor) === normalize(value) &&
+        !position.collapsed && position.toString() === highlight.textContent) {
+      highlight.style.removeProperty('background-color');
+      sync();
+      return;
+    }
+    const same = name === 'fontSize' || name === 'formatBlock' ? String(current).toLowerCase() === value :
+      normalize(highlight?.style?.backgroundColor || current) === normalize(value);
+    document.execCommand(name,false,same ? reset : value);
+    sync();
+  }
   const stepHistory = direction => {
     const next = historyIndex + direction;
     if (next < 0 || next >= history.length) return;
@@ -501,7 +524,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
 
   editor.addEventListener('beforeinput',event => {
-    if (event.inputType === 'insertParagraph' && event.cancelable && !event.isComposing) handleQuoteEnter(event);
+    if (['insertParagraph','insertLineBreak'].includes(event.inputType) && event.cancelable && !event.isComposing) handleQuoteEnter(event);
   });
   editor.addEventListener('input',() => sync());
   editor.addEventListener('keydown',event => {
@@ -642,8 +665,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     restore();
   });
 
-  menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => command('formatBlock',value));
-  menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => command('fontSize',value));
+  menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => toggleValue('formatBlock',value,'p'));
+  menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => toggleValue('fontSize',value,'3'));
   function removeQuoteStyle(selection,quote) {
     if (!selection.rangeCount) return;
     const selected = selection.getRangeAt(0);
@@ -704,11 +727,11 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     wrapper.append(input);
     return wrapper;
   }
-  toolbar.append(colorPicker('글자색','#333333',value => command('foreColor',value),toolbarIcon('m6 16 6-12 6 12M8 12h8')));
+  toolbar.append(colorPicker('글자색','#333333',value => toggleValue('foreColor',value,getComputedStyle(editor).color),toolbarIcon('m6 16 6-12 6 12M8 12h8')));
   const colors = readColors(defaultColors);
   const swatchGroup = make('div',{class:'reflection-swatches',role:'group','aria-label':'형광펜'});
   const swatches = colors.map((color,index) => {
-    const swatch = action('',() => { closePanel(); command('hiliteColor',colors[index]); });
+    const swatch = action('',() => { closePanel(); toggleValue('hiliteColor',colors[index],'transparent'); });
     const label = '형광펜 '+(index+1);
     swatch.title = label;
     swatch.setAttribute('aria-label',label);
