@@ -4256,7 +4256,7 @@ function writingMirror(field,text,caret=false){
   else mirror.append(document.createTextNode('\u200b'));
   document.body.append(mirror);return mirror;
 }
-function isWritingField(field){if(field===readerSearchInput||field?.form?.name==='calendar-date-search')return false;return field?.matches?.('textarea:not([readonly]),input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=color]):not([type=range]):not([type=file])');}
+function isWritingField(field){if(field===readerSearchInput||['calendar-date-search','prayer-answer'].includes(field?.form?.name))return false;return field?.matches?.('textarea:not([readonly]),input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=color]):not([type=range]):not([type=file])');}
 function updateWritingViewport(){
   const field=document.activeElement,active=!!isWritingField(field),viewport=window.visualViewport;
   document.documentElement.classList.toggle('writing-focused',active);
@@ -5037,8 +5037,11 @@ let noteThreadId='',noteThreadPage=0,noteCommentEdit='';
 function showNoteDiscussion(id,page=0,edit=''){
  const item=state.prayers.find(item=>item.id===id);if(!item)return;noteThreadId=id;noteThreadPage=page;noteCommentEdit=edit;
  const comments=[...(item.comments||[])].sort((a,b)=>b.created.localeCompare(a.created)),pages=Math.max(1,Math.ceil(comments.length/5));noteThreadPage=Math.max(0,Math.min(page,pages-1));const editing=comments.find(c=>c.id===edit);
- const body='<div class="note-thread-compose">'+editorField('덧붙인 생각','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+'<div><button type="button" class="btn primary" data-note-comment-save>'+(editing?'수정 저장':'등록')+'</button></div></div><div class="note-thread-list">'+comments.slice(noteThreadPage*5,noteThreadPage*5+5).map(comment=>'<article><header><time>'+esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions"><button type="button" class="text-action" data-note-comment-edit="'+comment.id+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-note-comment-delete="'+comment.id+'">'+icon('trash')+' 삭제</button></div></header><p>'+esc(comment.body)+'</p></article>').join('')+'</div>'+(pages>1?'<nav class="note-thread-pages"><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(noteThreadPage+1)+' / '+pages+'</span><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
- const formName=item.kind==='thought'?'note-discussion':'prayer-discussion';
+ const prayerDiscussion = item.kind !== 'thought';
+ const formName = prayerDiscussion ? 'prayer-discussion' : 'note-discussion';
+ const savedHeading = prayerDiscussion && comments.length
+   ? '<h3 class="note-thread-heading">저장된 생각</h3>' : '';
+ const body='<div class="note-thread-compose">'+editorField(prayerDiscussion?(editing?'생각 수정':'새 생각 쓰기'):'덧붙인 생각','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+'<div><button type="button" class="btn primary" data-note-comment-save>'+(editing?'수정 저장':'등록')+'</button></div></div>'+savedHeading+'<div class="note-thread-list">'+comments.slice(noteThreadPage*5,noteThreadPage*5+5).map(comment=>'<article><header><time>'+esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions"><button type="button" class="text-action" data-note-comment-edit="'+comment.id+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-note-comment-delete="'+comment.id+'">'+icon('trash')+' 삭제</button></div></header><p>'+esc(comment.body)+'</p></article>').join('')+'</div>'+(pages>1?'<nav class="note-thread-pages"><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(noteThreadPage+1)+' / '+pages+'</span><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
  const existing=modal.querySelector('form[name=prayer-discussion]');
  if(formName==='prayer-discussion'&&modal.open&&existing){existing.innerHTML=existing.firstElementChild.outerHTML+body;}
  else dialog(item.kind==='thought'?'생각에 덧붙이기':'기도하며 남긴 생각',body,formName);
@@ -5054,9 +5057,67 @@ document.addEventListener('click',async event=>{
  if(button.dataset.noteThreadPage!==undefined)showNoteDiscussion(noteThreadId,Number(button.dataset.noteThreadPage));
  if(button.dataset.noteCommentEdit)showNoteDiscussion(noteThreadId,noteThreadPage,button.dataset.noteCommentEdit);
  if(button.hasAttribute('data-note-comment-save')||button.dataset.noteCommentDelete)return saveNoteComment(button);
- if(button.dataset.answerPrayer){const item=state.prayers.find(item=>item.id===button.dataset.answerPrayer);if(!item)return;dialog('응답 기록','<p class="note-answer-title">'+esc(item.title)+'</p>'+editorField('응답 내용','answer',item.answer||'','textarea','rows="4" placeholder="어떻게 응답받았는지 남겨보세요."')+'<footer class="row"><button type="button" class="btn primary" data-save-prayer-answer="'+item.id+'">응답받음으로 저장</button></footer>','prayer-answer');resizeWriting(modal.querySelector('textarea'));}
- if(button.dataset.savePrayerAnswer){const item=state.prayers.find(item=>item.id===button.dataset.savePrayerAnswer);if(!item)return;const answer=modal.querySelector('textarea').value.trim();if(!answer)return notify('응답 내용을 입력해 주세요.');const previous={answer:item.answer,done:item.done};item.answer=answer;item.done=true;button.disabled=true;if(!await save()){Object.assign(item,previous);button.disabled=false;return;}prayerFilter='answered';modal.close();render();notify('응답받음으로 옮겼어요.');}
+ if(button.dataset.answerPrayer)return showPrayerAnswer(button.dataset.answerPrayer);
+ if(button.dataset.savePrayerAnswer)return savePrayerAnswer(button);
 });
+function showPrayerAnswer(id) {
+  const item = state.prayers.find(prayer => prayer.id === id);
+  if (!item) return;
+  dialog('응답 기록', '<p class="note-answer-title">'+esc(item.title)+'</p>'+
+    editorField('응답 내용','answer',item.answer||'','textarea','rows="3" placeholder="어떻게 응답받았는지 남겨보세요."')+
+    '<footer class="row"><button type="button" class="btn primary" data-save-prayer-answer="'+item.id+'">응답받음으로 저장</button></footer>',
+    'prayer-answer');
+  layoutPrayerAnswer();
+}
+
+function layoutPrayerAnswer() {
+  if (!modal.open || modal.firstElementChild?.name !== 'prayer-answer') return;
+  const viewport = window.visualViewport;
+  const height = viewport?.height || innerHeight;
+  modal.style.setProperty('--prayer-answer-available', height+'px');
+  modal.style.setProperty('--prayer-answer-center', ((viewport?.offsetTop || 0) + height / 2)+'px');
+}
+for (const event of ['resize','scroll']) {
+  window.visualViewport?.addEventListener(event, layoutPrayerAnswer);
+}
+
+async function savePrayerAnswer(button) {
+  const form = button.form;
+  if (button.disabled || !modal.open || form?.name !== 'prayer-answer' || modal.firstElementChild !== form) return;
+  const item = state.prayers.find(prayer => prayer.id === button.dataset.savePrayerAnswer);
+  if (!item) return;
+  const field = form.elements.answer;
+  if (!field.value.trim()) return notify('응답 내용을 입력해 주세요.');
+  button.disabled = true;
+  field.blur();
+  const previous = {answer:item.answer, done:item.done};
+  item.answer = field.value.trim();
+  item.done = true;
+  if (!await save()) {
+    Object.assign(item, previous);
+    button.disabled = false;
+    return;
+  }
+  prayerFilter = 'answered';
+  if (modal.firstElementChild === form) modal.close();
+  render();
+  notify('응답받음으로 옮겼어요.');
+}
+
+// Keep the keyboard from moving the dialog between press and release.
+modal.addEventListener('pointerdown', event => {
+  const button = event.target.closest('[data-save-prayer-answer]');
+  if (button && event.button === 0) event.preventDefault();
+});
+modal.addEventListener('pointerup', event => {
+  const button = event.target.closest('[data-save-prayer-answer]');
+  if (!button || event.pointerType !== 'touch' || !event.isPrimary) return;
+  const bounds = button.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+  savePrayerAnswer(button);
+});
+
 function validYear(item) {
   return isObject(item) && validId(item.id) && Number.isInteger(item.year) && item.year>=1900 && item.year<=9999 &&
     typeof item.title==='string' && typeof item.note==='string' && Array.isArray(item.refs) && item.refs.every(validRef) && (item.day===undefined || validDay(item.day));
@@ -5575,7 +5636,7 @@ try {
 }
 resetRestoredAndroidSettings();
 render();
-startAppUpdates({version:'meomum-pages-v354',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
+startAppUpdates({version:'meomum-pages-v356',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
