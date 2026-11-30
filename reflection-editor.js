@@ -26,10 +26,15 @@ function refreshDock() {
     for (const dock of document.querySelectorAll('.reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
+      const noteKeyboard = editor === activeEditor && slot.classList.contains('reflection-toolbar-note');
+      slot.classList.toggle('reflection-toolbar-editing-inline',noteKeyboard);
       const bounds = slot.getBoundingClientRect();
-      const inline = editor === activeEditor && slot.classList.contains('reflection-toolbar-note');
-      slot.classList.toggle('reflection-toolbar-editing-inline',inline);
-      const keyboard = editor === activeEditor && bounds.width > 0 && !inline;
+      const keyboard = editor === activeEditor && bounds.width > 0 && !noteKeyboard;
+      const offset = noteKeyboard ? Math.max(0,viewport.offsetTop,header?.bottom || 0) - bounds.top : 0;
+      if (noteKeyboard) {
+        dock.style.setProperty('--reflection-dock-shift',Math.max(0,offset)+'px');
+        dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.offsetTop+viewport.height-Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0)-50)+'px');
+      }
       if (keyboard) {
         const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
         const left = Math.max(bounds.left,viewport.offsetLeft);
@@ -40,7 +45,7 @@ function refreshDock() {
         dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.offsetTop+viewport.height-top-50)+'px');
       }
       slot.classList.toggle('reflection-toolbar-keyboard',keyboard);
-      dock.classList.toggle('reflection-toolbar-pinned',!inline && (keyboard || bounds.top > editor.getBoundingClientRect().top + 1));
+      dock.classList.toggle('reflection-toolbar-pinned',noteKeyboard ? offset > 0 : keyboard || bounds.top > editor.getBoundingClientRect().top + 1);
     }
   },0);
 }
