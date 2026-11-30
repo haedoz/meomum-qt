@@ -4424,7 +4424,7 @@ textarea.reflection-source[hidden],
 .reflection-editor input[type=file][hidden] {
   display: none !important;
 }
-#main :is(.journal-editor .writing-panel, .torah-note-editor) > .field:has(> .reflection-source) {
+#main :is(.journal-editor .writing-panel,.torah-note-editor,.thought-editor .writing-panel,.prayer-editor .writing-panel,.prayer-editor .response-fields) > .field:has(> .reflection-source) {
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
@@ -4456,6 +4456,7 @@ textarea.reflection-source[hidden],
   background: color-mix(in srgb, var(--ink) 4%, var(--card));
   box-shadow: 0 1px 2px #0001;
 }
+.reflection-toolbar-pinned .reflection-toolbar { border-radius: 0; }
 .reflection-toolbar::-webkit-scrollbar { display: none; }
 .reflection-toolbar :is(button, .reflection-color-picker) {
   flex: 0 0 auto;
@@ -4774,44 +4775,109 @@ textarea.reflection-source[hidden],
   font: 600 18px/1 system-ui, sans-serif;
 }
 .reflection-photo > .reflection-drop-target { outline: 2px solid var(--green); outline-offset: 2px; }
+.prayer-editor .post-response:has(.reflection-source) { overflow: visible; }
+.reflection-editor-body.reflection-record-body {
+  min-height: 0;
+  padding: 0;
+}
 .reflection-link-item {
   position: relative;
   display: inline-grid;
-  max-width: 100%;
+  width: min(100%, 480px);
   vertical-align: top;
+  margin-block: 5px;
 }
-.reflection-link-item > .reflection-link-preview {
-  padding-inline-end: 38px;
+.reflection-link-item > .reflection-link-delete {
+  z-index: 2;
+  inset-block-start: 7px;
+  inset-inline-end: 7px;
 }
-.reflection-link-item > .reflection-link-delete { inset-block-start: 8px; }
 .reflection-link-preview {
-  display: inline-grid;
-  grid-template-columns: auto minmax(0,1fr);
-  column-gap: 10px;
-  align-items: center;
-  max-width: 100%;
-  margin-block: 4px;
-  padding: 7px 10px;
+  display: grid;
+  min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--card));
+  color: var(--ink);
   text-decoration: none;
-  font-size: .875em;
+  font-size: .9em;
+  overflow: hidden;
 }
 .reflection-link-preview > .reflection-link-thumbnail {
-  grid-column: 1;
-  grid-row: span 2;
-  width: 76px;
-  aspect-ratio: 16/10;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 5px;
+  display: block;
+  border-radius: 0;
+  background: var(--light);
 }
-.reflection-link-title { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
-.reflection-link-site { grid-column: 2; font-size: .8em; opacity: .8; }
-.reflection-link-preview:not(:has(.reflection-link-thumbnail))::before {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  content: '↗';
-  font-size: 1.15em;
+.reflection-link-title {
+  padding: 9px 11px 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
+.reflection-link-site {
+  padding: 2px 11px 10px;
+  color: var(--muted);
+  font-size: .82em;
+  overflow-wrap: anywhere;
+}
+.reflection-editor-body[contenteditable=true] .reflection-link-site { cursor: pointer; }
+.reflection-link-item:has(.reflection-link-delete) .reflection-link-preview:not(:has(.reflection-link-thumbnail)) .reflection-link-title {
+  padding-inline-end: 39px;
+}
+.reflection-link-item:has(.reflection-video-surface) .reflection-link-thumbnail,
+.reflection-link-item:has(.reflection-video-surface) .reflection-link-preview:not(:has(.reflection-link-thumbnail))::before {
+  min-height: 200px;
+}
+.reflection-link-item:has(.reflection-video-surface) .reflection-link-preview:not(:has(.reflection-link-thumbnail))::before {
+  content: '';
+  aspect-ratio: 16 / 9;
+  background: var(--light);
+}
+.reflection-video-surface {
+  position: absolute;
+  inset: 1px 1px auto;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  border-radius: 11px 11px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.reflection-video-surface :is(button,iframe) { pointer-events: auto; }
+.reflection-video-play {
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 41px;
+  border: 1px solid #fff7;
+  border-radius: 13px;
+  color: #fff;
+  background: #1c2029da;
+  box-shadow: 0 3px 14px #10101465;
+}
+.reflection-video-play::before {
+  content: '';
+  margin-inline-start: 2px;
+  border-block: 8px solid transparent;
+  border-inline-start: 12px solid currentColor;
+}
+.reflection-video-surface iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #151618;
+}
+.reflection-video-close {
+  position: absolute;
+  inset: 7px auto auto 7px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #151618e8;
+  color: white;
+  font: 550 11px var(--sans);
+}
+.reflection-video-close::before { content: '닫기'; }

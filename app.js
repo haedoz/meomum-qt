@@ -1,4 +1,4 @@
-import {mountReflectionEditor, validReflectionFormat} from './reflection-editor.js?v=361';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=362';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
@@ -3066,6 +3066,15 @@ function render(studyFromSelection = false) {
   const thoughtForm = main.querySelector('form[data-thought-editor]');
   const prayerForm = main.querySelector('form[data-prayer-editor]');
   const dailyForm = main.querySelector('form[data-daily-note]');
+  const noteForm = thoughtForm || prayerForm;
+  const noteFields = noteForm ? [...noteForm.querySelectorAll('[data-reflection-note]')] : [];
+  if (noteFields.length) {
+    const item = state.prayers.find(entry=>entry.id===(thoughtForm?.dataset.thoughtEditor || prayerForm?.dataset.prayerEditor));
+    for (const field of noteFields) {
+      const format = item?.[field.name+'Format'];
+      if (validReflectionFormat(format,field.value)) field.reflectionFormat = format;
+    }
+  }
   if (thoughtForm) prepareDraft(thoughtForm,'thought/'+thoughtForm.dataset.thoughtEditor,['day','body']);
   if (prayerForm) prepareDraft(prayerForm,'prayer/'+prayerForm.dataset.prayerEditor,['title','day','body','answer','done']);
   if (dailyForm) prepareDraft(dailyForm,'daily/'+dailyForm.dataset.dailyNote+'/'+dailyForm.dataset.ref,['body']);
@@ -3079,6 +3088,8 @@ function render(studyFromSelection = false) {
     const note = reflection.dataset.torahNote ? state.torahNotes[reflection.dataset.torahNote] : journalEntry(selectedDay);
     mountReflectionEditor(reflection,note?.reflectionFormat,state.quickMarkers || [],notify);
   }
+  for (const field of noteFields) mountReflectionEditor(field,field.reflectionFormat,state.quickMarkers || [],notify);
+  prepareReflectionPreviews(main);
   resizeEditorWriting();
   updateVerseScrollRoom();
   const navView = ['bible-map','seven-study'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','newyear','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
@@ -5150,8 +5161,8 @@ function prayersScreen() {
 function prayerCard(item) {
   if (item.kind==='thought') return thoughtCard(item);
   return '<article class="card prayer-record">'+noteEntryHeader('prayer',item.title,item.day)+
-    (item.body?'<section class="note-entry-copy"><span class="note-entry-caption">'+icon('note')+' 기도 내용</span><p class="record-text">'+esc(item.body)+'</p></section>':'')+
-    (item.answer?'<div class="answer"><strong>응답 기록</strong><p class="record-text">'+esc(item.answer)+'</p></div>':'')+
+    (item.body?'<section class="note-entry-copy"><span class="note-entry-caption">'+icon('note')+' 기도 내용</span>'+(noteRichBody(item.body,item.bodyFormat)||'<p class="record-text">'+esc(item.body)+'</p>')+'</section>':'')+
+    (item.answer?'<div class="answer"><strong>응답 기록</strong>'+(noteRichBody(item.answer,item.answerFormat)||'<p class="record-text">'+esc(item.answer)+'</p>')+'</div>':'')+
     noteDiscussionPreview(item)+'<footer class="note-record-actions">'+(!item.done?'<button type="button" class="btn note-answer-trigger" data-answer-prayer="'+item.id+'">'+icon('check')+' 응답받았어요</button>':'')+calendarItemActions('data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"')+'</footer></article>';
 }
 function prayerScreen(id) {
@@ -5165,7 +5176,7 @@ function editorField(label,name,value='',type='text',extra='') {
   const field = type==='textarea'
     ? '<textarea name="'+name+'" '+extra+'>'+esc(value)+'</textarea>'
     : '<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" '+extra+'>';
-  const wrapper = name==='reflection' && type==='textarea' ? 'div' : 'label';
+  const wrapper = type==='textarea' && (name==='reflection' || extra.includes('data-reflection-note')) ? 'div' : 'label';
   const symbol={title:'edit',reflection:'edit',body:'note',answer:'check',comment:'comment'}[name];
   return '<'+wrapper+' class="field"><span class="field-caption">'+(symbol?icon(symbol):'')+label+'</span>'+field+'</'+wrapper+'>';
 }
@@ -5190,13 +5201,27 @@ function storeDraft(key,value) {
 }
 function draftSnapshot(form) {
   const editor = draftEditors.get(form);
-  return editor?JSON.stringify(editor.fields.map(field=>field.type==='checkbox'?field.checked:field.value)):null;
+  return editor?JSON.stringify(editor.fields.map(field=>{
+    if (field.type==='checkbox') return field.checked;
+    if (field.hasAttribute('data-reflection-note') && validReflectionFormat(field.reflectionFormat,field.value)) {
+      const {text,html} = field.reflectionFormat;
+      return {text,html};
+    }
+    return field.value;
+  })):null;
 }
 function applyDraftValues(editor,values) {
   editor.fields.forEach((field,index)=>{
     const value = values[index];
     if (field.type==='checkbox' && typeof value==='boolean') field.checked = value;
-    else if (typeof value==='string') field.value = value;
+    else if (field.hasAttribute('data-reflection-note')) {
+      const format = value && typeof value.text==='string' && validReflectionFormat(value,value.text) ? value : null;
+      if (format || typeof value==='string') {
+        field.value = format?.text ?? value;
+        field.reflectionFormat = format;
+        field.resetReflectionEditor?.();
+      }
+    } else if (typeof value==='string') field.value = value;
     updateEditorDate(field);
     if (field.tagName==='TEXTAREA') resizeWriting(field);
   });
@@ -5268,7 +5293,13 @@ function editorActions(kind,item) {
 function thoughtText(item) {
   return [item.title,item.body,item.answer].filter(Boolean).join('\n\n');
 }
-function thoughtCopy(item){return '<div class="thought-copy"><p>'+esc(thoughtText(item))+'</p></div>';}
+function noteRichBody(text,format) {
+  return validReflectionFormat(format,text) ? '<div class="reflection-editor-body reflection-record-body">'+cleanReflectionHtml(format.html)+'</div>' : '';
+}
+function thoughtCopy(item){
+  const text = thoughtText(item);
+  return '<div class="thought-copy">'+(noteRichBody(text,item.bodyFormat)||'<p>'+esc(text)+'</p>')+'</div>';
+}
 function noteEntryHeader(symbol,title,day){return '<header class="note-entry-header"><h3>'+icon(symbol)+'<span>'+esc(title)+'</span></h3>'+(day?'<time datetime="'+day+'" title="'+esc(longDate(day))+'">'+shortDate(day)+'</time>':'')+'</header>';}
 function thoughtCard(item,inList=false){
   return '<article class="card thought-card">'+noteEntryHeader('thoughtBulb','생각 노트',item.day)+'<section class="note-entry-copy">'+thoughtCopy(item)+'</section>'+noteDiscussionPreview(item)+'<footer class="thought-card-footer">'+calendarItemActions('data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"')+'</footer></article>';
@@ -5291,16 +5322,20 @@ async function saveThought(form) {
   if (id!=='thought' && !existing) return;
   const draft = draftSnapshot(form);
   const item = {...existing,id:existing?.id ?? newId(),kind:'thought',title:'',body,answer:'',done:false};
+  saveNoteBodyFormat(item,field);
   const day = form.elements.day.value;
   if (validDay(day)) item.day = day;
   state.prayers = existing?previous.map(entry=>entry===existing?item:entry):[item,...previous];
   const button = form.querySelector('.primary');
   button.disabled = true;
   field.readOnly = true;
+  const richBody = form.querySelector('.reflection-editor-body');
+  if (richBody) richBody.contentEditable = 'false';
   if (!await save()) {
     state.prayers = previous;
     button.disabled = false;
     field.readOnly = false;
+    if (richBody) richBody.contentEditable = 'true';
     return;
   }
   finishDraft(form,draft);
@@ -5318,18 +5353,25 @@ function prayerEditorScreen(id) {
     return '<div class="post-editor thought-editor">'+writingHeader('thoughtBulb','생각 노트',item?'생각 노트 편집':'새 생각 노트')+
       '<form data-thought-editor="'+id+'"><div class="writing-panel">'+
       editorDateField(item?item.day ?? '':dateKey())+
-      editorField('생각','body',item?thoughtText(item):'','textarea','rows="5" required placeholder="지금 떠오른 생각을 적어보세요."')+
+      editorField('생각','body',item?thoughtText(item):'','textarea','data-reflection-note aria-label="생각" rows="5" placeholder="지금 떠오른 생각을 적어보세요."')+
       '</div>'+draftNotice()+'<footer><button class="btn" type="button" data-action="back">나가기</button><button class="btn primary" type="submit">저장</button></footer></form></div>';
   }
   return '<div class="post-editor prayer-editor">'+writingHeader('prayer','기도 노트',item?'기도와 응답 기록':'새 기도제목')+
     '<form data-prayer-editor="'+id+'"><div class="writing-panel">'+
     editorField('제목','title',item?.title,'text','required maxlength="150" placeholder="제목을 입력하세요"')+
     editorDateField(item?item.day ?? '':dateKey())+
-    editorField('기도 내용','body',item?.body,'textarea','rows="5" placeholder="편하게 적어보세요."')+
+    editorField('기도 내용','body',item?.body,'textarea','data-reflection-note aria-label="기도 내용" rows="5" placeholder="편하게 적어보세요."')+
     '</div><details class="post-response" '+(item?'open':'')+'><summary><span>'+icon('check')+'응답 기록</span>'+icon('down')+'</summary>'+
       '<div class="response-fields"><label class="response-state"><span>응답받았어요</span><input name="done" type="checkbox" role="switch" '+(item?.done?'checked':'')+'></label>'+
-      editorField('응답 내용','answer',item?.answer,'textarea','rows="3" placeholder="응답받은 이야기를 남겨보세요."')+'</div></details>'+
+      editorField('응답 내용','answer',item?.answer,'textarea','data-reflection-note aria-label="응답 내용" rows="3" placeholder="응답받은 이야기를 남겨보세요."')+'</div></details>'+
     draftNotice()+'<footer><button class="btn" type="button" data-action="back">나가기</button><button class="btn primary" type="submit">저장</button></footer></form></div>';
+}
+function saveNoteBodyFormat(item,field) {
+  const key = field.name+'Format';
+  const format = field.reflectionFormat;
+  if (validReflectionFormat(format,field.value) && item[field.name] === field.value.trim()) {
+    item[key] = {text:item[field.name],html:format.html};
+  } else if (!validReflectionFormat(item[key],item[field.name])) delete item[key];
 }
 async function savePrayer(form) {
   const values = new FormData(form);
@@ -5338,6 +5380,8 @@ async function savePrayer(form) {
   const draft = draftSnapshot(form);
   const id = form.dataset.prayerEditor;
   const item = {...state.prayers.find(entry=>entry.id===id),id:id==='new'?newId():id,title,body:values.get('body').trim(),answer:values.get('answer').trim(),done:values.has('done')};
+  saveNoteBodyFormat(item,form.elements.body);
+  saveNoteBodyFormat(item,form.elements.answer);
   const day = values.get('day');
   if (validDay(day)) item.day = day;
   const original = state.prayers;
@@ -5635,7 +5679,7 @@ try {
 }
 resetRestoredAndroidSettings();
 render();
-startAppUpdates({version:'meomum-pages-v361',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
+startAppUpdates({version:'meomum-pages-v362',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;

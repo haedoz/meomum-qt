@@ -13,6 +13,20 @@ document.addEventListener('selectionchange', () => {
   if (editor === document.activeElement) selectionTrackers.get(editor)?.();
 });
 
+let dockUpdate;
+function refreshDock() {
+  if (dockUpdate) return;
+  dockUpdate = setTimeout(() => {
+    dockUpdate = undefined;
+    for (const dock of document.querySelectorAll('.reflection-toolbar-dock')) {
+      const pinned = dock.getBoundingClientRect().top > dock.parentElement.getBoundingClientRect().top + 1;
+      dock.classList.toggle('reflection-toolbar-pinned',pinned);
+    }
+  },0);
+}
+window.addEventListener('scroll',refreshDock,{passive:true});
+window.addEventListener('resize',refreshDock);
+
 const safeColor = /^(#[a-f0-9]{3,8}|rgba?\([\d.,%\s]+\))$/i;
 
 function webUrl(value) {
@@ -37,6 +51,7 @@ export function cleanReflectionHtml(html) {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) continue;
     const tag = node.localName;
+    if (node.classList.contains('reflection-video-surface')) continue;
     if (['script','style','iframe','object','embed','svg','math','template','button'].includes(tag)) continue;
     let target = parent;
     if (tags.has(tag)) {
@@ -112,10 +127,96 @@ function readColors(defaults) {
   return [...saved,...defaults.filter(color => hex.test(color)),'#ffe598','#bce9cb','#fac0d8'].slice(0,3);
 }
 
-function linkThumbnail(url) {
-  const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) :
-    ['www.youtube.com','youtube.com','m.youtube.com'].includes(url.hostname) ? url.searchParams.get('v') : '';
-  return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? new URL('https://i.ytimg.com/vi/'+id+'/mqdefault.jpg') : null;
+function youtubeId(url) {
+  if (!url || url.port) return null;
+  const path = url.pathname.split('/').filter(Boolean);
+  let id;
+  if (url.hostname === 'youtu.be') id = path[0];
+  else if (['www.youtube.com','youtube.com','m.youtube.com'].includes(url.hostname)) {
+    if (path[0] === 'watch') id = url.searchParams.get('v');
+    else if (['shorts','live','embed'].includes(path[0])) id = path[1];
+  }
+  return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : null;
+}
+
+async function youtubeMetadata(id) {
+  const endpoint = new URL('https://www.youtube.com/oembed');
+  endpoint.searchParams.set('url','https://www.youtube.com/watch?v='+id);
+  endpoint.searchParams.set('format','json');
+  try {
+    const response = await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(3500)});
+    if (response.ok) {
+      const data = await response.json();
+      return typeof data.title === 'string' ? data.title.trim().slice(0,160) : '';
+    }
+  } catch {}
+  return '';
+}
+
+function setLinkThumbnail(preview,source) {
+  if (!source || preview.querySelector('.reflection-link-thumbnail')) return;
+  const image = make('img',{class:'reflection-link-thumbnail',alt:'',referrerpolicy:'no-referrer',loading:'lazy'});
+  image.src = source.href;
+  preview.prepend(image);
+}
+
+function decorateLinkCards(editor,editable) {
+  for (const preview of editor.querySelectorAll('a.reflection-link-preview')) {
+    const url = webUrl(preview.href);
+    if (!url) continue;
+    const id = youtubeId(url);
+    let item = preview.parentElement;
+    if (!item.matches('.reflection-link-item')) {
+      item = make('span',{class:'reflection-link-item'});
+      preview.before(item);
+      item.append(preview);
+    }
+    if (editable && !item.querySelector('.reflection-link-delete')) {
+      item.append(make('button',{
+        class:'reflection-link-delete',type:'button',contenteditable:'false',
+        'aria-label':'링크 삭제: '+url.hostname,title:'링크 삭제'
+      }));
+    }
+    let title = preview.querySelector('.reflection-link-title');
+    if (!title) {
+      const text = preview.textContent.trim();
+      for (const child of [...preview.childNodes]) {
+        if (child.nodeType === Node.TEXT_NODE) child.remove();
+      }
+      title = make('span',{class:'reflection-link-title'},text || url.hostname);
+      preview.append(title);
+    }
+    let site = preview.querySelector('.reflection-link-site');
+    if (!site) {
+      site = make('span',{class:'reflection-link-site'});
+      preview.append(site);
+    }
+    if (site.textContent !== url.href) site.textContent = url.href;
+    if (!id || item.querySelector('.reflection-video-surface')) continue;
+    if ([url.hostname,url.hostname+url.pathname,url.href].includes(title.textContent)) title.textContent = 'YouTube 영상';
+    if (!editable && title.textContent === 'YouTube 영상') {
+      void youtubeMetadata(id).then(value => { if (value && title.isConnected) title.textContent = value; });
+    }
+    setLinkThumbnail(preview,new URL('https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'));
+    const surface = make('span',{class:'reflection-video-surface',contenteditable:'false'});
+    const play = make('button',{type:'button',class:'reflection-video-play','aria-label':'YouTube 영상 재생',title:'YouTube 영상 재생'});
+    play.addEventListener('click',() => {
+      const src = new URL('https://www.youtube-nocookie.com/embed/'+id);
+      src.searchParams.set('playsinline','1');
+      src.searchParams.set('autoplay','1');
+      const frame = make('iframe',{src:src.href,
+        title:title?.textContent || 'YouTube 영상',allow:'autoplay; encrypted-media; picture-in-picture',
+        allowfullscreen:'',referrerpolicy:'strict-origin-when-cross-origin'});
+      const close = make('button',{type:'button',class:'reflection-video-close','aria-label':'영상 닫기'});
+      close.addEventListener('click',() => {
+        surface.replaceChildren(play);
+        play.focus({preventScroll:true});
+      });
+      surface.replaceChildren(frame,close);
+    });
+    surface.append(play);
+    item.append(surface);
+  }
 }
 
 function canPreview(url) {
@@ -189,6 +290,30 @@ async function compressedPhoto(file) {
   }
 }
 
+function restoreReflectionBody(editor,text,format) {
+  editor.replaceChildren();
+  if (validReflectionFormat(format,text)) {
+    editor.innerHTML = cleanReflectionHtml(format.html);
+  } else if (text) {
+    for (const line of text.split('\n')) {
+      const block = make('div',{},line);
+      if (!line) block.append(make('br'));
+      editor.append(block);
+    }
+  }
+}
+
+function discardBrokenThumbnail(event) {
+  if (event.target.matches?.('.reflection-link-thumbnail')) event.target.remove();
+}
+
+export function prepareReflectionPreviews(root) {
+  for (const editor of root.querySelectorAll('.reflection-record-body')) {
+    editor.addEventListener('error',discardBrokenThumbnail,true);
+    decorateLinkCards(editor,false);
+  }
+}
+
 export function mountReflectionEditor(field, format, defaultColors, notify) {
   if (!field || field.hidden) return;
   const shell = make('div',{class:'reflection-editor'});
@@ -198,22 +323,14 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     'data-placeholder':field.placeholder,
     contenteditable:String(!field.readOnly)
   });
-  editor.addEventListener('error',event => {
-    if (event.target.matches?.('.reflection-link-thumbnail')) event.target.remove();
-  },true);
-  if (validReflectionFormat(format,field.value)) editor.innerHTML = cleanReflectionHtml(format.html);
-  else if (field.value) {
-    for (const line of field.value.split('\n')) {
-      const block = make('div',{},line);
-      if (!line) block.append(make('br'));
-      editor.append(block);
-    }
-  }
+  editor.addEventListener('error',discardBrokenThumbnail,true);
+  restoreReflectionBody(editor,field.value,format);
   field.classList.add('reflection-source');
   field.hidden = true;
   shell.append(editor);
   field.after(shell);
   if (field.readOnly) {
+    decorateLinkCards(editor,false);
     editor.setAttribute('aria-readonly','true');
     return;
   }
@@ -222,6 +339,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const dock = make('div',{class:'reflection-toolbar-dock'});
   dock.append(toolbar);
   shell.prepend(dock);
+  refreshDock();
   let range, historyIndex = 0;
   const history = [editor.innerHTML];
   const remember = () => {
@@ -415,7 +533,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   tool('되돌리기',historyIcon(-1),() => { closePanel(); stepHistory(-1); },'reflection-tool-symbol');
   tool('다시 실행',historyIcon(1),() => { closePanel(); stepHistory(1); },'reflection-tool-symbol');
   menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => command('formatBlock',value),'reflection-tool-section');
-  menu('글자 크기','크기',[['2','작게','type-small'],['3','보통','type-body'],['4','크게','type-heading'],['5','더 크게','type-title']],value => command('fontSize',value));
+  menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => command('fontSize',value));
   menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
     restore();
     const selection = window.getSelection();
@@ -525,20 +643,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       });
       item.append(remove);
     }
-    for (const preview of editor.querySelectorAll('a.reflection-link-preview')) {
-      let item = preview.parentElement;
-      if (!item.matches('.reflection-link-item')) {
-        item = make('span',{class:'reflection-link-item'});
-        preview.before(item);
-        item.append(preview);
-      }
-      if (!item.querySelector('.reflection-link-delete')) {
-        item.append(make('button',{
-          class:'reflection-link-delete',type:'button',contenteditable:'false',
-          'aria-label':'링크 삭제: '+preview.hostname,title:'링크 삭제'
-        }));
-      }
-    }
+    decorateLinkCards(editor,true);
   }
   function movePhoto(image,target,after) {
     if (!image.isConnected || image === target) return;
@@ -567,6 +672,14 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
   decorateAttachments();
   history[0] = cleanReflectionHtml(editor.innerHTML);
+  field.resetReflectionEditor = () => {
+    closePanel();
+    restoreReflectionBody(editor,field.value,field.reflectionFormat);
+    decorateAttachments();
+    history.splice(0,history.length,cleanReflectionHtml(editor.innerHTML));
+    historyIndex = 0;
+    range = undefined;
+  };
   editor.addEventListener('pointerdown',event => {
     if (!event.target.closest('.reflection-photo, img')) closePanel();
   });
@@ -581,8 +694,12 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       sync();
       return;
     }
-    if (event.target.closest('a')) {
+    const link = event.target.closest('a');
+    if (link) {
       event.preventDefault();
+      if (link.matches('.reflection-link-preview') && event.target.closest('.reflection-link-site')) {
+        window.open(link.href,'_blank','noopener,noreferrer');
+      }
       return;
     }
     const remove = event.target.closest('.reflection-photo-delete');
@@ -677,33 +794,31 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     draggedPhoto = undefined;
   });
 
-  function setLinkThumbnail(preview,source) {
-    if (!source) return;
-    const image = make('img',{class:'reflection-link-thumbnail',alt:'',referrerpolicy:'no-referrer',loading:'lazy'});
-    image.addEventListener('error',() => { image.remove(); if (preview.isConnected) sync(false); },{once:true});
-    image.src = source.href;
-    preview.prepend(image);
+  async function hydrateLink(preview,url) {
+    const id = youtubeId(url);
+    const {title,image} = id ? {title:await youtubeMetadata(id)} : await linkMetadata(url);
+    if (!preview.isConnected || (!title && !image)) return;
+    if (title) preview.querySelector('.reflection-link-title').textContent = title;
+    setLinkThumbnail(preview,image);
+    if (history[historyIndex]) history[historyIndex] = cleanReflectionHtml(editor.innerHTML);
+    sync(false);
   }
 
-  async function insertLink(url) {
+  for (const preview of editor.querySelectorAll('a.reflection-link-preview')) {
+    const url = webUrl(preview.href);
+    if (youtubeId(url) && preview.querySelector('.reflection-link-title')?.textContent === 'YouTube 영상') {
+      void hydrateLink(preview,url);
+    }
+  }
+
+  function insertLink(url) {
     const preview = make('a',{href:url.href,class:'reflection-link-preview',target:'_blank',rel:'noopener noreferrer'});
-    preview.append(make('span',{class:'reflection-link-title'},url.hostname+url.pathname),
-      make('span',{class:'reflection-link-site'},url.hostname));
-    const knownThumbnail = linkThumbnail(url);
+    preview.append(make('span',{class:'reflection-link-title'},youtubeId(url) ? 'YouTube 영상' : url.hostname),
+      make('span',{class:'reflection-link-site'},url.href));
     const block = make('div');
     block.append(preview);
     insertAttachment(block);
-    if (!preview.isConnected) return;
-    if (knownThumbnail) {
-      setLinkThumbnail(preview,knownThumbnail);
-    } else {
-      const {title,image} = await linkMetadata(url);
-      if (!preview.isConnected) return;
-      if (title) preview.querySelector('.reflection-link-title').textContent = title;
-      setLinkThumbnail(preview,image);
-    }
-    if (history[historyIndex]) history[historyIndex] = cleanReflectionHtml(editor.innerHTML);
-    sync(false);
+    void hydrateLink(preview,url);
   }
 
   const linkTool = tool('링크 첨부','링크',trigger => {
