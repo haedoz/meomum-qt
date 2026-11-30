@@ -4457,17 +4457,6 @@ textarea.reflection-source[hidden],
   background: color-mix(in srgb, var(--ink) 4%, var(--card));
   box-shadow: 0 1px 2px #0001;
 }
-.reflection-toolbar.reflection-selection-tools {
-  position: absolute;
-  z-index: 5;
-  width: max-content;
-  padding: 4px 7px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 5px 16px #0003;
-}
-.reflection-selection-tools[hidden] { display: none; }
 .reflection-toolbar::-webkit-scrollbar { display: none; }
 .reflection-toolbar :is(button, .reflection-color-picker) {
   flex: 0 0 auto;
@@ -4554,8 +4543,8 @@ textarea.reflection-source[hidden],
   gap: 0;
   padding-inline: 1px;
 }
-:is(.reflection-swatches button,.reflection-selection-tools button[aria-label^="형광펜"]) { width: 27px; padding: 0; }
-:is(.reflection-swatches button,.reflection-selection-tools button[aria-label^="형광펜"])::before {
+.reflection-swatches button { width: 27px; padding: 0; }
+.reflection-swatches button::before {
   content: '';
   width: 16px;
   height: 16px;

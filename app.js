@@ -54,9 +54,9 @@ const torahTitleMeanings = {
   '바옐레흐':'그가 갔다',
   '하아지누':'귀를 기울여라'
 };
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=386';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=387';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=386';
+import {startAppUpdates} from './app-updates.js?v=387';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
 import {torahScheduleScreen,torahScheduleAction} from './torah-schedule.js';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
@@ -5741,7 +5741,11 @@ try {
   writeError = true;
 }
 resetRestoredAndroidSettings();
-render();
+try {
+  render();
+} finally {
+  document.documentElement.removeAttribute('data-starting');
+}
 startAppUpdates();
 queueMicrotask(()=>checkGhAutoSync(true));
 

@@ -1,5 +1,5 @@
 // Load the application once its stylesheet is available.
-const build=new URL(import.meta.url).searchParams.get('v')||'386';
+const build=new URL(import.meta.url).searchParams.get('v')||'387';
 try{
  const stylesheet=document.querySelector('link[data-app-style]');
  const loaded=stylesheet.sheet?Promise.resolve():new Promise((resolve,reject)=>{stylesheet.addEventListener('load',resolve,{once:true});stylesheet.addEventListener('error',()=>reject(Error('화면 스타일을 불러오지 못했어요.')),{once:true});});
