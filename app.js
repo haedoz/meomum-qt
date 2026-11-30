@@ -1,3 +1,4 @@
+import {mountReflectionEditor, validReflectionFormat} from './reflection-editor.js';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
@@ -2192,6 +2193,7 @@ function verseActions() {
   if (!chosen.size) return '';
   const markers = indexVerseMarkers();
   const selected = [...chosen].map(key=>verseMark(markers.get(verseAddress(key))?.mark));
+
   const quickColors = state.quickMarkers || ['#e6bc43','#7cb668','#dc7d9c'];
   const dots = quickColors.map((color, idx) => {
     const isThisColor = selected.length && selected.every(m => m && m.color?.toLowerCase() === color.toLowerCase());
@@ -3072,6 +3074,11 @@ function render(studyFromSelection = false) {
       if (openSections.includes(summary.firstElementChild.textContent)) summary.parentElement.open = true;
     }
   }
+  const reflection = main.querySelector('[data-journal-field="reflection"],[data-torah-note]');
+  if (reflection) {
+    const note = reflection.dataset.torahNote ? state.torahNotes[reflection.dataset.torahNote] : journalEntry(selectedDay);
+    mountReflectionEditor(reflection,note?.reflectionFormat,state.quickMarkers || [],notify);
+  }
   resizeEditorWriting();
   updateVerseScrollRoom();
   const navView = ['bible-map','seven-study'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','newyear','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
@@ -3343,6 +3350,7 @@ function validatedJournalNote(note){
   if(note.localHighlights!==undefined)result.localHighlights=validatedLocalHighlights(note.localHighlights);
   if(note.localHighlightRanges!==undefined)result.localHighlightRanges=validatedLocalHighlightRanges(note.localHighlightRanges);
   for(const field of [...Object.keys(parts),'title','reflection','created','recordAt'])if(note[field]!==undefined){if(typeof note[field]!=='string')throw Error('journal note field');result[field]=note[field];}
+  if(validReflectionFormat(note.reflectionFormat,note.reflection))result.reflectionFormat=note.reflectionFormat;
   if(note.comments!==undefined){if(!Array.isArray(note.comments)||!note.comments.every(validComment))throw Error('journal note comments');result.comments=note.comments;}
   return result;
 }
@@ -3351,7 +3359,7 @@ function validatedBackup(payload) {
   if (payload?.format !== 'meomum-qt' || ![1,2,3].includes(payload.version) ||
       !isObject(input?.journal) || !isObject(input.marks)) throw Error('backup format');
   const result = blank();
-  if(input.torahNotes!==undefined){if(!isObject(input.torahNotes))throw Error('torah notes');for(const [day,note] of Object.entries(input.torahNotes)){if(!validDay(day)||!isObject(note)||typeof note.body!=='string'||typeof note.done!=='boolean')throw Error('torah note');result.torahNotes[day]={body:note.body,done:note.done,...(typeof note.recordAt==='string'?{recordAt:note.recordAt}:{}),...(typeof note.updated==='string'?{updated:note.updated}:{})};}}
+  if(input.torahNotes!==undefined){if(!isObject(input.torahNotes))throw Error('torah notes');for(const [day,note] of Object.entries(input.torahNotes)){if(!validDay(day)||!isObject(note)||typeof note.body!=='string'||typeof note.done!=='boolean')throw Error('torah note');result.torahNotes[day]={body:note.body,done:note.done,...(validReflectionFormat(note.reflectionFormat,note.body)?{reflectionFormat:note.reflectionFormat}:{}),...(typeof note.recordAt==='string'?{recordAt:note.recordAt}:{}),...(typeof note.updated==='string'?{updated:note.updated}:{})};}}
   for (const [day,entry] of Object.entries(input.journal)) {
     const dayDate = new Date(day+'T12:00:00');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || dateKey(dayDate)!==day || !isObject(entry) ||
@@ -3364,6 +3372,7 @@ function validatedBackup(payload) {
       if (typeof entry[part]!=='string') throw Error('journal field');
       safeEntry[part] = entry[part];
     }
+    if(validReflectionFormat(entry.reflectionFormat,entry.reflection))safeEntry.reflectionFormat=entry.reflectionFormat;
     if (entry.comments!==undefined) {
       if (!Array.isArray(entry.comments) || !entry.comments.every(validComment) ||
           new Set(entry.comments.map(item=>item.id)).size!==entry.comments.length) throw Error('journal comments');
@@ -4077,7 +4086,7 @@ document.addEventListener('click',async event => {
     navigate('torah/'+day,{torahEditReturnDay:day});
     requestAnimationFrame(() => {
       if (activeRoute !== 'torah/'+day) return;
-      main.querySelector('[data-torah-note]')?.scrollIntoView({block:'center',behavior:'instant'});
+      main.querySelector('.reflection-editor-body')?.scrollIntoView({block:'center',behavior:'instant'});
     });
     return;
   }
@@ -4115,7 +4124,7 @@ document.addEventListener('click',async event => {
   }
   if (target.addJournal || target.startJournal) {
     startTodayJournal();
-    main.querySelector('[data-journal-field="reflection"]')?.focus({preventScroll:true});
+    main.querySelector('.reflection-editor-body[contenteditable=true]')?.focus({preventScroll:true});
     return;
   }
   if (target.editJournal) {
@@ -4124,7 +4133,7 @@ document.addEventListener('click',async event => {
     const editKey = journalEditKey(day,id);
     editingCompletedJournals.add(editKey);
     navigate(journalRoute(day,id),view==='calendar'?{calendarJournalEditKey:editKey}:undefined);
-    main.querySelector('[data-journal-field="reflection"]')?.focus({preventScroll:true});
+    main.querySelector('.reflection-editor-body[contenteditable=true]')?.focus({preventScroll:true});
     return;
   }
   if(target.deleteTorah)return confirmItemRemoval('torah',target.deleteTorah);
@@ -4339,13 +4348,14 @@ main.addEventListener('input',event => {
   updateDraft(field.form);
   updateEditorDate(field);
   if(field.form?.dataset.commentForm)commentDrafts.set(journalEditKey(field.form.dataset.commentForm),field.value);
-  if(field.dataset.torahNote){const day=field.dataset.torahNote;state.torahNotes[day]={...state.torahNotes[day],body:field.value,recordAt:state.torahNotes[day]?.recordAt||new Date().toISOString(),done:state.torahNotes[day]?.done||false,updated:new Date().toISOString()};resizeWriting(field);const del=main.querySelector('[data-delete-torah]');if(del)del.hidden=!torahNoteExists(day);save();return;}
+  if(field.dataset.torahNote){const day=field.dataset.torahNote;state.torahNotes[day]={...state.torahNotes[day],body:field.value,...(field.reflectionFormat?{reflectionFormat:field.reflectionFormat}:{}),recordAt:state.torahNotes[day]?.recordAt||new Date().toISOString(),done:state.torahNotes[day]?.done||false,updated:new Date().toISOString()};resizeWriting(field);const del=main.querySelector('[data-delete-torah]');if(del)del.hidden=!torahNoteExists(day);save();return;}
   if (field.tagName==='TEXTAREA' && (field.form?.dataset.thoughtEditor || field.form?.dataset.prayerEditor)) resizeWriting(field);
   if (field.dataset.journalField) {
     if(field.readOnly)return;
     const entry = journalEntry(selectedDay);
     if(field.value.trim())entry.recordAt ??= new Date().toISOString();
     entry[field.dataset.journalField] = field.value;
+    if (field.reflectionFormat) entry.reflectionFormat = field.reflectionFormat;
     const delBtn = main.querySelector('[data-delete-journal]');
     if (delBtn) delBtn.hidden = !hasJournalContent(entry);
     if (field.tagName==='TEXTAREA') resizeWriting(field);
@@ -4821,7 +4831,6 @@ function displaySettings() {
   const curGrcLabel = grcChips.find(([val]) => val === curGrc)?.[1] || curGrc;
   const curEnLabel = enChips.find(([val]) => val === curEn)?.[1] || curEn;
 
-  const quickColors = state.quickMarkers || ['#e6bc43','#7cb668','#dc7d9c'];
 
   return '<div class="section-head"><h2>화면 테마</h2></div><section class="card stack appearance-settings">'+
     '<fieldset class="palette-field"><legend>색상 테마</legend><div class="palette-grid">'+swatches+'</div></fieldset>'+
@@ -4895,18 +4904,7 @@ function displaySettings() {
 
     '<p class="muted" style="margin-top:14px;">글자 크기, 줄 간격, 구절 간격을 조정하고 아래 실시간 미리보기에서 확인해 보세요.</p>'+
     displayFields()+readingPreview()+
-    '<button class="text-action reset-reading" data-action="reset-display">본문 설정 초기화</button></section>'+
-    '<div class="section-head"><h2>퀵 형광펜 설정</h2></div><section class="card stack quick-marker-settings">'+
-    '<p class="muted">본문 구절 선택 시 바로 칠할 수 있는 3가지 동그라미 형광펜이에요. 동그라미를 누르면 원하는 색으로 바꿀 수 있어요.</p>'+
-    '<div class="quick-marker-preset-row">'+
-      quickColors.map((color, idx) =>
-        '<label class="quick-marker-preset-pill">'+
-          '<span class="preset-color-dot" style="background:'+color+';"></span>'+
-          '<span class="preset-label">'+(idx + 1)+'번 형광펜</span>'+
-          '<input type="color" data-action="set-quick-color" data-preset="'+idx+'" value="'+color+'">'+
-        '</label>'
-      ).join('')+
-    '</div></section>';
+    '<button class="text-action reset-reading" data-action="reset-display">본문 설정 초기화</button></section>';
 }
 function validColor(color) {
   return typeof color==='string' && /^#[a-f0-9]{6}$/i.test(color);
@@ -5636,7 +5634,7 @@ try {
 }
 resetRestoredAndroidSettings();
 render();
-startAppUpdates({version:'meomum-pages-v357',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
+startAppUpdates({version:'meomum-pages-v358',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
