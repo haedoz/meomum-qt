@@ -4944,3 +4944,5 @@ textarea.reflection-source[hidden],
 .torah-reader .torah-page-header h1 { font-size: 16px !important; }
 .torah-title-meaning { color: var(--muted); font-size: .75em; font-weight: 400; margin-inline-start: .35em; }
 .reflection-editor-body blockquote > :is(div,p,h2,h3) { display: block; white-space: pre-wrap; }
+
+.today-record-entry > .reflection-record-body { margin-block: 5px 0; }
