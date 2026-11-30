@@ -29,7 +29,7 @@ function refreshDock() {
       const bounds = slot.getBoundingClientRect();
       const keyboard = editor === activeEditor && bounds.width > 0;
       if (keyboard) {
-        const top = Math.max(viewport.offsetTop,header?.bottom || 0);
+        const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
         const left = Math.max(bounds.left,viewport.offsetLeft);
         const right = Math.min(bounds.right,viewport.offsetLeft + viewport.width);
         dock.style.setProperty('--reflection-dock-top',top+'px');
@@ -619,8 +619,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     toolbar.append(control);
     return control;
   }
-  function menu(label,display,options,select,style = '') {
-    const trigger = tool(label,display,button => showPanel(options.map(([value,text,preview]) => {
+  function menu(label,display,options,select,style = '',toggle) {
+    const trigger = tool(label,display,button => {
+      if (toggle?.()) return;
+      showPanel(options.map(([value,text,preview]) => {
       const item = action(text,() => {
         closePanel();
         select(value);
@@ -630,7 +632,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         item.prepend(make('span',{class:'reflection-choice-preview','data-preview':preview,'aria-hidden':'true'}));
       }
       return item;
-    }),button,true),style);
+    }),button,true);
+    },style);
     trigger.setAttribute('aria-expanded','false');
   }
   shell.addEventListener('keydown',event => {
@@ -643,19 +646,15 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   tool('다시 실행',toolbarIcon(historyOutline,'translate(24 0) scale(-1 1)'),() => { closePanel(); stepHistory(1); },'reflection-tool-symbol');
   menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => command('formatBlock',value),'reflection-tool-section');
   menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => command('fontSize',value));
-  function removeQuoteStyle(selection) {
+  function removeQuoteStyle(selection,quote) {
     if (!selection.rangeCount) return;
     const selected = selection.getRangeAt(0);
     let {startContainer,endContainer,startOffset,endOffset} = selected;
-    const quotes = [...editor.querySelectorAll('blockquote')].filter(quote => selected.intersectsNode(quote));
-    if (!quotes.length) return;
-    for (const quote of quotes) {
-      const body = make('div');
-      body.append(...quote.childNodes);
-      quote.replaceWith(body);
-      if (startContainer === quote) startContainer = body;
-      if (endContainer === quote) endContainer = body;
-    }
+    const body = make('div');
+    body.append(...quote.childNodes);
+    quote.replaceWith(body);
+    if (startContainer === quote) startContainer = body;
+    if (endContainer === quote) endContainer = body;
     if (editor.contains(startContainer) && editor.contains(endContainer)) {
       const remaining = document.createRange();
       remaining.setStart(startContainer,Math.min(startOffset,startContainer.length ?? startContainer.childNodes.length));
@@ -665,10 +664,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     }
     sync();
   }
-  menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark'],['none','인용 해제','quote-none']],value => {
+  menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
     restore();
     const selection = window.getSelection();
-    if (value === 'none') return removeQuoteStyle(selection);
     const current = selection.anchorNode;
     const quote = (current?.nodeType === Node.ELEMENT_NODE ? current : current?.parentElement)?.closest('blockquote');
     if (quote && editor.contains(quote) && quote.contains(selection.focusNode)) quote.dataset.quoteStyle = value;
@@ -680,6 +678,14 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       }
     }
     sync();
+  },'',() => {
+    const node = range?.commonAncestorContainer;
+    const quote = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('blockquote');
+    if (!quote || !editor.contains(quote)) return false;
+    closePanel();
+    restore();
+    removeQuoteStyle(window.getSelection(),quote);
+    return true;
   });
   tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline reflection-tool-section');
   tool('구분선','—',() => { closePanel(); command('insertHorizontalRule'); },'reflection-tool-symbol');

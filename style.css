@@ -4668,13 +4668,6 @@ textarea.reflection-source[hidden],
   font: 700 25px/.8 Georgia, serif;
   transform: translateY(4px);
 }
-.reflection-choice-preview[data-preview=quote-none]::after {
-  content: '×';
-  width: auto;
-  height: auto;
-  border: 0;
-  font: 550 16px/1 system-ui, sans-serif;
-}
 .reflection-tool-panel input[type=url] {
   flex: 1 0 8rem;
   min-width: 0;
