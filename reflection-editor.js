@@ -26,8 +26,13 @@ function refreshDock() {
     for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden]) > .reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
+      // Keep the journal dock in its sticky layout when Safari pans the visible viewport.
+      const journal = slot.classList.contains('reflection-toolbar-journal');
+      const focusedJournal = journal && editor === activeEditor;
+      if (focusedJournal) slot.style.setProperty('--reflection-visible-top',Math.max(0,viewport.offsetTop,header?.bottom || 0)+'px');
+      else if (journal) slot.style.removeProperty('--reflection-visible-top');
       const bounds = slot.getBoundingClientRect();
-      const keyboard = editor === activeEditor && bounds.width > 0;
+      const keyboard = editor === activeEditor && bounds.width > 0 && !journal;
       if (keyboard) {
         const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
         const left = Math.max(bounds.left,viewport.offsetLeft);
@@ -371,6 +376,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const toolbar = make('div',{class:'reflection-toolbar',role:'group','aria-label':'묵상 편집 도구'});
   const dock = make('div',{class:'reflection-toolbar-dock'});
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
+  if (field.closest('.journal-editor')) dockSlot.classList.add('reflection-toolbar-journal');
   dock.append(toolbar);
   if (field.closest('.prayer-editor,.thought-editor')) dockSlot.hidden = true;
   dockSlot.append(dock);

@@ -4432,7 +4432,7 @@ textarea.reflection-source[hidden],
 }
 .reflection-toolbar-slot {
   position: sticky;
-  top: calc(var(--top-bar-height) + env(safe-area-inset-top));
+  top: var(--reflection-visible-top, calc(var(--top-bar-height) + env(safe-area-inset-top)));
   z-index: 4;
   min-width: 0;
 }
