@@ -4674,7 +4674,8 @@ textarea.reflection-source[hidden],
   padding: 8px 4px;
   color: var(--ink);
   font-family: var(--font-ko, var(--sans));
-  font-size: max(16px, var(--reading-size, 16px));
+  font-size: var(--font-size-ko, var(--reading-size, 15px));
+  -webkit-text-size-adjust: 100%;
   font-weight: 400;
   line-height: var(--reading-leading, 1.5);
   letter-spacing: var(--reading-tracking, 0px);
@@ -4696,8 +4697,8 @@ textarea.reflection-source[hidden],
 }
 .reflection-editor-body font[size="2"] { font-size: .875em; }
 .reflection-editor-body font[size="3"] { font-size: 1em; }
-.reflection-editor-body font[size="4"] { font-size: 1.08em; }
-.reflection-editor-body font[size="5"] { font-size: 1.16em; }
+.reflection-editor-body font[size="4"] { font-size: 1.04em; }
+.reflection-editor-body font[size="5"] { font-size: 1.08em; }
 .reflection-editor-body[contenteditable=true]:empty::before {
   content: attr(data-placeholder);
   color: var(--muted);
@@ -4708,8 +4709,8 @@ textarea.reflection-source[hidden],
   margin-block: .35em .2em;
   line-height: 1.3;
 }
-.reflection-editor-body h2 { font-size: 1.16em; }
-.reflection-editor-body h3 { font-size: 1.07em; }
+.reflection-editor-body h2 { font-size: 1.1em; }
+.reflection-editor-body h3 { font-size: 1.04em; }
 .reflection-editor-body hr {
   display: block;
   inline-size: 100%;
@@ -4725,6 +4726,8 @@ textarea.reflection-source[hidden],
   border-radius: 8px;
 }
 .reflection-editor-body blockquote {
+  font: inherit;
+  letter-spacing: inherit;
   margin: .7em 0;
   padding: .4em .85em;
   border-inline-start: 3px solid color-mix(in srgb, var(--green) 55%, var(--line));

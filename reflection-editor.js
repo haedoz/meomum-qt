@@ -256,7 +256,7 @@ const paletteOutline = 'M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.05 1.2 1.2 
 const photoOutline = 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 16l4.8-4.8 4.4 4.4L16 12l5 5M15.5 8h.01';
 const linkOutline = 'M10 13.8l4-4m-6 6.1-1 .9a3.5 3.5 0 0 1-5-4.95l4.2-4.2a3.5 3.5 0 0 1 4.9 0m4.9.45 1-.9a3.5 3.5 0 0 1 5 4.95l-4.2 4.2a3.5 3.5 0 0 1-4.9 0';
 
-async function compressedPhoto(file) {
+async function compressedPhoto(file, budget) {
   if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/i.test(file.type) || file.size > 12_000_000) throw Error();
   const url = URL.createObjectURL(file);
   try {
@@ -264,15 +264,19 @@ async function compressedPhoto(file) {
     image.src = url;
     await image.decode();
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 960 / Math.max(image.naturalWidth,image.naturalHeight));
-    canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1,Math.round(image.naturalHeight * scale));
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(image,0,0,canvas.width,canvas.height);
-    const src = canvas.toDataURL('image/jpeg',.72);
-    if (src.length > 420_000) throw Error();
+    let scale = Math.min(1, 960 / Math.max(image.naturalWidth,image.naturalHeight));
+    let src;
+    do {
+      canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1,Math.round(image.naturalHeight * scale));
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      src = canvas.toDataURL('image/jpeg',.72);
+      scale *= .72;
+    } while (src.length > budget && Math.max(canvas.width,canvas.height) > 96);
+    if (src.length > budget) throw Error();
     return make('img',{src,alt:file.name || '첨부 이미지'});
   } finally {
     URL.revokeObjectURL(url);
@@ -516,6 +520,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     if (event.target.closest('button')) event.preventDefault();
   });
   function insertAttachment(attachment) {
+    const last = attachment.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? attachment.lastElementChild : attachment;
     restore();
     const position = window.getSelection().getRangeAt(0).cloneRange();
     position.collapse(false);
@@ -545,7 +550,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       if (block.matches('div,p,h2,h3,blockquote') && !block.textContent && !block.querySelector('img,br,hr')) block.remove();
     }
     if (!following.hasChildNodes()) following.append(make('br'));
-    attachment.after(following);
+    last.after(following);
     range = document.createRange();
     range.selectNodeContents(following);
     range.collapse(true);
@@ -737,25 +742,37 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   });
 
   async function insertPhotos(files,insertion,targetRow) {
-    if (files.length > 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
     try {
-      const images = await Promise.all(files.map(compressedPhoto));
-      if (!editor.isConnected) return;
-      const row = make('div',{class:'reflection-image-row'});
-      row.append(...images.map(image => {
+      const budget = Math.min(420_000,Math.floor((reflectionFormatLimit - cleanReflectionHtml(editor.innerHTML).length - 512) / files.length) - 512);
+      if (budget < 1500) throw Error();
+      const items = [];
+      for (const file of files) {
+        const image = await compressedPhoto(file,budget);
         const item = make('span',{class:'reflection-photo'});
         item.append(image);
-        return item;
-      }));
-      if (editor.innerHTML.length + row.outerHTML.length > reflectionFormatLimit) throw Error();
-      if (targetRow?.isConnected) {
-        if (targetRow.childElementCount + images.length > 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
-        targetRow.append(...row.children);
+        items.push(item);
+      }
+      if (!editor.isConnected) return;
+
+      const destination = editor.contains(targetRow) ? targetRow : null;
+      const together = destination ? items.splice(0,Math.max(0,3 - destination.childElementCount)) : [];
+      const rows = document.createDocumentFragment();
+      const groupSize = !destination && items.length <= 3 ? 3 : 1;
+      while (items.length) {
+        const row = make('div',{class:'reflection-image-row'});
+        row.append(...items.splice(0,groupSize));
+        rows.append(row);
+      }
+      const markupSize = [...together,...rows.children].reduce((total,node) => total + node.outerHTML.length,0);
+      if (cleanReflectionHtml(editor.innerHTML).length + markupSize + 64 > reflectionFormatLimit) throw Error();
+      if (destination) {
+        destination.append(...together);
+        destination.after(rows);
         decorateAttachments();
         sync();
       } else {
         range = insertion;
-        insertAttachment(row);
+        insertAttachment(rows);
       }
     } catch {
       notify('이미지를 추가하지 못했어요. 더 작은 이미지 파일을 선택해 주세요.');
@@ -787,14 +804,19 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     }
     decorateLinkCards(editor,true);
   }
-  function movePhoto(image,target,after) {
+  function movePhoto(image,target,after,separate = false) {
     if (!image.isConnected || image === target) return;
     const from = image.closest('.reflection-image-row');
     const destination = photoItem(target);
     const row = destination.parentElement;
-    if (from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
+    if (!separate && from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
     const item = photoItem(image), source = item.parentElement;
-    if (after) destination.after(item);
+    if (separate) {
+      const newRow = make('div',{class:'reflection-image-row'});
+      if (after) row.after(newRow);
+      else row.before(newRow);
+      newRow.append(item);
+    } else if (after) destination.after(item);
     else destination.before(item);
     if (!source.childElementCount) source.remove();
     decorateAttachments();
@@ -922,7 +944,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     const target = event.target.closest(attachedPhoto);
     if (draggedPhoto && target) {
       const box = target.getBoundingClientRect();
-      movePhoto(draggedPhoto,target,event.clientX >= box.left + box.width/2);
+      const vertical = (event.clientY - box.top) / box.height;
+      if (vertical < .15 || vertical > .85) movePhoto(draggedPhoto,target,vertical > .5,true);
+      else movePhoto(draggedPhoto,target,event.clientX >= box.left + box.width/2);
     } else if (event.dataTransfer.files.length) {
       const position = document.caretPositionFromPoint?.(event.clientX,event.clientY);
       const insertion = position ? document.createRange() : document.caretRangeFromPoint?.(event.clientX,event.clientY);
