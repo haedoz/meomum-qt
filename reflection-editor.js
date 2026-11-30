@@ -13,60 +13,19 @@ document.addEventListener('selectionchange', () => {
   if (editor === document.activeElement) selectionTrackers.get(editor)?.();
 });
 
-let dockUpdate, floatingToolbar;
+let dockFrame;
 function refreshDock() {
-  if (dockUpdate) return;
-  dockUpdate = setTimeout(() => {
-    dockUpdate = undefined;
-    const viewport = window.visualViewport;
-    const layoutHeight = Math.max(window.innerHeight,document.documentElement.clientHeight);
-    const keyboardOpen = viewport && layoutHeight - viewport.height * viewport.scale > 100;
-    const focused = document.activeElement;
-    const activeEditor = keyboardOpen && (focused?.closest('.reflection-editor') ||
-      (floatingToolbar?.dock.contains(focused) && floatingToolbar.slot.parentElement));
-    if (floatingToolbar && (!floatingToolbar.slot.isConnected || floatingToolbar.slot.parentElement !== activeEditor)) {
-      const {dock,slot} = floatingToolbar;
-      dock.classList.remove('reflection-toolbar-floating');
-      slot.classList.remove('reflection-toolbar-parked');
-      if (slot.isConnected) slot.append(dock);
-      else dock.remove();
-      floatingToolbar = undefined;
+  if (dockFrame) return;
+  dockFrame = requestAnimationFrame(() => {
+    dockFrame = undefined;
+    for (const slot of document.querySelectorAll('.reflection-toolbar-slot:not([hidden])')) {
+      const pinned = slot.getBoundingClientRect().top > slot.parentElement.getBoundingClientRect().top + 1;
+      slot.firstElementChild.classList.toggle('reflection-toolbar-pinned',pinned);
     }
-    const activeSlot = activeEditor && activeEditor.querySelector('.reflection-toolbar-slot:not([hidden])');
-    if (activeSlot && !floatingToolbar) {
-      const dock = activeSlot.firstElementChild;
-      if (dock) {
-        floatingToolbar = {dock,slot:activeSlot};
-        activeSlot.classList.add('reflection-toolbar-parked');
-        dock.classList.add('reflection-toolbar-floating','reflection-toolbar-pinned');
-        document.body.append(dock);
-      }
-    }
-    if (floatingToolbar) {
-      const {dock,slot} = floatingToolbar;
-      const bounds = slot.getBoundingClientRect();
-      const header = document.querySelector('.top')?.getBoundingClientRect();
-      const headerBottom = header && header.top <= viewport.offsetTop && header.bottom > viewport.offsetTop ? header.bottom : viewport.offsetTop;
-      const top = viewport.pageTop + headerBottom - viewport.offsetTop;
-      const left = Math.max(bounds.left,viewport.offsetLeft);
-      const right = Math.min(bounds.right,viewport.offsetLeft + viewport.width);
-      dock.style.setProperty('--reflection-dock-top',top+'px');
-      dock.style.setProperty('--reflection-dock-left',(viewport.pageLeft + left - viewport.offsetLeft)+'px');
-      dock.style.setProperty('--reflection-dock-width',Math.max(0,right-left)+'px');
-      dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.height-(headerBottom-viewport.offsetTop)-50)+'px');
-    }
-    for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden],.reflection-toolbar-attachments) > .reflection-toolbar-dock')) {
-      const slot = dock.parentElement;
-      dock.classList.toggle('reflection-toolbar-pinned',slot.getBoundingClientRect().top > slot.parentElement.getBoundingClientRect().top + 1);
-    }
-  },0);
+  });
 }
 window.addEventListener('scroll',refreshDock,{passive:true});
 window.addEventListener('resize',refreshDock);
-window.visualViewport?.addEventListener('resize',refreshDock);
-window.visualViewport?.addEventListener('scroll',refreshDock,{passive:true});
-document.addEventListener('focusin',refreshDock);
-document.addEventListener('focusout',refreshDock);
 
 const safeColor = /^(#[a-f0-9]{3,8}|rgba?\([\d.,%\s]+\))$/i;
 
@@ -690,7 +649,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     restore();
   }
   shell.addEventListener('keydown',closePanelWithEscape);
-  dock.addEventListener('keydown',closePanelWithEscape);
 
   if (!attachmentsOnly) {
     menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => toggleValue('formatBlock',value,'p'));
