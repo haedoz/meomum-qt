@@ -4721,9 +4721,12 @@ textarea.reflection-source[hidden],
 .reflection-editor-body h2 { font-size: 1.16em; }
 .reflection-editor-body h3 { font-size: 1.07em; }
 .reflection-editor-body hr {
+  display: block;
+  inline-size: 100%;
+  block-size: 1px;
   border: 0;
-  border-top: 1px solid var(--line);
-  margin-block: .65em;
+  margin: .65em 0;
+  background: color-mix(in srgb, var(--line) 72%, var(--muted));
 }
 .reflection-editor-body img {
   display: inline-block;

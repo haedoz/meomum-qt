@@ -709,7 +709,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     return true;
   });
   tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline reflection-tool-section');
-  tool('구분선','—',() => { closePanel(); command('insertHorizontalRule'); },'reflection-tool-symbol');
+  tool('구분선','—',() => { closePanel(); insertAttachment(make('hr')); },'reflection-tool-symbol');
 
   function colorPicker(label,value,apply,icon) {
     const wrapper = make('label',{class:'reflection-color-picker',title:label},icon ? '' : label);
