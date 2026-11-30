@@ -23,7 +23,7 @@ function refreshDock() {
     const keyboardOpen = viewport && layoutHeight - viewport.height * viewport.scale > 100;
     const activeEditor = keyboardOpen && document.activeElement?.closest('.reflection-editor');
     const header = activeEditor && document.querySelector('.top')?.getBoundingClientRect();
-    for (const dock of document.querySelectorAll('.reflection-toolbar-dock')) {
+    for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not(.reflection-toolbar-inline) > .reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
       const bounds = slot.getBoundingClientRect();
@@ -371,6 +371,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const toolbar = make('div',{class:'reflection-toolbar',role:'group','aria-label':'묵상 편집 도구'});
   const dock = make('div',{class:'reflection-toolbar-dock'});
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
+  if (field.closest('.journal-editor,.prayer-editor,.thought-editor')) dockSlot.classList.add('reflection-toolbar-inline');
   dock.append(toolbar);
   dockSlot.append(dock);
   shell.prepend(dockSlot);

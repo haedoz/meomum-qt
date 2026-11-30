@@ -4436,6 +4436,7 @@ textarea.reflection-source[hidden],
   z-index: 4;
   min-width: 0;
 }
+.reflection-toolbar-slot.reflection-toolbar-inline { position: relative; top: auto; }
 .reflection-toolbar-dock { position: relative; }
 .reflection-toolbar-slot.reflection-toolbar-keyboard { min-height: 44px; }
 .reflection-toolbar-keyboard > .reflection-toolbar-dock {
