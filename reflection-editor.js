@@ -19,13 +19,35 @@ function refreshDock() {
   dockFrame = requestAnimationFrame(() => {
     dockFrame = undefined;
     for (const slot of document.querySelectorAll('.reflection-toolbar-slot:not([hidden])')) {
-      const pinned = slot.getBoundingClientRect().top > slot.parentElement.getBoundingClientRect().top + 1;
-      slot.firstElementChild.classList.toggle('reflection-toolbar-pinned',pinned);
+      const shell = slot.parentElement;
+      const dock = slot.firstElementChild;
+      const viewport = window.visualViewport;
+      const focused = shell.contains(document.activeElement);
+      const mobile = matchMedia('(pointer: coarse)').matches;
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const headerBottom = document.querySelector('.top')?.getBoundingClientRect().bottom ?? 0;
+      const top = Math.max(viewportTop, headerBottom);
+      const anchor = shell.getBoundingClientRect();
+      const fixed = mobile && focused && anchor.top <= top;
+      if (fixed) {
+        slot.style.minHeight = dock.offsetHeight + 'px';
+        dock.style.setProperty('--dock-top', top + 'px');
+        dock.style.setProperty('--dock-left', anchor.left + 'px');
+        dock.style.setProperty('--dock-width', anchor.width + 'px');
+      } else {
+        slot.style.removeProperty('min-height');
+      }
+      slot.classList.toggle('reflection-toolbar-fixed', fixed);
+      dock.classList.toggle('reflection-toolbar-pinned', fixed || slot.getBoundingClientRect().top > anchor.top + 1);
     }
   });
 }
 window.addEventListener('scroll',refreshDock,{passive:true});
 window.addEventListener('resize',refreshDock);
+window.visualViewport?.addEventListener('resize',refreshDock);
+window.visualViewport?.addEventListener('scroll',refreshDock,{passive:true});
+document.addEventListener('focusin',refreshDock);
+document.addEventListener('focusout',refreshDock);
 
 const safeColor = /^(#[a-f0-9]{3,8}|rgba?\([\d.,%\s]+\))$/i;
 

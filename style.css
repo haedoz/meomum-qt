@@ -4442,6 +4442,18 @@ textarea.reflection-source[hidden],
   border-radius: 9px;
 }
 .reflection-toolbar-dock { position: relative; }
+.reflection-toolbar-slot.reflection-toolbar-fixed {
+  position: relative;
+  top: auto;
+  z-index: 40;
+}
+.reflection-toolbar-fixed .reflection-toolbar-dock {
+  position: fixed;
+  top: var(--dock-top);
+  left: var(--dock-left);
+  width: var(--dock-width);
+}
+
 .reflection-editor {
   position: relative;
   min-width: 0;

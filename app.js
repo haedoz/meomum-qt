@@ -56,7 +56,7 @@ const torahTitleMeanings = {
 };
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=384';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js';
+import {startAppUpdates} from './app-updates.js?v=385';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
 import {torahScheduleScreen,torahScheduleAction} from './torah-schedule.js';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
@@ -5742,7 +5742,7 @@ try {
 }
 resetRestoredAndroidSettings();
 render();
-startAppUpdates({version:'meomum-pages-v384',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
+startAppUpdates();
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
