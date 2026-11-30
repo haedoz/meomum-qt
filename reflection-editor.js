@@ -27,7 +27,9 @@ function refreshDock() {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
       const bounds = slot.getBoundingClientRect();
-      const keyboard = editor === activeEditor && bounds.width > 0;
+      const inline = editor === activeEditor && slot.classList.contains('reflection-toolbar-note');
+      slot.classList.toggle('reflection-toolbar-editing-inline',inline);
+      const keyboard = editor === activeEditor && bounds.width > 0 && !inline;
       if (keyboard) {
         const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
         const left = Math.max(bounds.left,viewport.offsetLeft);
@@ -38,7 +40,7 @@ function refreshDock() {
         dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.offsetTop+viewport.height-top-50)+'px');
       }
       slot.classList.toggle('reflection-toolbar-keyboard',keyboard);
-      dock.classList.toggle('reflection-toolbar-pinned',keyboard || bounds.top > editor.getBoundingClientRect().top + 1);
+      dock.classList.toggle('reflection-toolbar-pinned',!inline && (keyboard || bounds.top > editor.getBoundingClientRect().top + 1));
     }
   },0);
 }
@@ -371,6 +373,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const toolbar = make('div',{class:'reflection-toolbar',role:'group','aria-label':'묵상 편집 도구'});
   const dock = make('div',{class:'reflection-toolbar-dock'});
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
+  if (field.closest('.journal-editor,.prayer-editor,.thought-editor')) dockSlot.classList.add('reflection-toolbar-note');
   dock.append(toolbar);
   dockSlot.append(dock);
   shell.prepend(dockSlot);
