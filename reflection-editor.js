@@ -277,19 +277,17 @@ async function linkMetadata(url) {
   }
 }
 
-function toolbarIcon(outline,transform) {
+function toolbarIcon(outline) {
   const ns = 'http://www.w3.org/2000/svg';
   const icon = document.createElementNS(ns,'svg');
   icon.setAttribute('viewBox','0 0 24 24');
   icon.setAttribute('aria-hidden','true');
   const path = document.createElementNS(ns,'path');
   path.setAttribute('d',outline);
-  if (transform) path.setAttribute('transform',transform);
   icon.append(path);
   return icon;
 }
 
-const historyOutline = 'M9.5 5.5 5 10l4.5 4.5M5 10h9a5 5 0 1 1 0 10h-2';
 const paletteOutline = 'M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.05 1.2 1.2 0 0 1 .88-2.02h1.55A4.1 4.1 0 0 0 21 11.8 8.85 8.85 0 0 0 12 3ZM7.5 12h.01M9.5 7.8h.01M14 7.5h.01M17.4 11h.01';
 const photoOutline = 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 16l4.8-4.8 4.4 4.4L16 12l5 5M15.5 8h.01';
 const linkOutline = 'M10 13.8l4-4m-6 6.1-1 .9a3.5 3.5 0 0 1-5-4.95l4.2-4.2a3.5 3.5 0 0 1 4.9 0m4.9.45 1-.9a3.5 3.5 0 0 1 5 4.95l-4.2 4.2a3.5 3.5 0 0 1-4.9 0';
@@ -643,8 +641,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     restore();
   });
 
-  tool('다시 실행',toolbarIcon(historyOutline,'translate(24 0) scale(-1 1)'),() => { closePanel(); stepHistory(1); },'reflection-tool-symbol');
-  menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => command('formatBlock',value),'reflection-tool-section');
+  menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => command('formatBlock',value));
   menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => command('fontSize',value));
   function removeQuoteStyle(selection,quote) {
     if (!selection.rangeCount) return;
