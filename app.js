@@ -1,4 +1,4 @@
-import {mountReflectionEditor, validReflectionFormat} from './reflection-editor.js';
+import {mountReflectionEditor, validReflectionFormat} from './reflection-editor.js?v=359';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
@@ -941,7 +941,7 @@ function torahScreen(){
     return head+'<button type="button" class="verse torah-verse" data-torah-verse="'+key+'" aria-pressed="'+chosen.has(key)+'" aria-label="'+esc(titles[book]+' '+chapter+'장 '+verse+'절 선택')+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+verse+'</span><span class="verse-content">'+markedText(body||'현재 번역본에 이 구절이 없어요.',marker)+'</span></button>';
   }).join('');
   const textContent=edition?passage:'<p class="muted">설정에서 한국어 성경 번역본을 한 번 추가하면 이 범위를 선택한 번역본으로 읽을 수 있어요.</p><button class="btn" data-nav="settings" data-import-link>성경 자료 추가</button>';
-  return '<section class="torah-reader"><header class="torah-page-header"><div><p class="eyebrow">DAILY TORAH</p><h1>'+esc(portion.name)+'</h1><p class="muted">'+longDate(day)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</p></div><nav aria-label="토라포션 날짜 이동"><button type="button" data-nav="torah/'+(previousDay||day)+'" '+(!previousDay?'disabled':'')+' aria-label="전날">'+icon('left')+'</button><button type="button" data-nav="torah/'+(nextDay||day)+'" '+(!nextDay?'disabled':'')+' aria-label="다음 날">'+icon('right')+'</button></nav></header><div class="torah-reading-meta"><strong>'+esc(torahRangeLabel(portion))+'</strong><button type="button" data-action="torah-edition">'+esc(edition?editionLabel(edition):'번역본 선택')+icon('down')+'</button></div><div class="torah-study-layout"><article class="reading bible-passage torah-passage">'+textContent+'</article><section class="card torah-note-editor"><header class="torah-reflection-heading"><span class="torah-reflection-icon">'+icon('edit')+'</span><div><h2>오늘의 토라 묵상</h2></div><span class="save" id="save-status" hidden></span></header><label class="field"><textarea '+(note.done&&!editingCompletedTorah.has(day)?'readonly ':'')+'aria-label="토라포션 묵상 내용" data-torah-note="'+day+'" rows="5" placeholder="읽으며 마음에 남은 말씀과 생각을 남겨보세요.">'+esc(note.body||'')+'</textarea></label><footer class="torah-reflection-footer"><div class="torah-reflection-status">'+(note.done&&!editingCompletedTorah.has(day)?'<span class="completion-label">'+icon('check')+' 묵상 완료</span>':'')+'</div><div class="torah-reflection-actions"><button type="button" class="btn destructive" data-delete-torah="'+day+'" '+(!torahNoteExists(day)?'hidden':'')+'>'+icon('trash')+' 삭제</button>'+(note.done&&!editingCompletedTorah.has(day)?'<button type="button" class="btn" data-edit-completed-torah="'+day+'">'+icon('edit')+' 수정</button>':'<button type="button" class="btn primary" data-torah-done="'+day+'">'+icon('check')+' '+(note.done?'수정 저장':'묵상 마치기')+'</button>')+'</div></footer></section></div>'+torahSelectionTools()+'</section>';
+  return '<section class="torah-reader"><header class="torah-page-header"><div><p class="eyebrow">DAILY TORAH</p><h1>'+esc(portion.name)+'</h1><p class="muted">'+longDate(day)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</p></div><nav aria-label="토라포션 날짜 이동"><button type="button" data-nav="torah/'+(previousDay||day)+'" '+(!previousDay?'disabled':'')+' aria-label="전날">'+icon('left')+'</button><button type="button" data-nav="torah/'+(nextDay||day)+'" '+(!nextDay?'disabled':'')+' aria-label="다음 날">'+icon('right')+'</button></nav></header><div class="torah-reading-meta"><strong>'+esc(torahRangeLabel(portion))+'</strong><button type="button" data-action="torah-edition">'+esc(edition?editionLabel(edition):'번역본 선택')+icon('down')+'</button></div><div class="torah-study-layout"><article class="reading bible-passage torah-passage">'+textContent+'</article><section class="card torah-note-editor"><header class="torah-reflection-heading"><span class="torah-reflection-icon">'+icon('edit')+'</span><div><h2>오늘의 토라 묵상</h2></div><span class="save" id="save-status" hidden></span></header><div class="field"><textarea '+(note.done&&!editingCompletedTorah.has(day)?'readonly ':'')+'aria-label="토라포션 묵상 내용" data-torah-note="'+day+'" rows="5" placeholder="읽으며 마음에 남은 말씀과 생각을 남겨보세요.">'+esc(note.body||'')+'</textarea></div><footer class="torah-reflection-footer"><div class="torah-reflection-status">'+(note.done&&!editingCompletedTorah.has(day)?'<span class="completion-label">'+icon('check')+' 묵상 완료</span>':'')+'</div><div class="torah-reflection-actions"><button type="button" class="btn destructive" data-delete-torah="'+day+'" '+(!torahNoteExists(day)?'hidden':'')+'>'+icon('trash')+' 삭제</button>'+(note.done&&!editingCompletedTorah.has(day)?'<button type="button" class="btn" data-edit-completed-torah="'+day+'">'+icon('edit')+' 수정</button>':'<button type="button" class="btn primary" data-torah-done="'+day+'">'+icon('check')+' '+(note.done?'수정 저장':'묵상 마치기')+'</button>')+'</div></footer></section></div>'+torahSelectionTools()+'</section>';
 }
 function torahNotesScreen(){return journalsScreen();}
 function torahSelectionTools(){
@@ -5165,8 +5165,9 @@ function editorField(label,name,value='',type='text',extra='') {
   const field = type==='textarea'
     ? '<textarea name="'+name+'" '+extra+'>'+esc(value)+'</textarea>'
     : '<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" '+extra+'>';
+  const wrapper = name==='reflection' && type==='textarea' ? 'div' : 'label';
   const symbol={title:'edit',reflection:'edit',body:'note',answer:'check',comment:'comment'}[name];
-  return '<label class="field"><span class="field-caption">'+(symbol?icon(symbol):'')+label+'</span>'+field+'</label>';
+  return '<'+wrapper+' class="field"><span class="field-caption">'+(symbol?icon(symbol):'')+label+'</span>'+field+'</'+wrapper+'>';
 }
 function draftNotice() {
   return '<div class="draft-notice" hidden><span data-draft-status role="status"></span>'+
@@ -5634,7 +5635,7 @@ try {
 }
 resetRestoredAndroidSettings();
 render();
-startAppUpdates({version:'meomum-pages-v358',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
+startAppUpdates({version:'meomum-pages-v359',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;

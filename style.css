@@ -4420,46 +4420,101 @@ html.writing-focused .journal-verse-tools{display:none!important}
   overflow-y: auto;
 }
 
+textarea.reflection-source[hidden],
+.reflection-editor input[type=file][hidden] {
+  display: none !important;
+}
 .reflection-editor {
   min-width: 0;
+  width: 100%;
 }
 .reflection-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
-  padding: 0 0 8px;
-  border-bottom: 1px solid var(--line);
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px 9px 0 0;
+  background: color-mix(in srgb, var(--ink) 4%, var(--card));
 }
-.reflection-toolbar :is(button, select, .reflection-color-picker),
-.reflection-link-form button {
+.reflection-toolbar::-webkit-scrollbar { display: none; }
+.reflection-toolbar :is(button, select, .reflection-color-picker) {
+  flex: 0 0 auto;
+  width: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 4px 7px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--card);
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background-color: transparent;
   color: var(--ink);
-  font: 500 12px var(--sans);
-}
-.reflection-toolbar :is(button, select):focus-visible,
-.reflection-link-form button:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-}
-.reflection-color-picker {
+  font: 550 12px var(--sans);
+  white-space: nowrap;
   cursor: pointer;
 }
+.reflection-toolbar select.reflection-tool-select {
+  width: 64px;
+  min-width: 0;
+  padding-inline: 6px 2px;
+}
+.reflection-toolbar select.reflection-tool-select[aria-label="크기"] { width: 52px; }
+.reflection-toolbar select.reflection-tool-select[aria-label="형광펜"] { width: 72px; }
+.reflection-toolbar .reflection-tool-section {
+  margin-inline-start: 5px;
+  border-inline-start: 1px solid var(--line);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.reflection-toolbar button.reflection-tool-symbol {
+  min-width: 32px;
+  font-size: 16px;
+}
+.reflection-toolbar .reflection-tool-underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reflection-toolbar :is(button, select, .reflection-color-picker):hover,
+.reflection-toolbar .reflection-color-picker:focus-within {
+  background-color: var(--card);
+}
+.reflection-toolbar :is(button, select):focus-visible,
+.reflection-toolbar .reflection-color-picker:focus-within,
+.reflection-link-form button:focus-visible {
+  outline: 1px solid var(--green);
+  outline-offset: -1px;
+}
 .reflection-color-picker input {
-  width: 20px;
-  height: 22px;
+  width: 19px;
+  height: 20px;
   min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+.reflection-color-picker input::-webkit-color-swatch-wrapper { padding: 3px 0; }
+.reflection-color-picker input::-webkit-color-swatch {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.reflection-link-form button {
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  font: 500 12px var(--sans);
 }
 .reflection-link-form:not([hidden]) {
   display: flex;
@@ -4478,16 +4533,29 @@ html.writing-focused .journal-verse-tools{display:none!important}
   color: var(--ink);
   font-family: var(--font-ko, var(--sans));
   font-size: max(16px, var(--reading-size, 16px));
+  font-weight: 400;
   line-height: var(--reading-leading, 1.5);
   letter-spacing: var(--reading-tracking, 0px);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.reflection-editor-body[contenteditable=true]:focus {
-  outline: 1px solid var(--line);
-  outline-offset: 2px;
-  border-radius: 5px;
+.reflection-editor-body[contenteditable=true] {
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: var(--card);
+  -webkit-user-select: text;
+  user-select: text;
 }
+.reflection-editor-body[contenteditable=true]:focus {
+  outline: 0;
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+}
+.reflection-editor-body font[size="2"] { font-size: .875em; }
+.reflection-editor-body font[size="3"] { font-size: 1em; }
+.reflection-editor-body font[size="4"] { font-size: 1.15em; }
+.reflection-editor-body font[size="5"] { font-size: 1.3em; }
 .reflection-editor-body[contenteditable=true]:empty::before {
   content: attr(data-placeholder);
   color: var(--muted);

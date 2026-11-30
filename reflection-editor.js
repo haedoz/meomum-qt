@@ -3,6 +3,14 @@ const raster = /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i;
 export const reflectionFormatLimit = 1_200_000;
 const paletteKey = 'logbible-reflection-highlight-colors';
 const hex = /^#[a-f0-9]{6}$/i;
+const selectionTrackers = new WeakMap();
+document.addEventListener('selectionchange', () => {
+  const selection = window.getSelection();
+  const node = selection?.anchorNode;
+  const editor = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('.reflection-editor-body');
+  if (editor === document.activeElement) selectionTrackers.get(editor)?.();
+});
+
 const safeColor = /^(#[a-f0-9]{3,8}|rgba?\([\d.,%\s]+\))$/i;
 
 function webUrl(value) {
@@ -116,6 +124,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   });
   if (validReflectionFormat(format,field.value)) editor.innerHTML = cleanReflectionHtml(format.html);
   else editor.textContent = field.value;
+  field.classList.add('reflection-source');
   field.hidden = true;
   shell.append(editor);
   field.after(shell);
@@ -134,12 +143,14 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       range = selection.getRangeAt(0).cloneRange();
     }
   };
+  selectionTrackers.set(editor,remember);
   const restore = () => {
+    const saved = range?.cloneRange();
     editor.focus({preventScroll:true});
     const selection = window.getSelection();
-    if (range && editor.contains(range.commonAncestorContainer)) {
+    if (saved && editor.contains(saved.commonAncestorContainer)) {
       selection.removeAllRanges();
-      selection.addRange(range);
+      selection.addRange(saved);
     }
   };
   const sync = (recordHistory = true) => {
@@ -189,8 +200,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   editor.addEventListener('keyup',remember);
   editor.addEventListener('pointerup',remember);
   editor.addEventListener('focusout',remember);
-  toolbar.addEventListener('pointerdown',event => {
-    remember();
+  toolbar.addEventListener('pointerdown',remember);
+  toolbar.addEventListener('mousedown',event => {
     if (event.target.closest('button')) event.preventDefault();
   });
   editor.addEventListener('paste',event => {
@@ -202,13 +213,13 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   editor.addEventListener('click',event => {
     if (event.target.closest('a')) event.preventDefault();
   });
-  const button = (label,text,onClick) => {
-    const control = make('button',{type:'button',title:label,'aria-label':label},text);
+  const button = (label,text,onClick,style = '') => {
+    const control = make('button',{type:'button',title:label,'aria-label':label,class:style},text);
     control.addEventListener('click',onClick);
     toolbar.append(control);
   };
   const select = (label,options,onChange) => {
-    const control = make('select',{'aria-label':label,title:label});
+    const control = make('select',{class:'reflection-tool-select','aria-label':label,title:label});
     for (const [value,text] of [['',label],...options]) control.append(make('option',{value},text));
     control.addEventListener('change',() => {
       if (control.value) onChange(control.value);
@@ -217,12 +228,12 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     toolbar.append(control);
     return control;
   };
-  button('되돌리기','↶',() => stepHistory(-1));
-  button('다시 실행','↷',() => stepHistory(1));
-  select('문단',[['p','본문'],['h2','소제목'],['h3','작은 소제목']],value => command('formatBlock',value));
+  button('되돌리기','↶',() => stepHistory(-1),'reflection-tool-symbol');
+  button('다시 실행','↷',() => stepHistory(1),'reflection-tool-symbol');
+  select('문단',[['p','본문'],['h2','소제목'],['h3','작은 소제목']],value => command('formatBlock',value)).classList.add('reflection-tool-section');
   select('크기',[['2','작게'],['3','보통'],['4','크게'],['5','더 크게']],value => command('fontSize',value));
-  button('밑줄','밑줄',() => command('underline'));
-  button('구분선','구분선',() => command('insertHorizontalRule'));
+  button('밑줄','U',() => command('underline'),'reflection-tool-symbol reflection-tool-underline reflection-tool-section');
+  button('구분선','—',() => command('insertHorizontalRule'),'reflection-tool-symbol');
 
   const colorPicker = (label,value,apply) => {
     const wrapper = make('label',{class:'reflection-color-picker'},label);
@@ -246,7 +257,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
 
   const photo = make('input',{type:'file',accept:'image/*',hidden:''});
   shell.append(photo);
-  button('이미지 첨부','이미지',() => photo.click());
+  button('이미지 첨부','이미지',() => photo.click(),'reflection-tool-section');
   photo.addEventListener('change',async () => {
     const file = photo.files[0];
     photo.value = '';
