@@ -13,7 +13,7 @@ document.addEventListener('selectionchange', () => {
   if (editor === document.activeElement) selectionTrackers.get(editor)?.();
 });
 
-let dockUpdate, floatingJournal;
+let dockUpdate, floatingToolbar;
 function refreshDock() {
   if (dockUpdate) return;
   dockUpdate = setTimeout(() => {
@@ -23,51 +23,41 @@ function refreshDock() {
     const keyboardOpen = viewport && layoutHeight - viewport.height * viewport.scale > 100;
     const focused = document.activeElement;
     const activeEditor = keyboardOpen && (focused?.closest('.reflection-editor') ||
-      (floatingJournal?.dock.contains(focused) && floatingJournal.slot.parentElement));
-    if (floatingJournal && (!floatingJournal.slot.isConnected || floatingJournal.slot.parentElement !== activeEditor)) {
-      const {dock,slot} = floatingJournal;
+      (floatingToolbar?.dock.contains(focused) && floatingToolbar.slot.parentElement));
+    if (floatingToolbar && (!floatingToolbar.slot.isConnected || floatingToolbar.slot.parentElement !== activeEditor)) {
+      const {dock,slot} = floatingToolbar;
       dock.classList.remove('reflection-toolbar-floating');
       slot.classList.remove('reflection-toolbar-parked');
       if (slot.isConnected) slot.append(dock);
       else dock.remove();
-      floatingJournal = undefined;
+      floatingToolbar = undefined;
     }
-    const journalSlot = activeEditor && activeEditor.querySelector('.reflection-toolbar-journal');
-    if (journalSlot && !floatingJournal) {
-      const dock = journalSlot.firstElementChild;
+    const activeSlot = activeEditor && activeEditor.querySelector('.reflection-toolbar-slot:not([hidden])');
+    if (activeSlot && !floatingToolbar) {
+      const dock = activeSlot.firstElementChild;
       if (dock) {
-        floatingJournal = {dock,slot:journalSlot};
-        journalSlot.classList.add('reflection-toolbar-parked');
+        floatingToolbar = {dock,slot:activeSlot};
+        activeSlot.classList.add('reflection-toolbar-parked');
         dock.classList.add('reflection-toolbar-floating','reflection-toolbar-pinned');
         document.body.append(dock);
       }
     }
-    if (floatingJournal) {
-      const {dock,slot} = floatingJournal;
+    if (floatingToolbar) {
+      const {dock,slot} = floatingToolbar;
       const bounds = slot.getBoundingClientRect();
-      const top = Math.max(0,viewport.offsetTop);
+      const header = document.querySelector('.top')?.getBoundingClientRect();
+      const headerBottom = header && header.top <= viewport.offsetTop && header.bottom > viewport.offsetTop ? header.bottom : viewport.offsetTop;
+      const top = viewport.pageTop + headerBottom - viewport.offsetTop;
+      const left = Math.max(bounds.left,viewport.offsetLeft);
+      const right = Math.min(bounds.right,viewport.offsetLeft + viewport.width);
       dock.style.setProperty('--reflection-dock-top',top+'px');
-      dock.style.setProperty('--reflection-dock-left',bounds.left+'px');
-      dock.style.setProperty('--reflection-dock-width',bounds.width+'px');
-      dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.height-50)+'px');
+      dock.style.setProperty('--reflection-dock-left',(viewport.pageLeft + left - viewport.offsetLeft)+'px');
+      dock.style.setProperty('--reflection-dock-width',Math.max(0,right-left)+'px');
+      dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.height-(headerBottom-viewport.offsetTop)-50)+'px');
     }
-    const header = activeEditor && document.querySelector('.top')?.getBoundingClientRect();
     for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden],.reflection-toolbar-attachments) > .reflection-toolbar-dock')) {
       const slot = dock.parentElement;
-      const editor = slot.parentElement;
-      const bounds = slot.getBoundingClientRect();
-      const keyboard = editor === activeEditor && bounds.width > 0;
-      if (keyboard) {
-        const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
-        const left = Math.max(bounds.left,viewport.offsetLeft);
-        const right = Math.min(bounds.right,viewport.offsetLeft + viewport.width);
-        dock.style.setProperty('--reflection-dock-top',top+'px');
-        dock.style.setProperty('--reflection-dock-left',left+'px');
-        dock.style.setProperty('--reflection-dock-width',Math.max(0,right-left)+'px');
-        dock.style.setProperty('--reflection-dock-room',Math.max(40,viewport.offsetTop+viewport.height-top-50)+'px');
-      }
-      slot.classList.toggle('reflection-toolbar-keyboard',keyboard);
-      dock.classList.toggle('reflection-toolbar-pinned',keyboard || bounds.top > editor.getBoundingClientRect().top + 1);
+      dock.classList.toggle('reflection-toolbar-pinned',slot.getBoundingClientRect().top > slot.parentElement.getBoundingClientRect().top + 1);
     }
   },0);
 }
@@ -403,7 +393,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   dock.append(toolbar);
   const attachmentsOnly = Boolean(field.closest('.thought-editor'));
   if (field.closest('.prayer-editor')) dockSlot.hidden = true;
-  if (field.closest('.journal-editor')) dockSlot.classList.add('reflection-toolbar-journal');
   if (attachmentsOnly) {
     dockSlot.classList.add('reflection-toolbar-attachments');
     toolbar.setAttribute('aria-label','첨부 도구');
