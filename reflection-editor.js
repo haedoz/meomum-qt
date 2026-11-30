@@ -437,8 +437,80 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     restore();
     sync(false);
   };
+  function handleQuoteEnter(event) {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return;
+    const position = selection.getRangeAt(0);
+    const quoteAt = node => (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest('blockquote');
+    const quote = quoteAt(position.startContainer);
+    if (!quote || !editor.contains(quote) || quoteAt(position.endContainer) !== quote) return;
+
+    event.preventDefault();
+    const wasCollapsed = position.collapsed;
+    position.deleteContents();
+    position.collapse(true);
+
+    let line = position.startContainer;
+    while (line !== quote && line.parentNode !== quote) line = line.parentNode;
+    const isBlock = node => node?.matches?.('div,p,h2,h3,blockquote,hr');
+    const hasContent = node => Boolean(node.textContent.trim() || node.querySelector('img,hr,.reflection-link-preview'));
+    const next = make('div');
+
+    if (line === quote || !isBlock(line)) {
+      const children = [...quote.childNodes];
+      let start = line === quote ? position.startOffset : children.indexOf(line);
+      let end = start;
+      while (start > 0 && !isBlock(children[start-1])) start--;
+      while (end < children.length && !isBlock(children[end])) end++;
+
+      const before = position.cloneRange(), after = position.cloneRange();
+      before.setStart(quote,start);
+      after.setEnd(quote,end);
+      next.append(after.extractContents());
+      line = make('div');
+      line.append(before.extractContents());
+      const boundary = children[end] || null;
+      let remainder = start ? children[start-1].nextSibling : quote.firstChild;
+      while (remainder && remainder !== boundary) {
+        const following = remainder.nextSibling;
+        remainder.remove();
+        remainder = following;
+      }
+      quote.insertBefore(line,boundary);
+    } else {
+      const after = position.cloneRange();
+      after.setEnd(line,line.childNodes.length);
+      next.append(after.extractContents());
+    }
+
+    if (wasCollapsed && !hasContent(line) && !hasContent(next)) {
+      const following = quote.cloneNode(false);
+      while (line.nextSibling) following.append(line.nextSibling);
+      line.remove();
+      next.replaceChildren(make('br'));
+      quote.after(next);
+      if (hasContent(following)) next.after(following);
+      if (!hasContent(quote)) quote.remove();
+    } else {
+      if (!hasContent(line) && !line.querySelector('br')) line.append(make('br'));
+      if (!hasContent(next) && !next.querySelector('br')) next.append(make('br'));
+      line.after(next);
+    }
+
+    selection.collapse(next,0);
+    sync();
+  }
+
+  editor.addEventListener('beforeinput',event => {
+    if (event.inputType === 'insertParagraph' && event.cancelable && !event.isComposing) handleQuoteEnter(event);
+  });
   editor.addEventListener('input',() => sync());
   editor.addEventListener('keydown',event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.metaKey &&
+        !event.ctrlKey && !event.isComposing && event.keyCode !== 229) {
+      handleQuoteEnter(event);
+      return;
+    }
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return;
     const key = event.key.toLowerCase();
     if (key !== 'z' && key !== 'y') return;
