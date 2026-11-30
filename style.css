@@ -4432,10 +4432,11 @@ textarea.reflection-source[hidden],
 }
 .reflection-toolbar-slot {
   position: sticky;
-  top: var(--reflection-visible-top, calc(var(--top-bar-height) + env(safe-area-inset-top)));
+  top: calc(var(--top-bar-height) + env(safe-area-inset-top));
   z-index: 4;
   min-width: 0;
 }
+.reflection-toolbar-slot.reflection-toolbar-journal-editing { position: relative; top: auto; }
 .reflection-toolbar-slot[hidden] { display: none; }
 .reflection-toolbar-slot[hidden] + .reflection-editor-body[contenteditable=true] {
   border-top: 1px solid var(--line);

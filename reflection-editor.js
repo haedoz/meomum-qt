@@ -26,15 +26,16 @@ function refreshDock() {
     for (const dock of document.querySelectorAll('.reflection-toolbar-slot:not([hidden]) > .reflection-toolbar-dock')) {
       const slot = dock.parentElement;
       const editor = slot.parentElement;
-      // Keep the journal dock in its sticky layout when Safari pans the visible viewport.
       const journal = slot.classList.contains('reflection-toolbar-journal');
-      const focusedJournal = journal && editor === activeEditor;
-      if (focusedJournal) slot.style.setProperty('--reflection-visible-top',Math.max(0,viewport.offsetTop,header?.bottom || 0)+'px');
-      else if (journal) slot.style.removeProperty('--reflection-visible-top');
+      const journalEditing = journal && editor === activeEditor;
+      slot.classList.toggle('reflection-toolbar-journal-editing',journalEditing);
       const bounds = slot.getBoundingClientRect();
-      const keyboard = editor === activeEditor && bounds.width > 0 && !journal;
+      const visibleTop = viewport?.offsetTop || 0;
+      const stickyTop = journal ? visibleTop : Math.max(visibleTop,header?.bottom || 0);
+      const keyboard = editor === activeEditor && bounds.width > 0 &&
+        (!journal || bounds.top < stickyTop - 1);
       if (keyboard) {
-        const top = Math.max(bounds.top,viewport.offsetTop,header?.bottom || 0);
+        const top = Math.max(bounds.top,stickyTop);
         const left = Math.max(bounds.left,viewport.offsetLeft);
         const right = Math.min(bounds.right,viewport.offsetLeft + viewport.width);
         dock.style.setProperty('--reflection-dock-top',top+'px');
