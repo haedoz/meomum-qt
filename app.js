@@ -5039,9 +5039,9 @@ function showNoteDiscussion(id,page=0,edit=''){
  const comments=[...(item.comments||[])].sort((a,b)=>b.created.localeCompare(a.created)),pages=Math.max(1,Math.ceil(comments.length/5));noteThreadPage=Math.max(0,Math.min(page,pages-1));const editing=comments.find(c=>c.id===edit);
  const prayerDiscussion = item.kind !== 'thought';
  const formName = prayerDiscussion ? 'prayer-discussion' : 'note-discussion';
- const savedHeading = prayerDiscussion && comments.length
+ const savedHeading = comments.length
    ? '<h3 class="note-thread-heading">저장된 생각</h3>' : '';
- const body='<div class="note-thread-compose">'+editorField(prayerDiscussion?(editing?'생각 수정':'새 생각 쓰기'):'덧붙인 생각','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+'<div><button type="button" class="btn primary" data-note-comment-save>'+(editing?'수정 저장':'등록')+'</button></div></div>'+savedHeading+'<div class="note-thread-list">'+comments.slice(noteThreadPage*5,noteThreadPage*5+5).map(comment=>'<article><header><time>'+esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions"><button type="button" class="text-action" data-note-comment-edit="'+comment.id+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-note-comment-delete="'+comment.id+'">'+icon('trash')+' 삭제</button></div></header><p>'+esc(comment.body)+'</p></article>').join('')+'</div>'+(pages>1?'<nav class="note-thread-pages"><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(noteThreadPage+1)+' / '+pages+'</span><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
+ const body='<div class="note-thread-compose">'+editorField(editing?'생각 수정':'새 생각 쓰기','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+'<div><button type="button" class="btn primary" data-note-comment-save>'+(editing?'수정 저장':'등록')+'</button></div></div>'+savedHeading+'<div class="note-thread-list">'+comments.slice(noteThreadPage*5,noteThreadPage*5+5).map(comment=>'<article><header><time>'+esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions"><button type="button" class="text-action" data-note-comment-edit="'+comment.id+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-note-comment-delete="'+comment.id+'">'+icon('trash')+' 삭제</button></div></header><p>'+esc(comment.body)+'</p></article>').join('')+'</div>'+(pages>1?'<nav class="note-thread-pages"><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(noteThreadPage+1)+' / '+pages+'</span><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
  const existing=modal.querySelector('form[name=prayer-discussion]');
  if(formName==='prayer-discussion'&&modal.open&&existing){existing.innerHTML=existing.firstElementChild.outerHTML+body;}
  else dialog(item.kind==='thought'?'생각에 덧붙이기':'기도하며 남긴 생각',body,formName);
@@ -5636,7 +5636,7 @@ try {
 }
 resetRestoredAndroidSettings();
 render();
-startAppUpdates({version:'meomum-pages-v356',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
+startAppUpdates({version:'meomum-pages-v357',beforeReload:async()=>{if(pickingBibleFiles||importingEditions)return false;flushReadingBookmark();for(const form of document.querySelectorAll('form'))updateDraft(form);if(sessionDrafts.size)return false;return await save();}});
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;

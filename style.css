@@ -4235,22 +4235,22 @@ html.writing-focused .journal-verse-tools{display:none!important}
 #reader-search-input { font-size: max(16px, 1rem) !important; }
 .reader-search-results > .reader-search-group { max-height: inherit; overflow: hidden; }
 
-/* Prayer follow-up comments: content-sized dialog and regular-weight writing. */
-#modal:has(>form[name=prayer-discussion]){height:max-content!important;min-height:0!important;max-height:calc(100dvh - 28px)!important;width:min(520px,calc(100vw - 28px));padding:18px;scroll-padding-bottom:16px!important}
-#modal>form[name=prayer-discussion]{height:max-content!important;min-height:0!important;align-content:start;gap:15px;scroll-padding-bottom:16px!important}
-#modal>form[name=prayer-discussion]::before,#modal>form[name=prayer-discussion]::after{content:none!important;display:none!important;min-height:0!important}
-#modal form[name=prayer-discussion] #active-dialog-title{font-size:17px!important;font-weight:650!important}
-#modal form[name=prayer-discussion] .note-thread-compose {
+/* Prayer and thought follow-up comments: content-sized dialog and regular-weight writing. */
+#modal:has(>form:is([name=prayer-discussion], [name=note-discussion])){height:max-content!important;min-height:0!important;max-height:calc(100dvh - 28px)!important;width:min(520px,calc(100vw - 28px));padding:18px;scroll-padding-bottom:16px!important}
+#modal>form:is([name=prayer-discussion], [name=note-discussion]){height:max-content!important;min-height:0!important;align-content:start;gap:15px;scroll-padding-bottom:16px!important}
+#modal>form:is([name=prayer-discussion], [name=note-discussion])::before,#modal>form:is([name=prayer-discussion], [name=note-discussion])::after{content:none!important;display:none!important;min-height:0!important}
+#modal form:is([name=prayer-discussion], [name=note-discussion]) #active-dialog-title{font-size:17px!important;font-weight:650!important}
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-compose {
   display: grid;
   gap: 0;
   background: color-mix(in srgb, var(--accent-soft, var(--soft)) 70%, var(--card));
   border: 1px solid var(--line);
   border-radius: 13px;
 }
-#modal form[name=prayer-discussion] .note-thread-compose:focus-within {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-compose:focus-within {
   border-color: color-mix(in srgb, var(--accent-ink, var(--green)) 65%, var(--line));
 }
-#modal form[name=prayer-discussion] .note-thread-compose > .field {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-compose > .field {
   display: grid;
   gap: 7px;
   margin: 0;
@@ -4258,12 +4258,12 @@ html.writing-focused .journal-verse-tools{display:none!important}
   border: 0 !important;
   background: transparent !important;
 }
-#modal form[name=prayer-discussion] .field-caption {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .field-caption {
   color: var(--accent-ink, var(--green));
   font-size: 12px;
   font-weight: 600;
 }
-#modal form[name=prayer-discussion] .note-thread-compose textarea {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-compose textarea {
   display: block;
   width: 100%;
   min-height: 70px !important;
@@ -4280,43 +4280,43 @@ html.writing-focused .journal-verse-tools{display:none!important}
   outline: none !important;
   resize: none;
 }
-#modal form[name=prayer-discussion] .note-thread-compose > div {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-compose > div {
   justify-content: flex-end;
   margin: 0;
   padding: 6px 12px 10px;
 }
-#modal form[name=prayer-discussion] .note-thread-heading {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-heading {
   margin: 2px 0 -6px;
   color: var(--ink);
   font-size: 13px;
   font-weight: 650;
 }
-#modal form[name=prayer-discussion] .note-thread-list:empty {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-list:empty {
   display: none;
 }
-#modal form[name=prayer-discussion] .note-thread-list article {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-list article {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px 2px 9px;
   border-top: 1px solid var(--line);
 }
-#modal form[name=prayer-discussion] .note-thread-list article > header {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-list article > header {
   display: contents;
 }
-#modal form[name=prayer-discussion] .note-thread-list time {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-list time {
   font-size: 11px;
 }
-#modal form[name=prayer-discussion] .note-thread-list p {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-list p {
   margin: 0;
   font-weight: 400;
   overflow-wrap: anywhere;
 }
-#modal form[name=prayer-discussion] .note-thread-list .item-actions {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-list .item-actions {
   order: 2;
   align-self: flex-end;
 }
-#modal form[name=prayer-discussion] .note-thread-list .text-action {
+#modal form:is([name=prayer-discussion], [name=note-discussion]) .note-thread-list .text-action {
   min-height: 32px !important;
   background: transparent !important;
   box-shadow: none !important;
