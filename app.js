@@ -54,9 +54,9 @@ const torahTitleMeanings = {
   '바옐레흐':'그가 갔다',
   '하아지누':'귀를 기울여라'
 };
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=388';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=389';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=388';
+import {startAppUpdates} from './app-updates.js?v=389';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
 import {torahScheduleScreen,torahScheduleAction} from './torah-schedule.js';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
@@ -2620,7 +2620,7 @@ function renderRecordCard(item) {
     '<div class="row calendar-mark-footer">'+
     (mark.allRefs?.length ? '<span class="note-link">본문에서 읽기 '+icon('arrow')+'</span>' : '<span></span>')+
     '<div class="item-actions card-actions">'+
-    (mark.torah?'<button type="button" class="btn" data-edit-torah-note="'+day+'">'+icon('edit')+' 수정</button>':journalDay ? '<button type="button" class="btn" data-edit-journal="'+journalDay.split('/')[0]+'" data-journal-note="'+(journalDay.split('/')[1]||'')+'">'+icon('edit')+' 수정</button>' : '')+
+    (mark.torah?'<button type="button" class="btn" data-edit-torah-page="'+day+'">'+icon('edit')+' 수정</button>':journalDay ? '<button type="button" class="btn" data-edit-journal="'+journalDay.split('/')[0]+'" data-journal-note="'+(journalDay.split('/')[1]||'')+'">'+icon('edit')+' 수정</button>' : '')+
     (mark.torah?'<button type="button" class="text-action destructive" data-delete-torah="'+day+'">'+icon('trash')+' 삭제</button>':mark.journal&&journalDay?'<button type="button" class="text-action destructive" data-delete-journal="'+journalDay.split('/')[0]+'" data-journal-note="'+(journalDay.split('/')[1]||'')+'">'+icon('trash')+' 삭제</button>':'')+
     (noteKey ? '<button type="button" class="btn" data-edit-verse-note="'+noteKey+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-delete-note="'+noteKey+'">'+icon('trash')+' 삭제</button>' : '')+
     (!mark.journal && verseMark(mark) ? highlightDeleteButton(historyActionKey(item)) : '')+
