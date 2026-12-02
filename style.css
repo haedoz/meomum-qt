@@ -5361,3 +5361,43 @@ dialog.reflection-photo-preview::backdrop {
   border-radius: 8px;
 }
 .reader-view .reading-split-columns .chapter-arrow svg { width: 14px; height: 14px; }
+
+/* Match the configured reading typography in both study panes and dialogs. */
+:is(.commentary-page,.bible-passage,.study-selection-popup,.torah-verse-popup)
+:is(.commentary-copy,.commentary-copy p,.original-body,.original-word) {
+  font-family: var(--font-ko,var(--sans));
+  font-size: var(--reading-size);
+  line-height: var(--reading-leading);
+  letter-spacing: var(--reading-tracking);
+}
+:is(.commentary-page,.bible-passage,.study-selection-popup,.torah-verse-popup)
+:is(.original-body .original-verse-text,.original-word-text) {
+  line-height: var(--reading-leading);
+  letter-spacing: var(--reading-tracking);
+}
+:is(.commentary-page,.bible-passage,.study-selection-popup,.torah-verse-popup)
+:is(.original-verse-text,.original-word-head bdi.original-word-text)[lang="grc"] {
+  font-size: var(--font-size-grc) !important;
+}
+:is(.commentary-page,.bible-passage) .commentary-verse {
+  margin-block-end: var(--verse-gap,0px);
+}
+.torah-reader .torah-source-controls .reader-controls {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.torah-reader .torah-source-controls .reader-picker-trigger {
+  justify-content: center;
+  padding-inline: 0;
+}
+.torah-source-controls .reader-picker-trigger > span,
+.torah-source-controls .field::after { display: none; }
+.torah-source-controls .reader-picker-trigger > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.torah-source-controls .reader-picker-trigger[aria-pressed=true] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
