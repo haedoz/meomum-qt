@@ -1,14 +1,14 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=399';
+import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=400';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=399';
+import {startAppUpdates} from './app-updates.js?v=400';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=399';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=400';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=6';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=7';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -3505,7 +3505,7 @@ function verseMemoScreen(key) {
   }).join('');
   return '<section class="card verse-memo-page"><header><span class="verse-memo-page-icon">'+icon('comment')+'</span><h1>구절 메모</h1></header>'+
     context+'<form name="verse-note-editor" class="stack" data-verse-memo-key="'+esc(key)+'">'+
-    editorField('나의 메모','note',mark?.note,'textarea','id="verse-note" data-reflection-note aria-label="나의 메모" rows="5" placeholder="마음에 남은 생각을 적어보세요."')+
+    editorField('메모 내용','note',mark?.note,'textarea','id="verse-note" data-reflection-note aria-label="메모 내용" rows="5" placeholder="마음에 남은 생각을 적어보세요."')+
     draftNotice()+'<footer class="row verse-note-actions">'+
     (mark?.note?'<button type="button" class="text-action destructive" data-delete-note="'+esc(key)+'">메모 삭제</button>':'')+
     '<button type="button" class="btn primary" data-action="save-note">'+icon('check')+' 저장</button></footer></form></section>';

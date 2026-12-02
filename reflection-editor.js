@@ -257,7 +257,7 @@ const photoOutline = 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2
 const linkOutline = 'M10 13.8l4-4m-6 6.1-1 .9a3.5 3.5 0 0 1-5-4.95l4.2-4.2a3.5 3.5 0 0 1 4.9 0m4.9.45 1-.9a3.5 3.5 0 0 1 5 4.95l-4.2 4.2a3.5 3.5 0 0 1-4.9 0';
 
 async function compressedPhoto(file, budget) {
-  if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/i.test(file.type) || file.size > 12_000_000) throw Error();
+  if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i.test(file.name)) throw Error();
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -306,9 +306,31 @@ function markEmptyQuotes(editor) {
   }
 }
 
+function groupMemoPhotos(editor) {
+  for (const row of editor.querySelectorAll(':scope > .reflection-image-row')) {
+    if (!row.isConnected) continue;
+    let next = row.nextSibling;
+    while (next) {
+      const blanks = [];
+      while (next && (next.nodeType===Node.TEXT_NODE && !next.textContent.trim() ||
+          next.matches?.('div,p') && !next.textContent.trim() && !next.querySelector('img,a,hr') && !next.matches('.reflection-image-row'))) {
+        blanks.push(next);
+        next = next.nextSibling;
+      }
+      if (!next?.matches?.('.reflection-image-row')) break;
+      row.append(...next.children);
+      const merged = next;
+      next = next.nextSibling;
+      merged.remove();
+      for (const blank of blanks) if (!blank.contains(window.getSelection()?.anchorNode)) blank.remove();
+    }
+  }
+}
+
 export function prepareReflectionPreviews(root) {
   for (const editor of root.querySelectorAll('.reflection-record-body')) {
     editor.addEventListener('error',discardBrokenThumbnail,true);
+    if (editor.closest('.verse-memo-preview')) groupMemoPhotos(editor);
     decorateLinkCards(editor,false);
     markEmptyQuotes(editor);
   }
@@ -383,6 +405,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   };
   const sync = (recordHistory = true) => {
     markEmptyQuotes(editor);
+    if ('memoPhotos' in field.dataset) groupMemoPhotos(editor);
     const html = cleanReflectionHtml(editor.innerHTML);
     if (html.length > reflectionFormatLimit) {
       editor.innerHTML = history[historyIndex];
@@ -759,17 +782,20 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       if (budget < 1500) throw Error();
       const items = [];
       for (const file of files) {
-        const image = await compressedPhoto(file,budget);
+        const image = await compressedPhoto(file,budget).catch(()=>null);
+        if (!image) continue;
         const item = make('span',{class:'reflection-photo'});
         item.append(image);
         items.push(item);
       }
       if (!editor.isConnected) return;
+      if (!items.length) throw Error();
+      const skipped = files.length - items.length;
 
       const destination = editor.contains(targetRow) ? targetRow : null;
       const together = destination ? items.splice(0,Math.max(0,3 - destination.childElementCount)) : [];
       const rows = document.createDocumentFragment();
-      const groupSize = !destination && items.length <= 3 ? 3 : 1;
+      const groupSize = 'memoPhotos' in field.dataset ? Math.max(1,items.length) : !destination && items.length <= 3 ? 3 : 1;
       while (items.length) {
         const row = make('div',{class:'reflection-image-row'});
         row.append(...items.splice(0,groupSize));
@@ -786,8 +812,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         range = insertion;
         insertAttachment(rows);
       }
+      if (skipped) notify(skipped+'장의 사진을 읽을 수 없어 건너뛰었어요. 나머지 사진은 첨부했어요.');
     } catch {
-      notify('이미지를 추가하지 못했어요. 더 작은 이미지 파일을 선택해 주세요.');
+      notify('사진을 추가하지 못했어요. 파일 형식과 메모의 남은 용량을 확인해 주세요.');
     }
   }
 
@@ -804,6 +831,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
   function decorateAttachments() {
     markEmptyQuotes(editor);
+    if ('memoPhotos' in field.dataset) groupMemoPhotos(editor);
     for (const image of editor.querySelectorAll(attachedPhoto)) {
       image.draggable = true;
       const item = photoItem(image);
@@ -821,7 +849,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     const from = image.closest('.reflection-image-row');
     const destination = photoItem(target);
     const row = destination.parentElement;
-    if (!separate && from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
+    if (!separate && !('memoPhotos' in field.dataset) && from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
     const item = photoItem(image), source = item.parentElement;
     if (separate) {
       const newRow = make('div',{class:'reflection-image-row'});

@@ -5136,3 +5136,42 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
   min-height: 45px;
   margin-block-start: 0;
 }
+
+.reader-view .bible-passage > .passage-navigation {
+  border-bottom: 1px solid var(--line);
+  margin-block-end: 8px;
+}
+:is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) {
+  padding-inline-end: clamp(10px, 2.7vw, 16px) !important;
+}
+.reading-split-columns :is(.bible-passage,.torah-passage,.split-passage) {
+  padding-inline-end: 8px !important;
+}
+.bible-passage .verse-memo-line > .verse > .number { line-height: 1.22; }
+.bible-passage .verse-memo-line > .verse { min-height: 33px; }
+.verse-memo-toggle { inset-block-start: calc(.915rem + 5px); height: 14px; }
+:is(.verse-memo-editor,.verse-memo-preview) .reflection-image-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+:is(.verse-memo-editor,.verse-memo-preview) .reflection-image-row .reflection-photo {
+  flex: 0 0 76px;
+}
+.verse-memo-page .verse-memo-context {
+  padding: 3px 11px;
+  border: 0;
+  border-inline-start: 2px solid color-mix(in srgb, #78b8e3 55%, var(--line));
+  background: color-mix(in srgb, var(--soft) 38%, var(--card));
+}
+.verse-memo-preview { border-color: var(--line); background: var(--card); }
+.verse-memo-preview > header { padding-block-end: 4px; border-bottom: 1px solid var(--line); }
+.hebrew-scheme-menu > summary .hebrew-scheme-chevron {
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.7;
+  color: var(--muted);
+}
+.hebrew-scheme-menu[open] > summary .hebrew-scheme-chevron { transform: rotate(180deg); }
