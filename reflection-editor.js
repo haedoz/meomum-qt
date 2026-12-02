@@ -1,7 +1,8 @@
 const tags = new Set('div p br h2 h3 blockquote b strong i em u s strike span font mark hr a img'.split(' '));
 const photoWidths = ['25','50','75','100'];
 const quoteStyles = ['line','card','mark'];
-const raster = /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i;
+const raster = /^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i;
+const photoDataLimit = 1_600_000;
 export const reflectionFormatLimit = 12_000_000;
 const paletteKey = 'logbible-reflection-highlight-colors';
 const hex = /^#[a-f0-9]{6}$/i;
@@ -45,7 +46,7 @@ export function cleanReflectionHtml(html) {
       const src = tag === 'img' ? node.getAttribute('src') || '' : '';
       const thumbnail = tag === 'img' && node.classList.contains('reflection-link-thumbnail') &&
         parent.matches('a.reflection-link-preview') && canPreview(webUrl(src));
-      if (tag === 'img' && !thumbnail && (src.length > 420_000 || !raster.test(src))) continue;
+      if (tag === 'img' && !thumbnail && (src.length > photoDataLimit || !raster.test(src))) continue;
       if (tag !== 'a' || href) {
         target = document.createElement(tag);
         if (href) {
@@ -263,9 +264,18 @@ async function compressedPhoto(file, budget) {
     const image = new Image();
     image.src = url;
     await image.decode();
+    if (/^image\/(jpeg|png)$/.test(file.type) && Math.ceil(file.size/3)*4+32 <= budget) {
+      const source=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=()=>reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      return make('img',{src:source,alt:file.name || '첨부 이미지'});
+    }
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    let scale = Math.min(1, 960 / Math.max(image.naturalWidth,image.naturalHeight));
+    let scale = Math.min(1, 2400 / Math.max(image.naturalWidth,image.naturalHeight));
     let src;
     do {
       canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
@@ -273,8 +283,8 @@ async function compressedPhoto(file, budget) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      src = canvas.toDataURL('image/jpeg',.72);
-      scale *= .72;
+      src = canvas.toDataURL('image/jpeg',.9);
+      scale *= .82;
     } while (src.length > budget && Math.max(canvas.width,canvas.height) > 96);
     if (src.length > budget) throw Error();
     return make('img',{src,alt:file.name || '첨부 이미지'});
@@ -756,7 +766,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
 
   async function insertPhotos(files,insertion,targetRow) {
     try {
-      const budget = Math.min(420_000,Math.floor((reflectionFormatLimit - cleanReflectionHtml(editor.innerHTML).length - 512) / files.length) - 512);
+      const budget = Math.min(photoDataLimit,Math.floor((reflectionFormatLimit - cleanReflectionHtml(editor.innerHTML).length - 512) / files.length) - 512);
       if (budget < 1500) throw Error();
       const items = [];
       for (const file of files) {

@@ -5202,37 +5202,48 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
 .reading-split-columns .passage-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .reading-split-columns .bible-passage .verse > .verse-content { text-align: start; }
 .verse-memo-preview[data-memo-page] { cursor: pointer; }
+/* Let every verse take its own height inside the bounded scroll pane. */
+.reading-split-columns > .bible-passage {
+  display: block;
+}
+.reading-split-columns > .bible-passage > :is(.verse,.verse-pair,.verse-memo-flag) {
+  margin-block-end: var(--verse-gap,0px);
+}
 dialog.reflection-photo-preview {
   width: fit-content;
-  max-width: min(92vw,900px);
-  max-height: 90dvh;
-  padding: 9px;
+  max-width: 94vw;
+  max-height: 88dvh;
+  padding: 0;
   overflow: visible;
-  border: 1px solid #fff5;
-  border-radius: 21px;
-  background: #171c27a8;
-  backdrop-filter: blur(20px) saturate(125%);
-  -webkit-backdrop-filter: blur(20px) saturate(125%);
-  box-shadow: 0 16px 52px #0008;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  box-shadow: 0 10px 30px #0003;
 }
 dialog.reflection-photo-preview::backdrop {
-  background: #171c277d;
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  background: #101218a6;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
-.reflection-photo-preview > img { border-radius: 14px; max-height: 80dvh; }
+.reflection-photo-preview > img {
+  border-radius: inherit;
+  max-width: 94vw;
+  max-height: 85dvh;
+}
 .reflection-photo-preview > .reflection-preview-close {
   position: absolute;
-  inset: 14px 14px auto auto;
+  inset: -12px -1px auto auto;
+  transform: translateY(-100%);
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   margin: 0;
-  border: 1px solid #fff6;
+  border: 1px solid #ffffff38;
   border-radius: 50%;
-  background: #232936ba;
+  background: #ffffff20;
   color: #fff;
-  font: 400 26px/1 var(--sans);
-  backdrop-filter: blur(10px);
+  font: 400 23px/1 var(--sans);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
 }
