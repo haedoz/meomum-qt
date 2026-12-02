@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=406';
+import {startAppUpdates} from './app-updates.js?v=407';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=406';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=407';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1389,17 +1389,25 @@ function renderSplitReader(focusField) {
   const torahRange=rightMatchesTorah?new Set(torahAddresses(torahDays[selectedTorahDay])):null;
   const shown=Object.entries(text).filter(([number])=>!torahRange||torahRange.has([book,chapter,number].join('/')));
 
+  const comparison=comparisonEditions(splitAddress.comparison,edition);
   const choices=[
-    ['edition',editionLabel(edition)],
-    ['book',titles[book]],
-    ['chapter',chapter?chapter+'장':'']
-  ];
-  splitReader.innerHTML='<div class="split-reader-scroll"><header class="split-right-header"><div class="reading-toolbar split-reader-controls">'+choices.map(([field,value])=>
+    ['edition','scripture',editionLabel(edition)],
+    ['book','book',titles[book]||''],
+    ['chapter','calendar',chapter?chapter+'장':'']
+  ].map(([field,symbol,value])=>
     '<div class="field"><button type="button" class="reader-picker-trigger" aria-haspopup="dialog" data-split-field="'+field+'" aria-label="'+
-    esc('오른쪽 '+splitPickerLabels[field]+' · '+value)+'" title="'+esc(value)+'"><span>'+esc(value)+'</span></button></div>').join('')+'</div>'+
+    esc('오른쪽 '+splitPickerLabels[field]+' · '+value)+'" title="'+esc(value)+'"><span>'+esc(value)+'</span>'+icon(symbol)+'</button></div>');
+  splitReader.innerHTML='<div class="split-reader-scroll"><header class="split-right-header"><div class="reading-toolbar split-reader-controls">'+
+    readingModeMenu()+'<div class="reader-controls">'+choices[0]+comparisonButton(comparison,'compare-right')+choices[1]+choices[2]+'</div></div>'+
     (view==='bible'?splitChapterHeading(edition,book,chapter):'')+'</header>'+
     '<article class="reading bible-passage split-passage">'+
-    (shown.map(([number,body])=>(view==='torah'?'':bibleSectionHeading(edition,[book,chapter,number].join('/')))+'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article></div>';
+    (shown.map(([number,body])=>{
+      const heading=view==='torah'?'':bibleSectionHeading(edition,[book,chapter,number].join('/'));
+      const verse='<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>';
+      if(!comparison.length)return heading+verse;
+      const alternatives=comparison.map(id=>verseButton(id,book,chapter,number,data[id]?.[book]?.[chapter]?.[number],undefined,true));
+      return heading+'<div class="verse-pair">'+verse+'<div class="comparison-stack" role="group" aria-label="'+esc(number)+'절 대조 번역본">'+alternatives.join('')+'</div></div>';
+    }).join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article></div>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
   splitReader.firstElementChild.scrollTop=previousScroll;
   if(focusField)splitReader.querySelector('[data-split-field="'+focusField+'"]')?.focus({preventScroll:true});
@@ -1429,6 +1437,15 @@ function bibleSectionHeading(edition,address){
   const heading=attached||title||fallback;
   return heading?'<h3 class="bible-section-heading">'+esc(heading)+'</h3>':'';
 }
+function readingModeMenu() {
+    const modes=[['bible','본문','scripture'],['commentary','주석','studyComment'],['original','원전','studyAnalysis']];
+    const active=modes.find(([route])=>route===view);
+    return '<details class="reading-mode-menu"><summary aria-label="성경 본문, 주석, 원전분해 전환">'+icon(active?.[2]||'scripture')+'</summary><nav class="reading-mode-options" aria-label="성경 보기 방식">'+modes.map(([route,label,symbol])=>'<button type="button" data-nav="'+route+'" aria-current="'+(route===view?'page':'false')+'">'+icon(symbol)+(route==='bible'?'성경 본문':route==='original'?'원전분해':label)+'</button>').join('')+'</nav></details>';
+}
+function comparisonButton(active,action='compare') {
+  return '<button type="button" class="btn compare-toggle" data-action="'+action+'" aria-label="역본 대조" title="역본 대조" aria-haspopup="dialog" aria-pressed="'+
+    Boolean(active.length)+'" '+(Object.keys(editions).length<2?'disabled':'')+'>'+icon('compare')+'</button>';
+}
 function readerScreen() {
   const {edition,book,chapter} = state.reader;
   if (!edition) return '<section class="card stack spaced"><p>사용할 성경 번역본 파일을 추가해 주세요.</p><button class="btn primary" data-nav="settings" data-import-link>성경 번역본 추가</button></section>';
@@ -1451,8 +1468,7 @@ function readerScreen() {
   const atStart = index<=0;
   const atEnd = index>=available.length-1;
   return '<div class="reader-controls">'+readerPickerField('',editionLabel(edition),'pick-edition','번역본 선택')+
-      '<button type="button" class="btn compare-toggle" data-action="compare" aria-label="역본 대조" title="역본 대조" aria-haspopup="dialog" aria-pressed="'+
-        Boolean(comparison.length)+'" '+(Object.keys(editions).length<2?'disabled':'')+'>'+icon('compare')+'</button>'+
+      comparisonButton(comparison)+
       bookPickerField(book,'')+readerPickerField('',chapter+'장','jump-chapter','장·절 이동')+'</div>'+
     '<article class="reading bible-passage'+(comparison.length?' comparing':'')+'"><header class="passage-heading passage-navigation">'+
     '<button class="btn chapter-arrow" data-step="-1" aria-label="위쪽 이전 장" '+(atStart?'disabled':'')+'>'+icon('left')+'</button>'+
@@ -3223,9 +3239,7 @@ function render(studyFromSelection = false) {
   main.querySelectorAll('[data-icon]').forEach(el=>{if(icons[el.dataset.icon])el.innerHTML=icon(el.dataset.icon);});
   if(isReading){
     const toolbar=document.createElement('div');toolbar.className='reading-toolbar';
-    const modes=[['bible','본문','scripture'],['commentary','주석','studyComment'],['original','원전','studyAnalysis']];
-    const active=modes.find(([route])=>route===view);
-    toolbar.innerHTML='<details class="reading-mode-menu"><summary aria-label="성경 본문, 주석, 원전분해 전환">'+icon(active?.[2]||'scripture')+'</summary><nav class="reading-mode-options" aria-label="성경 보기 방식">'+modes.map(([route,label,symbol])=>'<button type="button" data-nav="'+route+'" aria-current="'+(route===view?'page':'false')+'">'+icon(symbol)+(route==='bible'?'성경 본문':route==='original'?'원전분해':label)+'</button>').join('')+'</nav></details>';
+    toolbar.innerHTML=readingModeMenu();
     const controls=main.querySelector(':scope > .reader-controls');
     main.prepend(toolbar);if(controls)toolbar.append(controls);
   }
@@ -3873,9 +3887,13 @@ const actions = {
     save();
     render();
   },
-  compare() {
-    const available = Object.entries(editions).filter(([key])=>key!==state.reader.edition);
-    pendingComparison = [...state.comparison];
+  'compare-right'() { actions.compare(true); },
+  compare(right=false) {
+    right=right===true;
+    const address=right?splitAddresses.get(view):state.reader;
+    if(!address)return;
+    const available = Object.entries(editions).filter(([key])=>key!==address.edition);
+    pendingComparison = comparisonEditions(right?address.comparison:state.comparison,address.edition);
     const choices = available.map(([id,label])=>{
       const rank = pendingComparison.indexOf(id)+1;
       return '<label class="compare-choice"><input type="checkbox" name="compare-edition" value="'+esc(id)+'" '+(rank?'checked':'')+'>'+
@@ -3883,7 +3901,7 @@ const actions = {
     });
     dialog('역본 대조','<p class="muted">함께 볼 번역본을 선택하세요. 선택한 순서대로 표시돼요.</p>'+
       '<div class="stack" role="group" aria-label="함께 볼 번역본">'+choices.join('')+'</div>'+
-      '<div class="row"><button class="btn" type="button" data-action="stop-compare" '+(!state.comparison.length?'disabled':'')+'>대조 끄기</button><button class="btn primary" type="button" data-action="start-compare">적용</button></div>');
+      '<div class="row"><button class="btn" type="button" data-action="stop-compare" '+(!pendingComparison.length?'disabled':'')+'>대조 끄기</button><button class="btn primary" type="button" data-action="start-compare">적용</button></div>',right?'compare-right':'compare');
   },
   'start-compare'() { setComparison(pendingComparison); },
   'stop-compare'() { setComparison([]); },
@@ -5246,6 +5264,15 @@ function quickMarker() {
   else applyVerseMarks(keys,{style:state.markerStyle,color:state.markerColor},'말씀 표시를 적용했어요.');
 }
 function setComparison(ids) {
+  if(modal.querySelector('form[name="compare-right"]')){
+    const address=splitAddresses.get(view);
+    if(!address)return;
+    address.comparison=comparisonEditions(ids,address.edition);
+    modal.close();
+    renderSplitReader();
+    splitReader.querySelector('.compare-toggle')?.focus({preventScroll:true});
+    return;
+  }
   state.comparison = comparisonEditions(ids,state.reader.edition);
   chosen.clear();
   modal.close();

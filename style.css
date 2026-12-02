@@ -5266,46 +5266,42 @@ dialog.reflection-photo-preview::backdrop {
   height: var(--split-toolbar-height);
   top: 0;
 }
-.reading-split-columns .split-reader-controls {
+.reader-view .reading-split-columns > .bible-passage { max-height: none; }
+.torah-reader .split-reader-controls {
   display: grid;
-  grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr) minmax(0,.55fr);
+  grid-template-columns: max-content minmax(0,1fr);
   position: static;
-  gap: 4px;
+  gap: 5px;
 }
-.split-reader-controls > .field { position: relative; }
-.split-reader-controls > .field::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 9px;
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  opacity: .65;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
+.torah-reader .split-reader-controls .reader-controls {
+  grid-template-columns: minmax(0,.9fr) 36px minmax(0,1.1fr) minmax(0,.55fr);
 }
-.split-reader-controls .reader-picker-trigger { width: 100%; }
-.torah-reader .split-reader-controls .reader-picker-trigger {
-  height: 34px;
-  min-height: 34px;
+.torah-reader .split-reader-controls :is(.reader-picker-trigger,.compare-toggle,.reading-mode-menu > summary) {
+  height: 32px;
+  min-height: 32px;
 }
+.reading-split-columns .reader-picker-trigger { width: 100%; }
 @media (max-width: 620px) {
-  .reader-view .reading-split-columns .reading-toolbar { gap: 3px; }
-  .reader-view .reading-split-columns .reading-toolbar .reader-controls {
-    grid-template-columns: minmax(0,1fr) 24px minmax(0,1fr) minmax(0,1fr);
+  .reader-view .reading-split-columns .reading-toolbar,
+  .torah-reader .split-reader-controls {
+    grid-template-columns: repeat(5,minmax(0,1fr));
     gap: 3px;
   }
-  .reader-view .reading-split-columns :is(.compare-toggle,.reading-mode-menu > summary) {
-    width: 24px;
+  .reading-split-columns .reading-toolbar .reader-controls { display: contents; }
+  .reading-split-columns .reading-toolbar :is(.compare-toggle,.reading-mode-menu > summary,.reader-picker-trigger) {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
     padding-inline: 0;
   }
-  .reading-split-columns :is(.reader-picker-trigger,.split-reader-controls .reader-picker-trigger) {
-    padding-inline: 3px;
-    font-size: .6875rem;
+  .reading-split-columns .reading-toolbar .reader-picker-trigger > span,
+  .reading-split-columns .reading-toolbar .field::after { display: none; }
+  .reading-split-columns .reading-toolbar .reader-picker-trigger > svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+    flex: none;
   }
-  .reading-split-columns .field::after { display: none; }
 }
 .reader-view .reading-split-columns > .bible-passage > .passage-navigation,
 .reader-view .split-right-title {
