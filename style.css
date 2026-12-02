@@ -835,12 +835,7 @@ input[type="date"] { min-height: 44px; width: 100%; min-width: 0; border: 1px so
 
 .frame:not(.reader-view) { width: min(calc(100% - 40px), 660px); }
 .verse-with-note { position: relative; min-height: 32px; }
-.bible-passage .verse-note-icon {
-  display: grid; place-items: center; position: absolute; inset: 0 0 auto auto;
-  width: 32px; height: 32px; border-radius: 8px;
-  background: var(--accent-soft); color: var(--accent-ink);
-}
-.verse-note-icon svg, .record-note svg { width: 14px; height: 14px; }
+.record-note svg { width: 14px; height: 14px; }
 .record-shortcuts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--layout-gap); margin-top: 14px; }
 .record-shortcut {
   display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; min-height: 90px; text-align: start;
@@ -4153,14 +4148,6 @@ html.writing-focused #modal form[name=calendar-date-search]::after{content:none!
 #modal form[name=verse-note-editor] .verse-note-actions{position:sticky;bottom:0;padding:11px 18px 15px!important;border-top:0!important;background:var(--card)!important;margin:0;gap:8px}
 #modal form[name=verse-note-editor] .verse-note-actions .muted{font-size:11px;color:var(--muted)}
 #modal form[name=verse-note-editor] .verse-note-actions .btn{min-height:34px!important;padding:6px 13px!important;font-size:12px!important;border-radius:10px!important}
-/* Verse memo disclosure: only the small tab and its own content expand. */
-.inline-verse-note{margin:7px 2px 10px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--ink) 2%,var(--card));color:var(--ink)}
-.inline-verse-note[hidden]{display:none!important}
-.inline-verse-note>header{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:8px}
-.inline-verse-note>header svg{width:14px;height:14px}
-.inline-verse-note>p{font-family:var(--font-ko);font-size:var(--reading-size,15px);line-height:var(--reading-leading,1.25);letter-spacing:var(--reading-tracking,0px);white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}
-.inline-verse-note>footer{display:flex;justify-content:flex-end;margin-top:9px}
-.inline-verse-note .item-actions{margin:0;gap:6px}
 /* Today's record cards follow the record room's passage/annotation hierarchy. */
 .today-records-refined .today-records-panel{background:transparent;border:0;border-radius:0;overflow:visible}
 .today-records-refined .today-record-tabs{background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:10px}
@@ -4954,54 +4941,76 @@ textarea.reflection-source[hidden],
 
 /* Keep the first line and wrapped lines on the same verse grid. */
 .bible-passage:is(.torah-passage,.split-passage), .reader-view .bible-passage {
-  --verse-num-width: 3ch;
-  --verse-number-gap: 6px;
+  --verse-num-width: 1.35rem;
+  --verse-number-gap: 5px;
 }
 .bible-passage .verse > .verse-content {
   text-align: start;
   word-break: normal;
   overflow-wrap: anywhere;
 }
-.reader-view .bible-passage .inline-memo-wrap > .verse { padding-inline: 0; }
-.bible-passage .inline-memo-wrap > .verse > .number { visibility: hidden; }
+.bible-passage .verse-memo-flag {
+  position: relative;
+  border-radius: 5px;
+  background: #eaf5ff;
+}
+:root[data-appearance=dark] .bible-passage .verse-memo-flag { background: #2f4257; }
+.bible-passage .verse-memo-flag > .verse { width: 100%; padding-inline: 0; }
+.bible-passage .verse-memo-flag .number { visibility: hidden; }
 .bible-passage .verse-memo-number {
   position: absolute;
-  inset: 1px auto auto 0;
-  display: grid;
-  place-items: center;
-  width: 3ch;
-  min-width: 24px;
-  height: 24px;
+  inset: 0 auto auto 0;
+  width: var(--verse-num-width);
+  min-height: 26px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #dbeafe;
-  color: #274f7f;
+  color: #285781;
+  text-align: end;
   font: 650 .75rem var(--sans);
 }
-.bible-passage .verse-memo-number[aria-expanded=true] { background: #bfdbfe; }
-:root[data-appearance=dark] .bible-passage .verse-memo-number {
-  background: #344e70;
-  color: #d6e8ff;
-}
-:root[data-appearance=dark] .bible-passage .verse-memo-number[aria-expanded=true] { background: #46658d; }
-.bible-passage .inline-memo-wrap { min-height: 27px; }
-#modal .verse-memo-editor .reflection-image-row,
-.inline-verse-note .reflection-image-row {
-  display: flex;
-  flex-wrap: wrap;
-}
-:is(.verse-memo-editor,.inline-verse-note) .reflection-image-row .reflection-photo {
-  width: 76px;
-  max-width: 100%;
-}
-:is(.verse-memo-editor,.inline-verse-note) .reflection-photo > img {
+:root[data-appearance=dark] .bible-passage .verse-memo-number { color: #c3e3ff; }
+.verse-memo-editor .reflection-image-row { display: flex; flex-wrap: wrap; }
+.verse-memo-editor .reflection-image-row .reflection-photo { width: 76px; max-width: 100%; }
+.verse-memo-editor .reflection-photo > img {
   width: 76px;
   height: 76px;
   object-fit: cover;
   border-radius: 10px;
   cursor: zoom-in;
 }
+.verse-memo-page { padding: clamp(12px, 2.5vw, 24px); }
+.verse-memo-page > header { margin-bottom: 14px; }
+.verse-memo-page h1 { margin: 0; font: 700 1.1rem/1.4 var(--sans); }
+.verse-memo-page form { margin-top: 16px; }
+.verse-memo-page .reflection-toolbar { flex-wrap: wrap; overflow: visible; }
+.verse-memo-page .verse-memo-context {
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+.verse-memo-context > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 9px 11px;
+  cursor: pointer;
+}
+.verse-memo-context summary svg { width: 16px; height: 16px; }
+.verse-memo-context summary > span { color: var(--muted); font-size: .78rem; }
+.verse-memo-context summary::after { content: '⌄'; margin-inline-start: auto; }
+.verse-memo-context[open] summary::after { transform: rotate(180deg); }
+.verse-memo-quote { padding: 2px 11px 10px; font-size: var(--reading-size,15px); }
+.verse-memo-quote > p { display: grid; grid-template-columns: 1.4em minmax(0,1fr); gap: 6px; }
+.verse-memo-quote > p + p { margin-top: 6px; }
+.verse-memo-quote > p > span:first-child { color: var(--muted); font-size: .85em; }
+.torah-study-layout.torah-split-reading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: start;
+}
+.torah-study-layout.torah-split-reading > .torah-note-editor { grid-column: 1 / -1; }
+.torah-study-layout.torah-split-reading > .split-reader { margin-top: 0; }
 dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; padding: 12px; }
 .reflection-photo-preview > button { display: block; margin: 0 0 8px auto; }
 .reflection-photo-preview > img { display: block; max-width: 100%; max-height: 72dvh; margin-inline: auto; object-fit: contain; }
