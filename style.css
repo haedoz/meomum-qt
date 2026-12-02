@@ -5321,3 +5321,56 @@ dialog.reflection-photo-preview::backdrop {
 }
 
 .reflection-photo-settings::before { content: '⋯'; }
+
+.split-icon-picker > span { display: none; }
+.split-right-title {
+  grid-template-columns: 34px minmax(0,1fr) 34px;
+  gap: 4px;
+  padding-inline: 5px;
+}
+.split-right-title > strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.split-right-title .chapter-arrow {
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+}
+.split-right-title .chapter-arrow svg { width: 14px; height: 14px; }
+@media (min-width: 740px) {
+  .reader-view .reading-split-columns .reading-toolbar,
+  .reader-view .split-reader-controls { padding-inline: 7px; gap: 5px; }
+  .reader-view .reading-split-columns .reading-toolbar .reader-controls {
+    flex: 1;
+    min-width: 0;
+  }
+  .reader-view .reading-split-columns .reader-controls > .field { flex: 1; min-width: 0; }
+  .reader-view .reading-split-columns .reader-picker-trigger,
+  .reader-view .split-icon-picker {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+    padding-inline: 7px;
+  }
+  .reader-view .reading-split-columns .reader-picker-trigger { width: 100%; }
+  .reader-view .split-icon-picker { flex: 1; }
+  .reader-view .reading-split-columns .reader-picker-trigger > span,
+  .reader-view .split-icon-picker > span {
+    display: block;
+    min-width: 0;
+    width: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .reader-view .reading-split-columns .reader-picker-trigger > svg,
+  .reader-view .split-icon-picker > svg { flex: none; }
+}

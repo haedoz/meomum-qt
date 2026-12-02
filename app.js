@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=403';
+import {startAppUpdates} from './app-updates.js?v=404';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=403';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=404';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1331,6 +1331,19 @@ function selectSplitOption(value) {
   modal.close();
   renderSplitReader(field);
 }
+function stepSplitChapter(direction) {
+  const address=splitAddresses.get(view);
+  if(!address||![-1,1].includes(direction))return;
+  const chapters=availableChapters(address.edition);
+  const index=chapters.indexOf(address.book+'/'+address.chapter);
+  const next=index>=0?chapters[index+direction]:null;
+  if(!next)return;
+  const [book,chapter]=next.split('/');
+  Object.assign(address,{book,chapter:Number(chapter)});
+  renderSplitReader('chapter');
+  const nextButton=splitReader.querySelector('[data-split-step="'+direction+'"]:not([disabled])');
+  (nextButton||splitReader.querySelector('[data-split-step]:not([disabled])'))?.focus({preventScroll:true});
+}
 function renderSplitReader(focusField) {
   const available=['bible','torah'].includes(view)&&Boolean(state.reader.edition);
   const open=available&&splitViews.has(view);
@@ -1383,13 +1396,21 @@ function renderSplitReader(focusField) {
   ];
   splitReader.innerHTML='<div class="split-reader-scroll"><header class="split-right-header"><div class="split-reader-controls">'+choices.map(([field,symbol,value])=>
     '<button type="button" class="split-icon-picker" aria-haspopup="dialog" data-split-field="'+field+'" aria-label="'+
-    esc('오른쪽 '+splitPickerLabels[field]+' · '+value)+'" title="'+esc(value)+'">'+icon(symbol)+'</button>').join('')+'</div>'+
-    (view==='bible'?'<div class="split-right-title">'+esc((titles[book]||'')+(chapter?' '+chapter+'장':''))+'</div>':'')+'</header>'+
+    esc('오른쪽 '+splitPickerLabels[field]+' · '+value)+'" title="'+esc(value)+'">'+icon(symbol)+'<span>'+esc(value)+'</span></button>').join('')+'</div>'+
+    (view==='bible'?splitChapterHeading(edition,book,chapter):'')+'</header>'+
     '<article class="reading bible-passage split-passage">'+
     (shown.map(([number,body])=>(view==='torah'?'':bibleSectionHeading(edition,[book,chapter,number].join('/')))+'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article></div>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
   splitReader.firstElementChild.scrollTop=previousScroll;
   if(focusField)splitReader.querySelector('[data-split-field="'+focusField+'"]')?.focus({preventScroll:true});
+}
+function splitChapterHeading(edition,book,chapter) {
+  const chapters=availableChapters(edition);
+  const index=chapters.indexOf(book+'/'+chapter);
+  return '<div class="split-right-title">'+
+    '<button type="button" class="btn chapter-arrow" data-split-step="-1" aria-label="오른쪽 이전 장" '+(index<=0?'disabled':'')+'>'+icon('left')+'</button>'+
+    '<strong>'+esc((titles[book]||'')+(chapter?' '+chapter+'장':''))+'</strong>'+
+    '<button type="button" class="btn chapter-arrow" data-split-step="1" aria-label="오른쪽 다음 장" '+(index<0||index===chapters.length-1?'disabled':'')+'>'+icon('right')+'</button></div>';
 }
 // Editorial headings for the example passages when the imported file has no headings there.
 const sampleBibleHeadings={
@@ -4122,6 +4143,7 @@ document.addEventListener('click',async event => {
     return;
   }
   const target = button.dataset;
+  if(target.splitStep)return stepSplitChapter(Number(target.splitStep));
   if(target.splitField)return showSplitPicker(target.splitField);
   if(target.splitOption)return selectSplitOption(target.splitOption);
   if(target.readingGoalStep){
