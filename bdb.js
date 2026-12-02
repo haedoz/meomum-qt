@@ -117,7 +117,6 @@ export async function readBdb(bytes,name,canonical,openDatabase) {
     // Some Bible editions include a verse numbered 0 (for example, LXXStp at Daniel 5:0).
     const firstVerse = original ? 1 : 0;
     const verses = {};
-    const headings = {};
     for (const [number,chapter,verse,text] of rows) {
       if ((commentary && text==null) || (original && (text==null || (typeof text==='string' && !text.trim())))) continue;
       const book = Number.isInteger(number) ? books[number-1]?.[0] : undefined;
@@ -127,18 +126,13 @@ export async function readBdb(bytes,name,canonical,openDatabase) {
       }
       const bookData = verses[book] ??= {};
       const chapterData = bookData[chapter] ??= {};
-      const body = kind==='bible' ? text.replace(/<(title|h[1-6])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi,(_tag,_name,value)=>{
-        const label=plainVerse(value,false).replace(/\s+/g,' ');
-        if(label && label.length<=150) (headings[book+'/'+chapter+'/'+verse]??=[]).push(label);
-        return '';
-      }) : text;
-      const content = plainVerse(body,original);
+      const content = plainVerse(text,original);
       if (Object.hasOwn(chapterData,verse) && !commentary) throw Error('duplicate verse');
       chapterData[verse] = chapterData[verse] ? chapterData[verse]+'\n\n'+content : content;
     }
     if (!Object.keys(verses).length) throw Error('empty file');
     const label = fileLabel(name) || (commentary?'내 주석':original?'내 원어 자료':'내 성경');
-    return {id:fileId(bytes),label,verses,kind,formatVersion:2,...(kind==='bible'?{headings}: {})};
+    return {id:fileId(bytes),label,verses,kind,formatVersion:2};
   } finally {
     db.close();
   }

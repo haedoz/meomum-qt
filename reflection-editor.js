@@ -1,9 +1,8 @@
 const tags = new Set('div p br h2 h3 blockquote b strong i em u s strike span font mark hr a img'.split(' '));
 const photoWidths = ['25','50','75','100'];
 const quoteStyles = ['line','card','mark'];
-const raster = /^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i;
-const photoDataLimit = 6_000_000;
-export const reflectionFormatLimit = 24_000_000;
+const raster = /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i;
+export const reflectionFormatLimit = 1_200_000;
 const paletteKey = 'logbible-reflection-highlight-colors';
 const hex = /^#[a-f0-9]{6}$/i;
 const selectionTrackers = new WeakMap();
@@ -46,7 +45,7 @@ export function cleanReflectionHtml(html) {
       const src = tag === 'img' ? node.getAttribute('src') || '' : '';
       const thumbnail = tag === 'img' && node.classList.contains('reflection-link-thumbnail') &&
         parent.matches('a.reflection-link-preview') && canPreview(webUrl(src));
-      if (tag === 'img' && !thumbnail && (src.length > photoDataLimit || !raster.test(src))) continue;
+      if (tag === 'img' && !thumbnail && (src.length > 420_000 || !raster.test(src))) continue;
       if (tag !== 'a' || href) {
         target = document.createElement(tag);
         if (href) {
@@ -258,24 +257,15 @@ const photoOutline = 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2
 const linkOutline = 'M10 13.8l4-4m-6 6.1-1 .9a3.5 3.5 0 0 1-5-4.95l4.2-4.2a3.5 3.5 0 0 1 4.9 0m4.9.45 1-.9a3.5 3.5 0 0 1 5 4.95l-4.2 4.2a3.5 3.5 0 0 1-4.9 0';
 
 async function compressedPhoto(file, budget) {
-  if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i.test(file.name)) throw Error();
+  if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/i.test(file.type) || file.size > 12_000_000) throw Error();
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
-    if (/^image\/(jpeg|png)$/.test(file.type) && Math.ceil(file.size/3)*4+32 <= budget) {
-      const source=await new Promise((resolve,reject)=>{
-        const reader=new FileReader();
-        reader.onload=()=>resolve(reader.result);
-        reader.onerror=()=>reject(reader.error);
-        reader.readAsDataURL(file);
-      });
-      return make('img',{src:source,alt:file.name || '첨부 이미지'});
-    }
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    let scale = Math.min(1, 3200 / Math.max(image.naturalWidth,image.naturalHeight));
+    let scale = Math.min(1, 960 / Math.max(image.naturalWidth,image.naturalHeight));
     let src;
     do {
       canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
@@ -283,8 +273,8 @@ async function compressedPhoto(file, budget) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      src = canvas.toDataURL('image/jpeg',.94);
-      scale *= .82;
+      src = canvas.toDataURL('image/jpeg',.72);
+      scale *= .72;
     } while (src.length > budget && Math.max(canvas.width,canvas.height) > 96);
     if (src.length > budget) throw Error();
     return make('img',{src,alt:file.name || '첨부 이미지'});
@@ -321,19 +311,14 @@ export function prepareReflectionPreviews(root) {
     editor.addEventListener('error',discardBrokenThumbnail,true);
     decorateLinkCards(editor,false);
     markEmptyQuotes(editor);
-    editor.addEventListener('click',event=>{
-      const image=event.target.closest('img:not(.reflection-link-thumbnail)');
-      if(image){event.stopPropagation();openReflectionPhoto(image);}
-    });
   }
 }
 
 export function openReflectionPhoto(photo) {
   const preview=make('dialog',{class:'reflection-photo-preview','aria-label':'첨부 이미지'});
   const image=make('img',{src:photo.src,alt:photo.alt});
-  const close=make('button',{type:'button',class:'reflection-preview-close','aria-label':'사진 닫기'},'×');
+  const close=make('button',{type:'button',class:'btn','aria-label':'닫기'},'닫기');
   close.addEventListener('click',()=>preview.close());
-  preview.addEventListener('click',event=>{if(event.target===preview)preview.close();});
   preview.addEventListener('close',()=>preview.remove(),{once:true});
   preview.append(close,image);
   document.body.append(preview);
@@ -360,10 +345,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     decorateLinkCards(editor,false);
     markEmptyQuotes(editor);
     editor.setAttribute('aria-readonly','true');
-    editor.addEventListener('click',event=>{
-      const image=event.target.closest('img:not(.reflection-link-thumbnail)');
-      if(image)openReflectionPhoto(image);
-    });
     return;
   }
 
@@ -774,25 +755,21 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
 
   async function insertPhotos(files,insertion,targetRow) {
     try {
-      const budget = Math.min(photoDataLimit,Math.floor((reflectionFormatLimit - cleanReflectionHtml(editor.innerHTML).length - 512) / files.length) - 512);
+      const budget = Math.min(420_000,Math.floor((reflectionFormatLimit - cleanReflectionHtml(editor.innerHTML).length - 512) / files.length) - 512);
       if (budget < 1500) throw Error();
       const items = [];
       for (const file of files) {
-        const image = await compressedPhoto(file,budget).catch(()=>null);
-        if (!image) continue;
+        const image = await compressedPhoto(file,budget);
         const item = make('span',{class:'reflection-photo'});
         item.append(image);
         items.push(item);
       }
       if (!editor.isConnected) return;
-      if (!items.length) throw Error();
-      const skipped = files.length - items.length;
 
       const destination = editor.contains(targetRow) ? targetRow : null;
-      const memo = 'memoPhotos' in field.dataset;
-      const together = destination ? items.splice(0,memo?items.length:Math.max(0,3 - destination.childElementCount)) : [];
+      const together = destination ? items.splice(0,Math.max(0,3 - destination.childElementCount)) : [];
       const rows = document.createDocumentFragment();
-      const groupSize = memo ? Math.max(1,items.length) : !destination && items.length <= 3 ? 3 : 1;
+      const groupSize = !destination && items.length <= 3 ? 3 : 1;
       while (items.length) {
         const row = make('div',{class:'reflection-image-row'});
         row.append(...items.splice(0,groupSize));
@@ -809,9 +786,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         range = insertion;
         insertAttachment(rows);
       }
-      if (skipped) notify(skipped+'장의 사진을 읽을 수 없어 건너뛰었어요. 나머지 사진은 첨부했어요.');
     } catch {
-      notify('사진을 추가하지 못했어요. 파일 형식과 메모의 남은 용량을 확인해 주세요.');
+      notify('이미지를 추가하지 못했어요. 더 작은 이미지 파일을 선택해 주세요.');
     }
   }
 
@@ -837,10 +813,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         'aria-label':'이미지 삭제: '+image.alt,title:'이미지 삭제'
       });
       item.append(remove);
-      if (!('memoPhotos' in field.dataset)) {
-        item.append(make('button',{class:'reflection-photo-settings',type:'button',contenteditable:'false',
-          'aria-label':'사진 크기와 배치',title:'사진 크기와 배치'}));
-      }
     }
     decorateLinkCards(editor,true);
   }
@@ -849,7 +821,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     const from = image.closest('.reflection-image-row');
     const destination = photoItem(target);
     const row = destination.parentElement;
-    if (!separate && !('memoPhotos' in field.dataset) && from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
+    if (!separate && from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
     const item = photoItem(image), source = item.parentElement;
     if (separate) {
       const newRow = make('div',{class:'reflection-image-row'});
@@ -915,10 +887,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       sync();
       return;
     }
-    const settings=event.target.closest('.reflection-photo-settings');
-    const image=settings?settings.parentElement.querySelector(attachedPhoto):event.target.closest(attachedPhoto);
+    const image = event.target.closest(attachedPhoto);
     if (!image) return;
-    if (!settings) { closePanel(); openReflectionPhoto(image); return; }
+    if ('memoPhotos' in field.dataset) { openReflectionPhoto(image); return; }
     const item = photoItem(image);
     decorateAttachments();
     const row = item.parentElement;

@@ -4939,68 +4939,38 @@ textarea.reflection-source[hidden],
 
 .today-record-entry > .reflection-record-body { margin-block: 5px 0; }
 
-/* Verse numbers and all continuation lines share fixed tracks. */
-:is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) {
-  --verse-num-width: 1.05rem;
-  --verse-number-gap: 4px;
-  padding-inline: clamp(8px, 2vw, 13px) !important;
+/* Keep the first line and wrapped lines on the same verse grid. */
+.bible-passage:is(.torah-passage,.split-passage), .reader-view .bible-passage {
+  --verse-num-width: 1.35rem;
+  --verse-number-gap: 5px;
 }
-:is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) .verse > .number {
-  justify-self: start;
-  text-align: start;
-}
-.reading-split-columns :is(.bible-passage,.torah-passage,.split-passage) { padding-inline: 6px !important; }
 .bible-passage .verse > .verse-content {
-  text-align: justify;
-  text-align-last: start;
+  text-align: start;
   word-break: normal;
   overflow-wrap: anywhere;
 }
-.verse-memo-line { position: relative; }
-.bible-passage .verse-memo-line > .verse { width: 100%; padding-inline: 0; }
-.verse-memo-line .verse-content { padding-inline-end: 0; }
-.bible-passage .verse-memo-line > .verse { min-height: 28px; }
-.verse-memo-line .verse-copy {
-  background: linear-gradient(transparent 23%,#b7ddf5a6 23% 87%,transparent 87%);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+.bible-passage .verse-memo-flag {
+  position: relative;
+  border-radius: 5px;
+  background: #eaf5ff;
 }
-:root[data-appearance=dark] .verse-memo-line .verse-copy {
-  background: linear-gradient(transparent 23%,#467b9b99 23% 87%,transparent 87%);
-}
-.verse-memo-toggle {
+:root[data-appearance=dark] .bible-passage .verse-memo-flag { background: #2f4257; }
+.bible-passage .verse-memo-flag > .verse { width: 100%; padding-inline: 0; }
+.bible-passage .verse-memo-flag .number { visibility: hidden; }
+.bible-passage .verse-memo-number {
   position: absolute;
-  inset: 15px auto auto 0;
-  display: grid;
-  place-items: center;
+  inset: 0 auto auto 0;
   width: var(--verse-num-width);
-  height: 14px;
+  min-height: 26px;
   padding: 0;
-  border-radius: 4px;
-  color: #447da4;
+  color: #285781;
+  text-align: end;
+  font: 650 .75rem var(--sans);
 }
-.verse-memo-toggle[aria-expanded=true] { background: color-mix(in srgb, #8dc8ef 24%, var(--card)); }
-.verse-memo-toggle svg { width: 11px; height: 11px; }
-:root[data-appearance=dark] .verse-memo-toggle { color: #aedaf8; }
-.verse-memo-preview {
-  margin: 7px 0 11px calc(var(--verse-num-width) + var(--verse-number-gap));
-  border: 1px solid color-mix(in srgb, #68a9dc 22%, var(--line));
-  border-radius: 12px;
-  padding: 9px 11px;
-  background: color-mix(in srgb, var(--soft) 47%, var(--card));
-  font: var(--font-size-ko,15px)/var(--reading-leading,1.25) var(--font-ko,var(--sans));
-  letter-spacing: var(--reading-tracking,0px);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.verse-memo-preview[hidden] { display: none; }
-.verse-memo-preview > header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
-.verse-memo-preview > header > span { color: var(--muted); font-size: 11px; }
-.verse-memo-preview > header svg { width: 13px; height: 13px; }
-.verse-memo-preview .text-action { min-height: 26px; padding: 2px 6px; font-size: 11px; }
-:is(.verse-memo-editor,.verse-memo-preview) .reflection-image-row { display: flex; flex-wrap: wrap; }
-:is(.verse-memo-editor,.verse-memo-preview) .reflection-image-row .reflection-photo { width: 76px; max-width: 100%; }
-:is(.verse-memo-editor,.verse-memo-preview) .reflection-photo > img {
+:root[data-appearance=dark] .bible-passage .verse-memo-number { color: #c3e3ff; }
+.verse-memo-editor .reflection-image-row { display: flex; flex-wrap: wrap; }
+.verse-memo-editor .reflection-image-row .reflection-photo { width: 76px; max-width: 100%; }
+.verse-memo-editor .reflection-photo > img {
   width: 76px;
   height: 76px;
   object-fit: cover;
@@ -5008,369 +4978,83 @@ textarea.reflection-source[hidden],
   cursor: zoom-in;
 }
 .verse-memo-page { padding: clamp(12px, 2.5vw, 24px); }
-.verse-memo-page > header { display: flex; align-items: center; gap: 9px; margin-bottom: 17px; }
-.verse-memo-page-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--accent-ink); background: var(--accent-soft); }
-.verse-memo-page-icon svg { width: 18px; height: 18px; }
-.verse-memo-page .verse-note-actions { padding: 3px 0 0; border: 0; background: transparent; }
-.verse-memo-page .reflection-editor-body[contenteditable=true] { min-height: 170px; padding: 12px 10px; }
-.verse-memo-page .reflection-toolbar { padding-block: 5px; }
+.verse-memo-page > header { margin-bottom: 14px; }
 .verse-memo-page h1 { margin: 0; font: 700 1.1rem/1.4 var(--sans); }
-.verse-memo-page form { margin-top: 18px; gap: 10px; }
-.verse-memo-page form > .field { background: transparent; padding: 0; border: 0; }
-.verse-memo-page .reflection-toolbar { flex-wrap: nowrap; overflow-x: auto; }
+.verse-memo-page form { margin-top: 16px; }
+.verse-memo-page .reflection-toolbar { flex-wrap: wrap; overflow: visible; }
 .verse-memo-page .verse-memo-context {
   margin-bottom: 6px;
-  padding: 1px 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--soft) 55%, var(--card));
+  background: var(--soft);
 }
 .verse-memo-context > summary {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
-  padding: 7px 0;
+  padding: 9px 11px;
   cursor: pointer;
 }
 .verse-memo-context summary svg { width: 16px; height: 16px; }
 .verse-memo-context summary > span { color: var(--muted); font-size: .78rem; }
 .verse-memo-context summary::after { content: '⌄'; margin-inline-start: auto; }
 .verse-memo-context[open] summary::after { transform: rotate(180deg); }
-.verse-memo-quote {
-  padding: 1px 0 9px;
-  font: var(--font-size-ko,15px)/var(--reading-leading,1.25) var(--font-ko,var(--sans));
-  letter-spacing: var(--reading-tracking,0px);
+.verse-memo-quote { padding: 2px 11px 10px; font-size: var(--reading-size,15px); }
+.verse-memo-quote > p { display: grid; grid-template-columns: 1.4em minmax(0,1fr); gap: 6px; }
+.verse-memo-quote > p + p { margin-top: 6px; }
+.verse-memo-quote > p > span:first-child { color: var(--muted); font-size: .85em; }
+.torah-study-layout.torah-split-reading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: start;
 }
-.verse-memo-quote > p { display: grid; grid-template-columns: 1.2em minmax(0,1fr); gap: 4px; }
-.verse-memo-quote > p[lang=en] { font-family: var(--font-en); font-size: var(--font-size-en,15px); }
-.verse-memo-quote > p[lang=he] { font-family: var(--font-he); font-size: var(--font-size-he,22px); }
-.verse-memo-quote > p[lang=grc] { font-family: var(--font-grc); font-size: var(--font-size-grc,20px); }
-.verse-memo-quote > p + p { margin-top: calc(var(--verse-gap,0px) + 4px); }
-.verse-memo-quote > p > span:first-child { color: var(--muted); font-size: .8em; }
+.torah-study-layout.torah-split-reading > .torah-note-editor { grid-column: 1 / -1; }
+.torah-study-layout.torah-split-reading > .split-reader { margin-top: 0; }
 dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; padding: 12px; }
 .reflection-photo-preview > button { display: block; margin: 0 0 8px auto; }
 .reflection-photo-preview > img { display: block; max-width: 100%; max-height: 72dvh; margin-inline: auto; object-fit: contain; }
 .split-reader[hidden] { display: none; }
-.reading-split-columns {
+.workspace.split-reading {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 8px;
-  align-items: stretch;
-  min-width: 0;
-  margin-block: 5px 9px;
+  width: min(calc(100% - 16px), 1280px);
+  margin-inline: auto;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: clamp(5px, 2vw, 18px);
+  align-items: start;
 }
-.reading-split-columns > .bible-passage { margin: 0; min-width: 0; }
+.workspace.split-reading #main.frame { width: 100%; min-width: 0; margin-inline: 0; }
 .split-reader {
-  position: relative;
+  position: sticky;
+  top: calc(var(--top-bar-height) + env(safe-area-inset-top) + 6px);
+  max-height: calc(100dvh - var(--top-bar-height) - env(safe-area-inset-top) - 86px);
   min-width: 0;
-  min-height: 92px;
+  margin-top: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
 }
-.split-reader-scroll {
-  position: absolute;
-  inset: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-radius: inherit;
-}
-.reading-split-columns .verse { padding-block: 3px; margin-block: 0; }
-.reading-split-columns .split-passage { margin-block: 0; padding-block: 0; }
-.reading-split-columns .split-passage .verse { line-height: var(--reading-leading,1.25); }
 .split-reader-controls {
   display: flex;
-  flex-wrap: nowrap;
-  justify-content: space-evenly;
+  flex-wrap: wrap;
   gap: 4px;
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 5px;
+  padding: 6px;
   background: var(--card);
-  border-bottom: 1px solid var(--line);
 }
-.split-icon-picker {
-  display: grid;
-  place-items: center;
-  flex: 0 1 30px;
-  width: 30px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--soft);
-}
-.split-icon-picker svg { width: 14px; height: 14px; pointer-events: none; }
-.split-passage { padding-block: 4px 10px; }
-.reader-picker-trigger > svg { display: none; }
-.split-passage .verse { display: grid; text-align: start; }
+.split-reader-controls select { flex: 1 1 74px; width: auto; min-width: 0; font-size: 12px; }
+.split-passage { padding: 4px 6px 10px; }
+.split-passage .verse { display: grid; text-align: start; margin-block: 4px; }
 .top .settings[data-reader-split][aria-pressed=true] {
   color: var(--accent-ink);
   background: var(--accent-soft);
 }
-
-.bible-section-heading {
-  margin: 12px 0 8px;
-  padding-inline: 2px;
-  color: color-mix(in srgb, #387cae 75%, var(--ink));
-  font: 600 .88rem/1.4 var(--font-ko,var(--sans));
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-:root[data-appearance=dark] .bible-section-heading { color: #a6cfeb; }
-
-.reading-split-columns .bible-passage .verse > .verse-content {
-  font-size: var(--reading-size,15px) !important;
-  line-height: var(--reading-leading,1.25);
-  letter-spacing: var(--reading-tracking,0px);
-}
-.reading-split-columns > .bible-passage > :is(h3:first-child,.passage-navigation) {
-  min-height: 45px;
-  margin-block-start: 0;
-}
-
-.reader-view .bible-passage > .passage-navigation {
-  border-bottom: 1px solid var(--line);
-  margin-block-end: 8px;
-}
-:is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) {
-  padding-inline-end: clamp(10px, 2.7vw, 16px) !important;
-}
-.reading-split-columns :is(.bible-passage,.torah-passage,.split-passage) {
-  padding-inline-end: 8px !important;
-}
-.bible-passage .verse-memo-line > .verse > .number { line-height: 1.22; }
-.bible-passage .verse-memo-line > .verse { min-height: 33px; }
-.verse-memo-toggle { inset-block-start: calc(.915rem + 5px); height: 14px; }
-:is(.verse-memo-editor,.verse-memo-preview) .reflection-image-row {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding: 2px;
-  scrollbar-width: thin;
-}
-:is(.verse-memo-editor,.verse-memo-preview) .reflection-image-row .reflection-photo {
-  flex: 0 0 76px;
-}
-.verse-memo-page .verse-memo-context {
-  padding: 3px 11px;
-  border: 0;
-  border-inline-start: 2px solid color-mix(in srgb, #78b8e3 55%, var(--line));
-  background: color-mix(in srgb, var(--soft) 38%, var(--card));
-}
-.verse-memo-preview { border-color: var(--line); background: var(--card); }
-.verse-memo-preview > header { padding-block-end: 4px; border-bottom: 1px solid var(--line); }
-.hebrew-scheme-menu > summary .hebrew-scheme-chevron {
-  flex: 0 0 13px;
-  width: 13px;
-  height: 13px;
-  stroke-width: 1.7;
-  color: var(--muted);
-}
-.hebrew-scheme-menu[open] > summary .hebrew-scheme-chevron { transform: rotate(180deg); }
-
-/* The two reading surfaces scroll separately below matching pane headers. */
-.reading-split-columns {
-  --split-heading-height: 44px;
-  --split-max-height: max(260px, calc(100dvh - var(--top-bar-height) - 130px));
-}
-.reading-split-columns > .bible-passage {
-  max-height: var(--split-max-height);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding-block-start: 0 !important;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-}
-.reading-split-columns > .bible-passage > :is(h3:first-child,.passage-navigation),
-.reading-split-columns .split-reader-controls {
-  box-sizing: border-box;
-  height: var(--split-heading-height);
-  min-height: var(--split-heading-height);
-  margin: 0 0 5px;
-  padding-block: 0;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  background: var(--card);
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.reading-split-columns > .bible-passage > h3:first-child { display: flex; }
-.reading-split-columns .passage-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.reading-split-columns .bible-passage .verse > .verse-content { text-align: start; }
-.verse-memo-preview[data-memo-page] { cursor: pointer; }
-/* Let every verse take its own height inside the bounded scroll pane. */
-.reading-split-columns > .bible-passage {
-  display: block;
-}
-.reading-split-columns > .bible-passage > :is(.verse,.verse-pair,.verse-memo-flag) {
-  margin-block-end: var(--verse-gap,0px);
-}
-dialog.reflection-photo-preview {
-  width: fit-content;
-  max-width: 94vw;
-  max-height: 88dvh;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 13px;
-  background: transparent;
-  box-shadow: 0 10px 30px #0003;
-}
-dialog.reflection-photo-preview::backdrop {
-  background: #101218a6;
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-}
-.reflection-photo-preview > img {
-  border-radius: inherit;
-  max-width: 94vw;
-  max-height: 85dvh;
-}
-.reflection-photo-preview > .reflection-preview-close {
-  position: absolute;
-  inset: -12px -1px auto auto;
-  transform: translateY(-100%);
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin: 0;
-  border: 1px solid #ffffff38;
-  border-radius: 50%;
-  background: #ffffff20;
-  color: #fff;
-  font: 400 23px/1 var(--sans);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
-}
-
-.reflection-photo-settings {
-  position: absolute;
-  inset: auto 5px 5px auto;
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid #fff8;
-  border-radius: 8px;
-  color: white;
-  background: #252a35ae;
-  font: 700 18px/1 var(--sans);
-}
-.reflection-record-body img:not(.reflection-link-thumbnail),
-.reflection-editor-body[aria-readonly=true] img:not(.reflection-link-thumbnail) { cursor: zoom-in; }
-.reflection-photo-preview > .reflection-preview-close {
-  inset: 7px 7px auto auto;
-  transform: none;
-  background: #1d212bd4;
-}
-.split-right-header { position: sticky; top: 0; z-index: 2; background: var(--card); }
-.reader-view .reading-split-columns .reading-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: sticky;
-  top: 0;
-  height: 44px;
-  padding: 0;
-  margin: 0;
-  gap: 3px;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-  z-index: 3;
-}
-.reader-view .reading-split-columns .reading-toolbar .reader-controls {
-  display: flex;
-  position: static;
-  margin: 0;
-  padding: 0;
-  gap: 3px;
-}
-.reader-view .reading-split-columns .reading-mode-menu > summary,
-.reader-view .reading-split-columns :is(.reader-picker-trigger,.compare-toggle) {
-  display: grid;
-  place-items: center;
-  width: clamp(19px, 6.7vw, 29px);
-  min-width: 0;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-  border-radius: 8px;
-}
-.reader-view .reading-split-columns .reader-picker-trigger > span,
-.reader-view .reading-split-columns .reader-picker-trigger::after { display: none; }
-.reader-view .reading-split-columns .reader-picker-trigger > svg { display: block; width: 14px; height: 14px; }
-.reader-view .reading-split-columns > .bible-passage > .passage-navigation {
-  top: 44px;
-  margin-block-end: 5px;
-}
-.reader-view .split-reader-controls { position: static; margin-bottom: 0; }
-.split-right-title {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  margin-bottom: 5px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.reflection-photo-settings::before { content: '⋯'; }
-
-.split-icon-picker > span { display: none; }
-.split-right-title {
-  grid-template-columns: 34px minmax(0,1fr) 34px;
-  gap: 4px;
-  padding-inline: 5px;
-}
-.split-right-title > strong {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.split-right-title .chapter-arrow {
-  min-width: 28px;
-  min-height: 28px;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 8px;
-}
-.split-right-title .chapter-arrow svg { width: 14px; height: 14px; }
-@media (min-width: 740px) {
-  .reader-view .reading-split-columns .reading-toolbar,
-  .reader-view .split-reader-controls { padding-inline: 7px; gap: 5px; }
-  .reader-view .reading-split-columns .reading-toolbar .reader-controls {
-    flex: 1;
-    min-width: 0;
-  }
-  .reader-view .reading-split-columns .reader-controls > .field { flex: 1; min-width: 0; }
-  .reader-view .reading-split-columns .reader-picker-trigger,
-  .reader-view .split-icon-picker {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 5px;
-    padding-inline: 7px;
-  }
-  .reader-view .reading-split-columns .reader-picker-trigger { width: 100%; }
-  .reader-view .split-icon-picker { flex: 1; }
-  .reader-view .reading-split-columns .reader-picker-trigger > span,
-  .reader-view .split-icon-picker > span {
-    display: block;
-    min-width: 0;
-    width: auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-  }
-  .reader-view .reading-split-columns .reader-picker-trigger > svg,
-  .reader-view .split-icon-picker > svg { flex: none; }
+@media (max-width: 480px) {
+  .split-reading .reader-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .split-reading .reader-controls > * { min-width: 0; }
+  .split-reading .torah-page-header { flex-wrap: wrap; }
 }
