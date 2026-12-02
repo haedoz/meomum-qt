@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=398';
+import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=399';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=398';
+import {startAppUpdates} from './app-updates.js?v=399';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=398';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=399';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -175,7 +175,7 @@ const icons = {
   studyAnalysis:'<path d="m7 5-5 7 5 7m10-14 5 7-5 7M14 3l-4 18M9 9h6m-6 6h6"/>',
   marker:'<path d="m7 13 7-8a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-8 7m-4-4 4 4m-4-4-3 4 3 3 4-3M3 21h7"/>',
   split:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>',
-  compare:'<path d="M4 6h16M4 12h11M4 18h16m-4-3 4 3-4 3M8 3 4 6l4 3"/>',
+  compare:'<rect x="3" y="4" width="12" height="14" rx="2"/><path d="M8 18v1a1 1 0 0 0 1 1h10a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4M6 8h6m-6 4h4"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   filter:'<path d="M4 7h16M7 12h10m-7 5h4"/>',
   comment:'<path d="M20 11a7 7 0 0 1-7 7H7l-4 3v-9a7 7 0 0 1 7-7h3a7 7 0 0 1 7 6Z"/><path d="M8 11h7m-7 3h4"/>',
@@ -1272,7 +1272,7 @@ function inlineVerseMemo(key,verse,num){
   const content=noteRichBody(mark.note,mark.noteFormat)||'<p>'+esc(mark.note)+'</p>';
   return '<div class="verse-memo-flag"><div class="verse-memo-line">'+verse+
     '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('comment')+'</button></div>'+
-    '<section class="verse-memo-preview" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 구절 메모</span>'+
+    '<section class="verse-memo-preview" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 메모</span>'+
     '<button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 수정</button></header>'+content+'</section></div>';
 }
 main.addEventListener('click',event=>{
@@ -1298,14 +1298,39 @@ splitButton.addEventListener('click',()=>{
   else splitViews.add(view);
   renderSplitReader();
 });
-splitReader.addEventListener('change',event=>{
-  const field=event.target.dataset.splitField;
-  if(!field)return;
-  const splitAddress=splitAddresses.get(view);
-  splitAddress[field]=field==='chapter'?Number(event.target.value):event.target.value;
-  if(field!=='chapter')splitAddress.chapter=1;
+const splitPickerLabels={edition:'번역본 선택',book:'성경책 선택',chapter:'장 선택'};
+function showSplitPicker(field) {
+  const address=splitAddresses.get(view);
+  if(!address||!Object.hasOwn(splitPickerLabels,field))return;
+  const source=data[address.edition]||{};
+  const items=field==='edition'?Object.keys(editions).map(id=>[id,editionLabel(id)]):
+    field==='book'?books.filter(([id])=>source[id]):
+    Object.keys(source[address.book]||{}).map(chapter=>[chapter,chapter+'장']);
+  const attribute='data-split-option';
+  const body=field==='book'?bookPickerSections(items,address.book,attribute):pickerOptions(items,String(address[field]),attribute);
+  dialog(splitPickerLabels[field],body,'split-reading-picker');
+  modal.querySelector('form').dataset.splitPicker=field;
+}
+function selectSplitOption(value) {
+  const field=modal.querySelector('form[name=split-reading-picker]')?.dataset.splitPicker;
+  const address=splitAddresses.get(view);
+  if(!field||!address)return;
+  if(field==='edition'){
+    if(!Object.hasOwn(editions,value))return;
+    const source=data[value]||{};
+    if(source[address.book])address.edition=value;
+    else Object.assign(address,initialReader(value));
+  } else if(field==='book'){
+    if(!data[address.edition]?.[value])return;
+    address.book=value;
+    address.chapter=1;
+  } else {
+    if(!data[address.edition]?.[address.book]?.[value])return;
+    address.chapter=Number(value);
+  }
+  modal.close();
   renderSplitReader(field);
-});
+}
 function renderSplitReader(focusField) {
   const available=['bible','torah'].includes(view)&&Boolean(state.reader.edition);
   const open=available&&splitViews.has(view);
@@ -1347,13 +1372,13 @@ function renderSplitReader(focusField) {
   const shown=Object.entries(text).filter(([number])=>!torahRange||torahRange.has([book,chapter,number].join('/')));
 
   const choices=[
-    ['edition','오른쪽 번역본','scripture',Object.keys(editions).map(id=>[id,editionLabel(id)]),edition],
-    ['book','오른쪽 성경책','book',books,book],
-    ['chapter','오른쪽 장','calendar',chapters.map(n=>[n,n+'장']),chapter]
+    ['edition','scripture',editionLabel(edition)],
+    ['book','book',titles[book]],
+    ['chapter','calendar',chapter?chapter+'장':'']
   ];
-  splitReader.innerHTML='<div class="split-reader-scroll"><div class="split-reader-controls">'+choices.map(([field,label,symbol,items,value])=>
-    '<label class="split-icon-picker" title="'+label+'">'+icon(symbol)+'<select aria-label="'+label+'" data-split-field="'+field+'">'+
-    options(items,value)+'</select></label>').join('')+'</div>'+
+  splitReader.innerHTML='<div class="split-reader-scroll"><div class="split-reader-controls">'+choices.map(([field,symbol,value])=>
+    '<button type="button" class="split-icon-picker" aria-haspopup="dialog" data-split-field="'+field+'" aria-label="'+
+    esc('오른쪽 '+splitPickerLabels[field]+' · '+value)+'" title="'+esc(value)+'">'+icon(symbol)+'</button>').join('')+'</div>'+
     '<article class="reading bible-passage split-passage">'+
     (shown.map(([number,body])=>(view==='torah'?'':bibleSectionHeading(edition,[book,chapter,number].join('/')))+'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article></div>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
@@ -1367,15 +1392,14 @@ function scheduleSplitAlignment(){
   splitAlignmentFrame=requestAnimationFrame(()=>{
     const left=main.querySelector('.reading-split-columns > .bible-passage');
     if(!left||splitReader.hidden)return;
-    const controls=splitReader.querySelector('.split-reader-controls');
     const right=splitReader.querySelector('.split-passage');
     const leftRows=[...left.querySelectorAll('[data-torah-verse], [data-verse]:not(.verse-support)')];
     const rightRows=[...right.querySelectorAll('[data-split-verse]')];
     for(const row of [...leftRows,...rightRows])row.style.removeProperty('min-height');
     if(leftRows.length&&rightRows.length){
-      controls.style.removeProperty('min-height');
+      right.style.removeProperty('padding-block-start');
       const offset=leftRows[0].getBoundingClientRect().top-rightRows[0].getBoundingClientRect().top-splitReader.firstElementChild.scrollTop;
-      if(offset>0)controls.style.minHeight=controls.getBoundingClientRect().height+offset+'px';
+      if(offset>0)right.style.paddingBlockStart=offset+'px';
     }
     const leftAddress=leftRows[0]&&(leftRows[0].dataset.torahVerse||leftRows[0].dataset.verse).split('/').slice(1).join('/');
     if(!leftAddress||leftAddress!==rightRows[0]?.dataset.splitVerse)return;
@@ -4121,6 +4145,8 @@ document.addEventListener('click',async event => {
     return;
   }
   const target = button.dataset;
+  if(target.splitField)return showSplitPicker(target.splitField);
+  if(target.splitOption)return selectSplitOption(target.splitOption);
   if(target.readingGoalStep){
     const field=modal.querySelector('#range-daily-goal');if(!field)return;
     const current=Number(field.value)||1;field.value=Math.max(1,Math.min(30,current+Number(target.readingGoalStep)));
