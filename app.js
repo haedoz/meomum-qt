@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=400';
+import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=401';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=400';
+import {startAppUpdates} from './app-updates.js?v=401';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=400';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=401';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1272,12 +1272,14 @@ function inlineVerseMemo(key,verse,num){
   const content=noteRichBody(mark.note,mark.noteFormat)||'<p>'+esc(mark.note)+'</p>';
   return '<div class="verse-memo-flag"><div class="verse-memo-line">'+verse+
     '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('comment')+'</button></div>'+
-    '<section class="verse-memo-preview" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 메모</span>'+
+    '<section class="verse-memo-preview" data-memo-page="'+esc(key)+'" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 메모</span>'+
     '<button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 수정</button></header>'+content+'</section></div>';
 }
 main.addEventListener('click',event=>{
   const photo=event.target.closest('.verse-memo-preview img:not(.reflection-link-thumbnail)');
-  if(photo)openReflectionPhoto(photo);
+  if(photo){openReflectionPhoto(photo);return;}
+  const card=event.target.closest('[data-memo-page]');
+  if(card&&!event.target.closest('button,a,input,iframe')&&!window.getSelection()?.toString())showVerseNote(card.dataset.memoPage);
 });
 function verseButton(edition,book,chapter,num,content,marker,secondary = false) {
   if (!content) return '<span class="missing-verse">'+(secondary?esc(editionLabel(edition)):num+'절')+' · 이 역본에 본문 없음</span>';
@@ -1351,10 +1353,7 @@ function renderSplitReader(focusField) {
     if(splitReader.parentElement!==splitWorkspace)main.after(splitReader);
     if(columns&&passage)columns.replaceWith(passage);
   }
-  if(!open){
-    passage?.querySelectorAll('[data-torah-verse], [data-verse]:not(.verse-support)').forEach(row=>row.style.removeProperty('min-height'));
-    return;
-  }
+  if(!open)return;
   let splitAddress=splitAddresses.get(view);
   if(!splitAddress||!Object.hasOwn(editions,splitAddress.edition)){
     const range=view==='torah'?torahDays[selectedTorahDay]?.ranges[0]:undefined;
@@ -1383,37 +1382,8 @@ function renderSplitReader(focusField) {
     (shown.map(([number,body])=>(view==='torah'?'':bibleSectionHeading(edition,[book,chapter,number].join('/')))+'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article></div>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
   splitReader.firstElementChild.scrollTop=previousScroll;
-  scheduleSplitAlignment();
   if(focusField)splitReader.querySelector('[data-split-field="'+focusField+'"]')?.focus({preventScroll:true});
 }
-let splitAlignmentFrame;
-function scheduleSplitAlignment(){
-  cancelAnimationFrame(splitAlignmentFrame);
-  splitAlignmentFrame=requestAnimationFrame(()=>{
-    const left=main.querySelector('.reading-split-columns > .bible-passage');
-    if(!left||splitReader.hidden)return;
-    const right=splitReader.querySelector('.split-passage');
-    const leftRows=[...left.querySelectorAll('[data-torah-verse], [data-verse]:not(.verse-support)')];
-    const rightRows=[...right.querySelectorAll('[data-split-verse]')];
-    for(const row of [...leftRows,...rightRows])row.style.removeProperty('min-height');
-    if(leftRows.length&&rightRows.length){
-      right.style.removeProperty('padding-block-start');
-      const offset=leftRows[0].getBoundingClientRect().top-rightRows[0].getBoundingClientRect().top-splitReader.firstElementChild.scrollTop;
-      if(offset>0)right.style.paddingBlockStart=offset+'px';
-    }
-    const leftAddress=leftRows[0]&&(leftRows[0].dataset.torahVerse||leftRows[0].dataset.verse).split('/').slice(1).join('/');
-    if(!leftAddress||leftAddress!==rightRows[0]?.dataset.splitVerse)return;
-    const paired=[];
-    for(let i=0;i<Math.min(leftRows.length,rightRows.length);i++){
-      const a=leftRows[i],b=rightRows[i];
-      if((a.dataset.torahVerse||a.dataset.verse).split('/').slice(1).join('/')!==b.dataset.splitVerse)break;
-      paired.push([a,b,Math.max(a.getBoundingClientRect().height,b.getBoundingClientRect().height)]);
-    }
-    for(const [a,b,height] of paired)a.style.minHeight=b.style.minHeight=height+'px';
-  });
-}
-window.addEventListener('resize',scheduleSplitAlignment);
-document.fonts?.addEventListener('loadingdone',scheduleSplitAlignment);
 // Editorial headings for the example passages when the imported file has no headings there.
 const sampleBibleHeadings={
   '1SA/3/1':'여호와께서 사무엘을 부르시다',
@@ -4286,8 +4256,7 @@ document.addEventListener('click',async event => {
     button.setAttribute('aria-expanded',String(open));
     const panel=document.getElementById(button.getAttribute('aria-controls'));
     if(panel)panel.hidden=!open;
-    scheduleSplitAlignment();
-    return;
+      return;
   }
   if (target.editVerseNote) return showVerseNote(target.editVerseNote);
   if (target.deleteNote) return confirmItemRemoval('note',target.deleteNote);
@@ -4714,8 +4683,7 @@ document.addEventListener('touchmove',event=>{
       for (const passage of [main.querySelector('.bible-passage'),splitReader.hidden?null:splitReader.querySelector('.bible-passage')]) {
         applyBibleTextScale(passage);
       }
-      scheduleSplitAlignment();
-      ignoreReaderSwipeClickUntil = Date.now()+350;
+          ignoreReaderSwipeClickUntil = Date.now()+350;
     }
     return;
   }

@@ -2,7 +2,7 @@ const tags = new Set('div p br h2 h3 blockquote b strong i em u s strike span fo
 const photoWidths = ['25','50','75','100'];
 const quoteStyles = ['line','card','mark'];
 const raster = /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i;
-export const reflectionFormatLimit = 1_200_000;
+export const reflectionFormatLimit = 12_000_000;
 const paletteKey = 'logbible-reflection-highlight-colors';
 const hex = /^#[a-f0-9]{6}$/i;
 const selectionTrackers = new WeakMap();
@@ -306,31 +306,9 @@ function markEmptyQuotes(editor) {
   }
 }
 
-function groupMemoPhotos(editor) {
-  for (const row of editor.querySelectorAll(':scope > .reflection-image-row')) {
-    if (!row.isConnected) continue;
-    let next = row.nextSibling;
-    while (next) {
-      const blanks = [];
-      while (next && (next.nodeType===Node.TEXT_NODE && !next.textContent.trim() ||
-          next.matches?.('div,p') && !next.textContent.trim() && !next.querySelector('img,a,hr') && !next.matches('.reflection-image-row'))) {
-        blanks.push(next);
-        next = next.nextSibling;
-      }
-      if (!next?.matches?.('.reflection-image-row')) break;
-      row.append(...next.children);
-      const merged = next;
-      next = next.nextSibling;
-      merged.remove();
-      for (const blank of blanks) if (!blank.contains(window.getSelection()?.anchorNode)) blank.remove();
-    }
-  }
-}
-
 export function prepareReflectionPreviews(root) {
   for (const editor of root.querySelectorAll('.reflection-record-body')) {
     editor.addEventListener('error',discardBrokenThumbnail,true);
-    if (editor.closest('.verse-memo-preview')) groupMemoPhotos(editor);
     decorateLinkCards(editor,false);
     markEmptyQuotes(editor);
   }
@@ -339,8 +317,9 @@ export function prepareReflectionPreviews(root) {
 export function openReflectionPhoto(photo) {
   const preview=make('dialog',{class:'reflection-photo-preview','aria-label':'첨부 이미지'});
   const image=make('img',{src:photo.src,alt:photo.alt});
-  const close=make('button',{type:'button',class:'btn','aria-label':'닫기'},'닫기');
+  const close=make('button',{type:'button',class:'reflection-preview-close','aria-label':'사진 닫기'},'×');
   close.addEventListener('click',()=>preview.close());
+  preview.addEventListener('click',event=>{if(event.target===preview)preview.close();});
   preview.addEventListener('close',()=>preview.remove(),{once:true});
   preview.append(close,image);
   document.body.append(preview);
@@ -405,7 +384,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   };
   const sync = (recordHistory = true) => {
     markEmptyQuotes(editor);
-    if ('memoPhotos' in field.dataset) groupMemoPhotos(editor);
     const html = cleanReflectionHtml(editor.innerHTML);
     if (html.length > reflectionFormatLimit) {
       editor.innerHTML = history[historyIndex];
@@ -793,9 +771,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       const skipped = files.length - items.length;
 
       const destination = editor.contains(targetRow) ? targetRow : null;
-      const together = destination ? items.splice(0,Math.max(0,3 - destination.childElementCount)) : [];
+      const memo = 'memoPhotos' in field.dataset;
+      const together = destination ? items.splice(0,memo?items.length:Math.max(0,3 - destination.childElementCount)) : [];
       const rows = document.createDocumentFragment();
-      const groupSize = 'memoPhotos' in field.dataset ? Math.max(1,items.length) : !destination && items.length <= 3 ? 3 : 1;
+      const groupSize = memo ? Math.max(1,items.length) : !destination && items.length <= 3 ? 3 : 1;
       while (items.length) {
         const row = make('div',{class:'reflection-image-row'});
         row.append(...items.splice(0,groupSize));
@@ -831,7 +810,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
   function decorateAttachments() {
     markEmptyQuotes(editor);
-    if ('memoPhotos' in field.dataset) groupMemoPhotos(editor);
     for (const image of editor.querySelectorAll(attachedPhoto)) {
       image.draggable = true;
       const item = photoItem(image);
