@@ -3270,8 +3270,41 @@ dialog:has(form[name="torah-verse-preview"]){width:min(calc(100% - 28px),680px);
 @media(max-width:600px){.hebrew-options .hebrew-guide-button>span:first-child{display:none}.hebrew-options .btn{font-size:11px;padding-inline:8px}.hebrew-scheme-menu{flex:0 1 auto;min-width:0}.hebrew-scheme-menu>summary{font-size:11px;padding-inline:7px;gap:3px}.hebrew-scheme-label{max-width:66px}}
 @media(max-width:360px){.hebrew-options{gap:4px}.hebrew-options .btn{padding-inline:6px;gap:3px}.hebrew-scheme-menu>summary{padding-inline:5px}.hebrew-scheme-label{max-width:43px}.hebrew-toggle-compact i{width:5px;height:5px}}
 .torah-schedule-heading{margin-bottom:20px}.torah-schedule-heading h1{font-size:29px}.torah-schedule-heading .lead{font-size:13px;line-height:1.5}
-.torah-schedule-filters{display:flex;flex-wrap:wrap;gap:6px;padding:7px;background:var(--soft);border-radius:16px;margin:0 0 24px}
-.torah-schedule-filters button{flex:1 0 auto;padding:9px 12px;border-radius:11px;font-size:12px;color:var(--muted);min-height:36px}.torah-schedule-filters button[aria-pressed=true]{background:var(--card);color:var(--accent-ink);font-weight:650;box-shadow:0 2px 6px color-mix(in srgb,var(--glass-shadow) 40%,transparent)}
+.torah-schedule-filters {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  margin: 0 0 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--soft);
+}
+.torah-schedule-filters button {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.torah-schedule-filters button[aria-pressed=true] {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent-ink) 28%, var(--line));
+  color: var(--accent-ink);
+  font-weight: 750;
+}
+.torah-schedule-meaning {
+  margin-inline-start: .3em;
+  color: var(--muted);
+  font-size: .88em;
+  font-weight: 400;
+}
+@media (max-width: 739px) {
+  .torah-schedule-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .torah-schedule-section{margin-bottom:25px}.torah-schedule-section>header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:11px}.torah-schedule-section>header h2{font-size:18px;letter-spacing:-.3px}.torah-schedule-section>header span{font-size:11px;color:var(--muted)}
 .torah-schedule-table{overflow:hidden;border-radius:20px;background:var(--card);border:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
 .torah-schedule-columns,.torah-schedule-row{display:grid;grid-template-columns:48px minmax(105px,.9fr) repeat(3,minmax(0,1fr));gap:12px;align-items:start;padding:16px}
@@ -3279,13 +3312,11 @@ dialog:has(form[name="torah-verse-preview"]){width:min(calc(100% - 28px),680px);
 .torah-schedule-number{display:inline-flex;justify-content:center;align-items:center;min-height:25px;padding:3px 4px;border-radius:8px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;font-weight:550;font-variant-numeric:tabular-nums}
 .torah-schedule-range>span{display:none}.torah-schedule-range p{font-family:var(--font-ko,var(--sans));font-size:var(--reading-size,15px);line-height:var(--reading-leading,1.25);letter-spacing:var(--reading-tracking,0px);overflow-wrap:anywhere;font-weight:400}
 .torah-schedule-footnote{color:var(--muted);font-size:11px;line-height:1.6;margin:12px 0}.torah-schedule-footnote p+p{margin-top:6px}
-@media(max-width:739px){.torah-schedule-heading h1{font-size:25px}.torah-schedule-filters{gap:4px;padding:5px}.torah-schedule-filters button{font-size:11px;padding:8px 9px;min-height:34px}.torah-schedule-columns{display:none}.torah-schedule-row{grid-template-columns:43px minmax(0,1fr);gap:12px;padding:18px 16px}.torah-schedule-row:first-of-type{border-top:0}.torah-schedule-row h3{font-size:16px;align-self:center}.torah-schedule-range{grid-column:1/-1;display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:baseline}.torah-schedule-range>span{display:block;font-size:11px;color:var(--muted);white-space:nowrap}.torah-schedule-range p{line-height:1.5}}
+@media(max-width:739px){.torah-schedule-heading h1{font-size:25px}.torah-schedule-columns{display:none}.torah-schedule-row{grid-template-columns:43px minmax(0,1fr);gap:12px;padding:18px 16px}.torah-schedule-row:first-of-type{border-top:0}.torah-schedule-row h3{font-size:16px;align-self:center}.torah-schedule-range{grid-column:1/-1;display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:baseline}.torah-schedule-range>span{display:block;font-size:11px;color:var(--muted);white-space:nowrap}.torah-schedule-range p{line-height:1.5}}
 
-@media(max-width:739px){.torah-schedule-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.torah-schedule-filters button{min-width:0;padding-inline:4px}}
 
 .schedule-shared-reading{display:block;font-size:.75em;color:var(--muted);font-weight:400;margin-top:4px}
 
-@media(max-width:739px){.torah-schedule-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* The study library shares the full-width workspace and the user's reading settings. */
 .study-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
 .study-library-card{text-align:left;display:flex;flex-direction:column;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px;color:var(--ink);min-width:0;transition:transform .18s,background .18s}
@@ -3690,7 +3721,7 @@ form[name=marker-editor]{gap:17px}form[name=marker-editor] #active-dialog-title{
 :is(body main,body dialog,body header) .chapter-arrow{width:var(--button-height)!important;height:var(--button-height)!important;min-width:var(--button-height)!important;min-height:var(--button-height)!important;padding:0!important;flex:none}
 :is(body main,body dialog,body header) :is(.icon-button,.settings){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:var(--button-height);height:var(--button-height);min-height:var(--button-height);padding:0;border-radius:var(--button-radius)}
 :is(.journal-feed-actions,.card-actions,.item-actions,.marker-dialog-actions,.record-color-actions,.torah-reflection-actions,.post-actions){gap:7px}
-:is(.settings-tabs,.devotion-sections,.torah-popup-tabs,.torah-commentary-sources,.thought-year-filter,.torah-schedule-filters,.study-section-tabs) button{box-sizing:border-box;min-height:var(--button-height)!important;padding:9px 10px!important;font-size:var(--button-font)!important;font-weight:550;line-height:20px!important;border-radius:var(--button-radius)!important;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+:is(.settings-tabs,.devotion-sections,.torah-popup-tabs,.torah-commentary-sources,.thought-year-filter,.study-section-tabs) button{box-sizing:border-box;min-height:var(--button-height)!important;padding:9px 10px!important;font-size:var(--button-font)!important;font-weight:550;line-height:20px!important;border-radius:var(--button-radius)!important;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 :is(body main,body dialog) .quick-assign-grid .btn{padding-inline:5px!important;font-size:11px!important}
 :is(body main,body dialog) .btn:disabled,:is(body main,body dialog) .text-action:disabled{opacity:.42;box-shadow:none!important}
 @media(max-width:380px){:root{--button-pad:10px}.selection .btn{padding-inline:9px!important}}
@@ -3707,7 +3738,7 @@ form[name=journal-verse-removal]{gap:13px}form[name=journal-verse-removal] #acti
 /* Lighter action scale and writing surfaces. */
 :root{--button-height:34px;--button-font:12px;--button-radius:10px;--button-pad:11px;--button-gap:5px}
 :is(body main,body dialog,body header,body .selection,body .post-actions) :is(.btn,.text-action){padding:6px var(--button-pad)!important;font-weight:500!important;box-shadow:inset 0 1px 0 var(--glass-shine,#ffffff35)!important}
-:is(.settings-tabs,.devotion-sections,.torah-popup-tabs,.torah-commentary-sources,.thought-year-filter,.torah-schedule-filters,.study-section-tabs) button{padding:6px 9px!important;min-height:34px!important;font-weight:500}
+:is(.settings-tabs,.devotion-sections,.torah-popup-tabs,.torah-commentary-sources,.thought-year-filter,.study-section-tabs) button{padding:6px 9px!important;min-height:34px!important;font-weight:500}
 :is(body main,body dialog) .quick-assign-grid .btn{padding-inline:5px!important}
 .journal-editor .devotion-passage-line.removable{grid-template-columns:1.35em minmax(0,1fr) 32px;gap:6px}
 .journal-editor .passage-remove{width:32px;min-width:32px;height:32px;min-height:32px;border-radius:9px;border-color:transparent;background:color-mix(in srgb,var(--green) 3%,var(--card));box-shadow:none}
