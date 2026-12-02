@@ -1,8 +1,8 @@
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=393';
+import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=394';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=393';
+import {startAppUpdates} from './app-updates.js?v=394';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=393';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=394';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1254,15 +1254,27 @@ function options(items,active) {
 function readerPickerField(label,value,action,description) {
   return '<div class="field">'+(label?'<span>'+label+'</span>':'')+'<button type="button" class="reader-picker-trigger" data-action="'+action+'" '+
     'aria-haspopup="dialog" aria-label="'+description+' · '+esc(value)+'">'+
-    '<span>'+esc(value)+'</span></button></div>';
+    '<span>'+esc(value)+'</span>'+(description==='번역본 선택'?icon('scripture'):description==='성경책 선택'?icon('book'):description==='장·절 이동'?icon('calendar'):'')+'</button></div>';
 }
 function bookPickerField(book,label = '성경') {
   return readerPickerField(label,titles[book],'pick-book','성경책 선택');
 }
+const expandedVerseMemos=new Set();
 function inlineVerseMemo(key,verse,num){
-  if(!state.marks[key]?.note)return verse;
-  return '<div class="verse-memo-flag">'+verse+'<button type="button" class="verse-memo-number" data-edit-verse-note="'+esc(key)+'" aria-label="'+num+'절 메모 열기">'+num+'</button></div>';
+  const mark=state.marks[key];
+  if(!mark?.note)return verse;
+  const id='verse-memo-panel-'+encodeURIComponent(key);
+  const open=expandedVerseMemos.has(key);
+  const content=noteRichBody(mark.note,mark.noteFormat)||'<p>'+esc(mark.note)+'</p>';
+  return '<div class="verse-memo-flag"><div class="verse-memo-line">'+verse+
+    '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('note')+'</button></div>'+
+    '<section class="verse-memo-preview" id="'+id+'" '+(open?'':'hidden')+'>'+content+
+    '<button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 메모 수정</button></section></div>';
 }
+main.addEventListener('click',event=>{
+  const photo=event.target.closest('.verse-memo-preview img:not(.reflection-link-thumbnail)');
+  if(photo)openReflectionPhoto(photo);
+});
 function verseButton(edition,book,chapter,num,content,marker,secondary = false) {
   if (!content) return '<span class="missing-verse">'+(secondary?esc(editionLabel(edition)):num+'절')+' · 이 역본에 본문 없음</span>';
   const key = [edition,book,chapter,num].join('/');
@@ -1296,13 +1308,20 @@ function renderSplitReader(focusField) {
   splitButton.hidden=!available;
   splitButton.setAttribute('aria-pressed',String(open));
   splitReader.hidden=!open;
-  splitWorkspace.classList.toggle('split-reading',open&&view==='bible');
-  const torahLayout=open&&view==='torah'?main.querySelector('.torah-study-layout'):null;
-  if(torahLayout) {
-    torahLayout.classList.add('torah-split-reading');
-    if(splitReader.parentElement!==torahLayout)torahLayout.querySelector('.torah-passage').after(splitReader);
-  } else if(splitReader.parentElement!==splitWorkspace)main.after(splitReader);
-  if(!open)main.querySelector('.torah-study-layout')?.classList.remove('torah-split-reading');
+  const passage=main.querySelector('.bible-passage:not(.split-passage)');
+  let columns=main.querySelector('.reading-split-columns');
+  main.classList.toggle('split-reading',open);
+  if(open&&passage){
+    if(!columns){
+      columns=document.createElement('div');
+      columns.className='reading-split-columns';
+      passage.before(columns);
+      columns.append(passage,splitReader);
+    } else if(splitReader.parentElement!==columns)columns.append(splitReader);
+  } else {
+    if(splitReader.parentElement!==splitWorkspace)main.after(splitReader);
+    if(columns&&passage)columns.replaceWith(passage);
+  }
   if(!open)return;
   let splitAddress=splitAddresses.get(view);
   if(!splitAddress||!Object.hasOwn(editions,splitAddress.edition)){
@@ -1316,10 +1335,14 @@ function renderSplitReader(focusField) {
   const chapter=chapters.includes(splitAddress.chapter)?splitAddress.chapter:chapters[0];
   splitAddress.chapter=chapter;
   const text=data[edition]?.[book]?.[chapter]||{};
-  splitReader.innerHTML='<div class="split-reader-controls">'+
-    '<select aria-label="오른쪽 번역본" data-split-field="edition">'+options(Object.keys(editions).map(id=>[id,editionLabel(id)]),edition)+'</select>'+
-    '<select aria-label="오른쪽 성경책" data-split-field="book">'+options(books,book)+'</select>'+
-    '<select aria-label="오른쪽 장" data-split-field="chapter">'+options(chapters.map(n=>[n,n+'장']),chapter)+'</select></div>'+
+  const choices=[
+    ['edition','오른쪽 번역본','scripture',Object.keys(editions).map(id=>[id,editionLabel(id)]),edition],
+    ['book','오른쪽 성경책','book',books,book],
+    ['chapter','오른쪽 장','calendar',chapters.map(n=>[n,n+'장']),chapter]
+  ];
+  splitReader.innerHTML='<div class="split-reader-controls">'+choices.map(([field,label,symbol,items,value])=>
+    '<label class="split-icon-picker" title="'+label+'">'+icon(symbol)+'<select aria-label="'+label+'" data-split-field="'+field+'">'+
+    options(items,value)+'</select></label>').join('')+'</div>'+
     '<article class="reading bible-passage split-passage">'+
     (Object.entries(text).map(([number,body])=>'<div class="verse" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
@@ -3389,7 +3412,8 @@ function verseMemoScreen(key) {
   const groups=verseMemoGroups(key);
   const mark=groups.length===1?state.marks[key]:undefined;
   const context=groups.map(({key,verses})=>{
-    const quote=recordPassage(key,verses).map(([number,body])=>'<p><span>'+number+'</span><span>'+esc(body)+'</span></p>').join('');
+    const lang=localLanguages[readRef(key).edition]||'ko';
+    const quote=recordPassage(key,verses).map(([number,body])=>'<p lang="'+lang+'"><span>'+number+'</span><span>'+esc(body)+'</span></p>').join('');
     if(!quote)return '';
     const label=esc(selectionReference(key,verses));
     const edition=esc(editionLabel(readRef(key).edition));
@@ -4170,6 +4194,15 @@ document.addEventListener('click',async event => {
   if (target.openChapter) return openChapter(target.openChapter);
   if (target.checkChapter) return toggleChapter(target.checkChapter);
   if (target.displayStep) return stepDisplay(button);
+  if(target.toggleVerseMemo){
+    const key=target.toggleVerseMemo;
+    const open=!expandedVerseMemos.has(key);
+    if(open)expandedVerseMemos.add(key);else expandedVerseMemos.delete(key);
+    button.setAttribute('aria-expanded',String(open));
+    const panel=document.getElementById(button.getAttribute('aria-controls'));
+    if(panel)panel.hidden=!open;
+    return;
+  }
   if (target.editVerseNote) return showVerseNote(target.editVerseNote);
   if (target.deleteNote) return confirmItemRemoval('note',target.deleteNote);
   if (target.prayerFilter) { prayerFilter = target.prayerFilter; return render(); }
@@ -4314,7 +4347,7 @@ main.addEventListener('pointerdown',event => {
   if (event.pointerType==='touch') {
     readerSwipe = undefined;
     if (view==='bible' && event.isPrimary && event.clientX>22 && event.clientX<window.innerWidth-22 &&
-        event.target.closest('.bible-passage') && !event.target.closest('.passage-heading, .verse-memo-number')) {
+        event.target.closest('.bible-passage') && !event.target.closest('.passage-heading, .verse-memo-toggle, .verse-memo-preview')) {
       readerSwipe = {id:event.pointerId,x:event.clientX,y:event.clientY};
     }
   }
