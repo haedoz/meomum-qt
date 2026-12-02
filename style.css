@@ -5401,3 +5401,43 @@ dialog.reflection-photo-preview::backdrop {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
+
+/* The title separator is the vertical reference for both reading columns. */
+.reader-view .reading-split-columns > .bible-passage > :is(.passage-navigation,.split-right-title),
+.reader-view .split-right-header .split-right-title {
+  margin-block-end: 0;
+}
+.reader-view .reading-split-columns > .bible-passage > :is(.passage-navigation,.split-right-title) + :is(.verse,.verse-memo-line,.commentary-verse),
+.reader-view .reading-split-columns .split-passage > :is(.verse,.commentary-verse):first-child {
+  margin-block-start: 8px;
+}
+
+.torah-reader .reading-split-columns {
+  --torah-split-content-gap: 10px;
+}
+.torah-reader .reading-split-columns > .torah-passage > h3:first-child {
+  margin-block-end: var(--torah-split-content-gap);
+}
+.torah-reader .reading-split-columns .split-passage {
+  padding-block-start: var(--torah-split-content-gap);
+}
+.torah-reader .split-passage > .commentary-verse {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: baseline;
+  column-gap: 8px;
+}
+.torah-reader .split-passage > .commentary-verse:first-of-type {
+  padding-block-start: 4px;
+}
+.torah-reader .split-passage .study-verse-heading { margin-block-end: 0; }
+.torah-reader .split-passage .study-verse-heading > h3 {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: .6875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.torah-reader .split-passage .original-body { padding-block-start: 0; }
