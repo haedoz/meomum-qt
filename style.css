@@ -4943,7 +4943,7 @@ textarea.reflection-source[hidden],
 :is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) {
   --verse-num-width: 1.05rem;
   --verse-number-gap: 4px;
-  padding-inline: clamp(5px, 1.5vw, 10px) !important;
+  padding-inline: clamp(8px, 2vw, 13px) !important;
 }
 :is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) .verse > .number {
   justify-self: start;
@@ -4958,17 +4958,14 @@ textarea.reflection-source[hidden],
 }
 .verse-memo-line { position: relative; }
 .bible-passage .verse-memo-line > .verse { width: 100%; padding-inline: 0; }
-.verse-memo-line .verse-content { padding-inline-end: 0; }
-.verse-memo-line .verse-content::after {
-  content: '';
-  display: inline-block;
-  width: 30px;
-}
+.verse-memo-line .verse-content { padding-inline-end: 31px; }
 .verse-memo-line .verse-copy {
-  text-decoration: underline solid #78b8e3;
-  text-decoration-thickness: .085em;
-  text-underline-offset: .23em;
-  text-decoration-skip-ink: auto;
+  background: linear-gradient(transparent 23%,#b7ddf5a6 23% 87%,transparent 87%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+:root[data-appearance=dark] .verse-memo-line .verse-copy {
+  background: linear-gradient(transparent 23%,#467b9b99 23% 87%,transparent 87%);
 }
 .verse-memo-toggle {
   position: absolute;
@@ -4991,7 +4988,7 @@ textarea.reflection-source[hidden],
   border: 1px solid color-mix(in srgb, #68a9dc 22%, var(--line));
   border-radius: 12px;
   padding: 8px 10px 9px;
-  background: color-mix(in srgb, #8dc8ef 7%, var(--card));
+  background: color-mix(in srgb, var(--soft) 65%, var(--card));
   font: var(--font-size-ko,15px)/var(--reading-leading,1.25) var(--font-ko,var(--sans));
   letter-spacing: var(--reading-tracking,0px);
   white-space: pre-wrap;
@@ -5058,21 +5055,30 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
 .reading-split-columns {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 6px;
-  align-items: start;
+  gap: 8px;
+  align-items: stretch;
   min-width: 0;
   margin-block: 5px 9px;
 }
 .reading-split-columns > .bible-passage { margin: 0; min-width: 0; }
 .split-reader {
-  max-height: max(240px,calc(100dvh - var(--top-bar-height) - env(safe-area-inset-top) - 95px));
+  position: relative;
   min-width: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  min-height: 92px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
 }
+.split-reader-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+}
+.reading-split-columns .verse { padding-block: 3px; margin-block: 0; }
+.reading-split-columns .split-passage { margin-block: 0; padding-block: 0; }
+.reading-split-columns .split-passage .verse { line-height: var(--reading-leading,1.25); }
 .split-reader-controls {
   display: flex;
   flex-wrap: nowrap;
@@ -5106,7 +5112,7 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
 .split-reading .reader-controls .reader-picker-trigger > span,
 .split-reading .reader-controls .reader-picker-trigger::after { display: none; }
 .split-reading .reader-controls .reader-picker-trigger > svg { display: block; width: 16px; height: 16px; }
-.split-passage .verse { display: grid; text-align: start; margin-block: 4px; }
+.split-passage .verse { display: grid; text-align: start; }
 .top .settings[data-reader-split][aria-pressed=true] {
   color: var(--accent-ink);
   background: var(--accent-soft);
@@ -5121,3 +5127,13 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
   overflow-wrap: anywhere;
 }
 :root[data-appearance=dark] .bible-section-heading { color: #a6cfeb; }
+
+.reading-split-columns .bible-passage .verse > .verse-content {
+  font-size: var(--reading-size,15px) !important;
+  line-height: var(--reading-leading,1.25);
+  letter-spacing: var(--reading-tracking,0px);
+}
+.reading-split-columns > .bible-passage > :is(h3:first-child,.passage-navigation) {
+  min-height: 45px;
+  margin-block-start: 0;
+}
