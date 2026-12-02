@@ -314,9 +314,21 @@ export function prepareReflectionPreviews(root) {
   }
 }
 
+export function openReflectionPhoto(photo) {
+  const preview=make('dialog',{class:'reflection-photo-preview','aria-label':'첨부 이미지'});
+  const image=make('img',{src:photo.src,alt:photo.alt});
+  const close=make('button',{type:'button',class:'btn','aria-label':'닫기'},'닫기');
+  close.addEventListener('click',()=>preview.close());
+  preview.addEventListener('close',()=>preview.remove(),{once:true});
+  preview.append(close,image);
+  document.body.append(preview);
+  preview.showModal();
+}
+
 export function mountReflectionEditor(field, format, defaultColors, notify) {
   if (!field || field.hidden) return;
   const shell = make('div',{class:'reflection-editor'});
+  if ('memoPhotos' in field.dataset) shell.classList.add('verse-memo-editor');
   const editor = make('div',{
     class:'reflection-editor-body',
     role:'textbox','aria-multiline':'true','aria-label':field.getAttribute('aria-label') || '묵상 내용',
@@ -877,6 +889,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     }
     const image = event.target.closest(attachedPhoto);
     if (!image) return;
+    if ('memoPhotos' in field.dataset) { openReflectionPhoto(image); return; }
     const item = photoItem(image);
     decorateAttachments();
     const row = item.parentElement;
