@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=402';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=402';
+import {startAppUpdates} from './app-updates.js?v=403';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=402';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=403';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1276,8 +1276,6 @@ function inlineVerseMemo(key,verse,num){
     '<button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 수정</button></header>'+content+'</section></div>';
 }
 main.addEventListener('click',event=>{
-  const photo=event.target.closest('.verse-memo-preview img:not(.reflection-link-thumbnail)');
-  if(photo){openReflectionPhoto(photo);return;}
   const card=event.target.closest('[data-memo-page]');
   if(card&&!event.target.closest('button,a,input,iframe')&&!window.getSelection()?.toString())showVerseNote(card.dataset.memoPage);
 });
@@ -1349,9 +1347,17 @@ function renderSplitReader(focusField) {
       passage.before(columns);
       columns.append(passage,splitReader);
     } else if(splitReader.parentElement!==columns)columns.append(splitReader);
+    if(view==='bible'){
+      const toolbar=main.querySelector(':scope > .reading-toolbar');
+      if(toolbar)passage.prepend(toolbar);
+    }
   } else {
     if(splitReader.parentElement!==splitWorkspace)main.after(splitReader);
-    if(columns&&passage)columns.replaceWith(passage);
+    if(columns&&passage){
+      const toolbar=passage.querySelector(':scope > .reading-toolbar');
+      if(toolbar)columns.before(toolbar);
+      columns.replaceWith(passage);
+    }
   }
   if(!open)return;
   let splitAddress=splitAddresses.get(view);
@@ -1375,9 +1381,10 @@ function renderSplitReader(focusField) {
     ['book','book',titles[book]],
     ['chapter','calendar',chapter?chapter+'장':'']
   ];
-  splitReader.innerHTML='<div class="split-reader-scroll"><div class="split-reader-controls">'+choices.map(([field,symbol,value])=>
+  splitReader.innerHTML='<div class="split-reader-scroll"><header class="split-right-header"><div class="split-reader-controls">'+choices.map(([field,symbol,value])=>
     '<button type="button" class="split-icon-picker" aria-haspopup="dialog" data-split-field="'+field+'" aria-label="'+
     esc('오른쪽 '+splitPickerLabels[field]+' · '+value)+'" title="'+esc(value)+'">'+icon(symbol)+'</button>').join('')+'</div>'+
+    (view==='bible'?'<div class="split-right-title">'+esc((titles[book]||'')+(chapter?' '+chapter+'장':''))+'</div>':'')+'</header>'+
     '<article class="reading bible-passage split-passage">'+
     (shown.map(([number,body])=>(view==='torah'?'':bibleSectionHeading(edition,[book,chapter,number].join('/')))+'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article></div>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));

@@ -5247,3 +5247,77 @@ dialog.reflection-photo-preview::backdrop {
   backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
 }
+
+.reflection-photo-settings {
+  position: absolute;
+  inset: auto 5px 5px auto;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #fff8;
+  border-radius: 8px;
+  color: white;
+  background: #252a35ae;
+  font: 700 18px/1 var(--sans);
+}
+.reflection-record-body img:not(.reflection-link-thumbnail),
+.reflection-editor-body[aria-readonly=true] img:not(.reflection-link-thumbnail) { cursor: zoom-in; }
+.reflection-photo-preview > .reflection-preview-close {
+  inset: 7px 7px auto auto;
+  transform: none;
+  background: #1d212bd4;
+}
+.split-right-header { position: sticky; top: 0; z-index: 2; background: var(--card); }
+.reader-view .reading-split-columns .reading-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: sticky;
+  top: 0;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  gap: 3px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  z-index: 3;
+}
+.reader-view .reading-split-columns .reading-toolbar .reader-controls {
+  display: flex;
+  position: static;
+  margin: 0;
+  padding: 0;
+  gap: 3px;
+}
+.reader-view .reading-split-columns .reading-mode-menu > summary,
+.reader-view .reading-split-columns :is(.reader-picker-trigger,.compare-toggle) {
+  display: grid;
+  place-items: center;
+  width: clamp(19px, 6.7vw, 29px);
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 8px;
+}
+.reader-view .reading-split-columns .reader-picker-trigger > span,
+.reader-view .reading-split-columns .reader-picker-trigger::after { display: none; }
+.reader-view .reading-split-columns .reader-picker-trigger > svg { display: block; width: 14px; height: 14px; }
+.reader-view .reading-split-columns > .bible-passage > .passage-navigation {
+  top: 44px;
+  margin-block-end: 5px;
+}
+.reader-view .split-reader-controls { position: static; margin-bottom: 0; }
+.split-right-title {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reflection-photo-settings::before { content: '⋯'; }

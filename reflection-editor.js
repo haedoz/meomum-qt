@@ -2,8 +2,8 @@ const tags = new Set('div p br h2 h3 blockquote b strong i em u s strike span fo
 const photoWidths = ['25','50','75','100'];
 const quoteStyles = ['line','card','mark'];
 const raster = /^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i;
-const photoDataLimit = 1_600_000;
-export const reflectionFormatLimit = 12_000_000;
+const photoDataLimit = 6_000_000;
+export const reflectionFormatLimit = 24_000_000;
 const paletteKey = 'logbible-reflection-highlight-colors';
 const hex = /^#[a-f0-9]{6}$/i;
 const selectionTrackers = new WeakMap();
@@ -275,7 +275,7 @@ async function compressedPhoto(file, budget) {
     }
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    let scale = Math.min(1, 2400 / Math.max(image.naturalWidth,image.naturalHeight));
+    let scale = Math.min(1, 3200 / Math.max(image.naturalWidth,image.naturalHeight));
     let src;
     do {
       canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
@@ -283,7 +283,7 @@ async function compressedPhoto(file, budget) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      src = canvas.toDataURL('image/jpeg',.9);
+      src = canvas.toDataURL('image/jpeg',.94);
       scale *= .82;
     } while (src.length > budget && Math.max(canvas.width,canvas.height) > 96);
     if (src.length > budget) throw Error();
@@ -321,6 +321,10 @@ export function prepareReflectionPreviews(root) {
     editor.addEventListener('error',discardBrokenThumbnail,true);
     decorateLinkCards(editor,false);
     markEmptyQuotes(editor);
+    editor.addEventListener('click',event=>{
+      const image=event.target.closest('img:not(.reflection-link-thumbnail)');
+      if(image){event.stopPropagation();openReflectionPhoto(image);}
+    });
   }
 }
 
@@ -356,6 +360,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     decorateLinkCards(editor,false);
     markEmptyQuotes(editor);
     editor.setAttribute('aria-readonly','true');
+    editor.addEventListener('click',event=>{
+      const image=event.target.closest('img:not(.reflection-link-thumbnail)');
+      if(image)openReflectionPhoto(image);
+    });
     return;
   }
 
@@ -829,6 +837,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         'aria-label':'이미지 삭제: '+image.alt,title:'이미지 삭제'
       });
       item.append(remove);
+      if (!('memoPhotos' in field.dataset)) {
+        item.append(make('button',{class:'reflection-photo-settings',type:'button',contenteditable:'false',
+          'aria-label':'사진 크기와 배치',title:'사진 크기와 배치'}));
+      }
     }
     decorateLinkCards(editor,true);
   }
@@ -903,9 +915,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       sync();
       return;
     }
-    const image = event.target.closest(attachedPhoto);
+    const settings=event.target.closest('.reflection-photo-settings');
+    const image=settings?settings.parentElement.querySelector(attachedPhoto):event.target.closest(attachedPhoto);
     if (!image) return;
-    if ('memoPhotos' in field.dataset) { openReflectionPhoto(image); return; }
+    if (!settings) { closePanel(); openReflectionPhoto(image); return; }
     const item = photoItem(image);
     decorateAttachments();
     const row = item.parentElement;
