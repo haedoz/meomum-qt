@@ -1,8 +1,8 @@
-import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=394';
+import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=396';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=394';
+import {startAppUpdates} from './app-updates.js?v=396';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=394';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=396';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -10,7 +10,7 @@ import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
 import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=6';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
-import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=38';
+import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
 
 const ghCloudRepo = 'haedoz/logbible-data';
 let ghDevices = [], ghDeviceScope = '', ghDeviceChecked = 0, ghDeviceBusy = false, ghDeviceInputTimer;
@@ -237,6 +237,7 @@ let personalSearchSubmitted = false;
 const selectedSearchVerses = new Set();
 let readerSwipe, ignoreReaderSwipeClickUntil = 0;
 const localLanguages = {};
+const localBibleHeadings = {};
 let importMessage = '', importingEditions = false, deletingEdition = false, chapterCheckBusy = false, pickingBibleFiles = false;
 const colors = {gold:'노랑',sage:'연두',rose:'분홍'};
 const markerColors = {gold:'#e6bc43',sage:'#7cb668',rose:'#dc7d9c',blue:'#6d9ddf'};
@@ -359,6 +360,7 @@ function clearLocalEdition(id) {
   delete editions[id];
   delete data[id];
   delete localLanguages[id];
+  delete localBibleHeadings[id];
   delete commentaries[id];
   delete originals[id];
   delete dictionaries[id];
@@ -398,6 +400,7 @@ function registerLocalEdition(edition) {
   }
   editions[edition.id] = edition.label;
   data[edition.id] = edition.verses;
+  localBibleHeadings[id]=edition.headings;
   const sample = (edition.verses?.GEN?.[1]?.[1] ?? edition.verses?.MAT?.[1]?.[1] ?? edition.verses?.PSA?.[23]?.[1] ?? '');
   localLanguages[edition.id] = /[가-힣]/.test(sample) ? 'ko' :
     /[\u0590-\u05ff]/.test(sample) || /BHS/i.test(edition.label) ? 'he' :
@@ -463,7 +466,7 @@ async function importBibleFiles(files) {
         if (!bdbSizeSupported(file.size)) throw Error('size');
         const edition = await readBdb(new Uint8Array(await file.arrayBuffer()),file.name,chapterCounts);
         const {id,kind} = edition;
-        const alreadyCorrect = kind==='bible'?Object.hasOwn(editions,id):
+        const alreadyCorrect = kind==='bible'?Object.hasOwn(editions,id)&&localBibleHeadings[id]!==undefined:
           kind==='commentary'?Object.hasOwn(commentaries,id):kind==='dictionary'?Object.hasOwn(dictionaries,id):
           originals[id]?.formatVersion===edition.formatVersion;
         if (alreadyCorrect) {
@@ -1267,9 +1270,9 @@ function inlineVerseMemo(key,verse,num){
   const open=expandedVerseMemos.has(key);
   const content=noteRichBody(mark.note,mark.noteFormat)||'<p>'+esc(mark.note)+'</p>';
   return '<div class="verse-memo-flag"><div class="verse-memo-line">'+verse+
-    '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('note')+'</button></div>'+
-    '<section class="verse-memo-preview" id="'+id+'" '+(open?'':'hidden')+'>'+content+
-    '<button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 메모 수정</button></section></div>';
+    '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('comment')+'</button></div>'+
+    '<section class="verse-memo-preview" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 구절 메모</span>'+
+    '<button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 수정</button></header>'+content+'</section></div>';
 }
 main.addEventListener('click',event=>{
   const photo=event.target.closest('.verse-memo-preview img:not(.reflection-link-thumbnail)');
@@ -1344,10 +1347,25 @@ function renderSplitReader(focusField) {
     '<label class="split-icon-picker" title="'+label+'">'+icon(symbol)+'<select aria-label="'+label+'" data-split-field="'+field+'">'+
     options(items,value)+'</select></label>').join('')+'</div>'+
     '<article class="reading bible-passage split-passage">'+
-    (Object.entries(text).map(([number,body])=>'<div class="verse" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article>';
+    (Object.entries(text).map(([number,body])=>bibleSectionHeading(edition,[book,chapter,number].join('/'))+'<div class="verse" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>').join('')||'<p class="muted">선택한 장의 본문이 없어요.</p>')+'</article>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
   splitReader.scrollTop=previousScroll;
   if(focusField)splitReader.querySelector('[data-split-field="'+focusField+'"]')?.focus({preventScroll:true});
+}
+// Editorial headings for the example passages when the imported file has no headings there.
+const sampleBibleHeadings={
+  '1SA/3/1':'여호와께서 사무엘을 부르시다',
+  '1SA/3/10':'사무엘이 하나님의 말씀을 듣다',
+  '1SA/3/19':'사무엘이 선지자로 세워지다',
+  'RUT/4/1':'보아스가 성문에서 기업 무를 일을 의논하다',
+  'RUT/4/13':'룻이 오벳을 낳다',
+  'RUT/4/18':'베레스에서 다윗까지의 계보'
+};
+function bibleSectionHeading(edition,address){
+  const stored=localBibleHeadings[edition]?.[address];
+  const title=Array.isArray(stored)?stored.filter(value=>typeof value==='string').join(' · '):'';
+  const fallback=localLanguages[edition]==='ko'?sampleBibleHeadings[address]:'';
+  return title||fallback?'<h3 class="bible-section-heading">'+esc(title||fallback)+'</h3>':'';
 }
 function readerScreen() {
   const {edition,book,chapter} = state.reader;
@@ -1361,9 +1379,10 @@ function readerScreen() {
   const rows = numbers.map(num => {
     const marker = markers.get([book,chapter,num].join('/'))?.mark;
     const first = verseButton(edition,book,chapter,num,verses[num],marker);
-    if (!comparison.length) return first;
+    const heading=verses[num]?bibleSectionHeading(edition,[book,chapter,num].join('/')):'';
+    if (!comparison.length) return heading+first;
     const alternatives = comparison.map((id,index)=>verseButton(id,book,chapter,num,otherVerses[index][num],undefined,true));
-    return '<div class="verse-pair" data-reading-verse="'+num+'">'+first+'<div class="comparison-stack" role="group" aria-label="'+num+'절 대조 번역본">'+alternatives.join('')+'</div></div>';
+    return heading+'<div class="verse-pair" data-reading-verse="'+num+'">'+first+'<div class="comparison-stack" role="group" aria-label="'+num+'절 대조 번역본">'+alternatives.join('')+'</div></div>';
   }).join('');
   const available = availableChapters(edition);
   const index = available.indexOf(book+'/'+chapter);
@@ -3420,7 +3439,7 @@ function verseMemoScreen(key) {
     return '<details class="verse-memo-context" '+(groups.length===1&&verses.length<=3?'open':'')+'><summary>'+icon('book')+
       '<strong>'+label+'</strong><span>'+edition+'</span></summary><div class="verse-memo-quote">'+quote+'</div></details>';
   }).join('');
-  return '<section class="card verse-memo-page"><header><h1>구절 메모</h1></header>'+
+  return '<section class="card verse-memo-page"><header><span class="verse-memo-page-icon">'+icon('comment')+'</span><h1>구절 메모</h1></header>'+
     context+'<form name="verse-note-editor" class="stack" data-verse-memo-key="'+esc(key)+'">'+
     editorField('나의 메모','note',mark?.note,'textarea','id="verse-note" data-reflection-note aria-label="나의 메모" rows="5" placeholder="마음에 남은 생각을 적어보세요."')+
     draftNotice()+'<footer class="row verse-note-actions">'+
