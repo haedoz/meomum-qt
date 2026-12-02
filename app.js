@@ -1,8 +1,9 @@
-import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=397';
+import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
+import {cleanReflectionHtml, mountReflectionEditor, openReflectionPhoto, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=398';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=397';
+import {startAppUpdates} from './app-updates.js?v=398';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=397';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=398';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1399,10 +1400,12 @@ const sampleBibleHeadings={
   'RUT/4/18':'베레스에서 다윗까지의 계보'
 };
 function bibleSectionHeading(edition,address){
+  const attached=editionName(editionLabel(edition)).startsWith('개역개정')?koreanRevisedHeadings[address]:'';
   const stored=localBibleHeadings[edition]?.[address];
   const title=Array.isArray(stored)?stored.filter(value=>typeof value==='string').join(' · '):'';
   const fallback=localLanguages[edition]==='ko'?sampleBibleHeadings[address]:'';
-  return title||fallback?'<h3 class="bible-section-heading">'+esc(title||fallback)+'</h3>':'';
+  const heading=attached||title||fallback;
+  return heading?'<h3 class="bible-section-heading">'+esc(heading)+'</h3>':'';
 }
 function readerScreen() {
   const {edition,book,chapter} = state.reader;
