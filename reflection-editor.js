@@ -413,7 +413,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     if (recordHistory && html !== history[historyIndex]) {
       history.splice(historyIndex + 1);
       history.push(html);
-      while (history.length > 40 || history.reduce((sum,item) => sum + item.length,0) > 5_000_000) history.shift();
+      while (history.length > 1 && (history.length > 40 || history.reduce((sum,item) => sum + item.length,0) > 5_000_000)) history.shift();
       historyIndex = history.length - 1;
     }
     const text = editor.innerText.replace(/\r\n/g,'\n').replace(/\n+$/,'') || (editor.querySelector('img') ? '첨부 이미지' : '');
@@ -529,6 +529,44 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     sync();
   }
 
+  function deletionTouchesPhoto(position,backward) {
+    if (!position || !editor.contains(position.commonAncestorContainer)) return false;
+    const rows = [...editor.querySelectorAll('.reflection-image-row')];
+    if (!position.collapsed) return rows.some(row => position.intersectsNode(row));
+    const node = position.startContainer;
+    const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (element?.closest('.reflection-image-row')) return true;
+    if (backward) rows.reverse();
+    for (const row of rows) {
+      const parent = row.parentNode;
+      const offset = [...parent.childNodes].indexOf(row) + (backward ? 1 : 0);
+      const side = position.comparePoint(parent,offset);
+      if (backward ? side > 0 : side < 0) continue;
+      const gap = position.cloneRange();
+      if (backward) gap.setStart(parent,offset);
+      else gap.setEnd(parent,offset);
+      const content = gap.cloneContents();
+      return !content.textContent.replace(/\u200b/g,'') && !content.querySelector('img,hr,.reflection-link-preview');
+    }
+    return false;
+  }
+
+  function protectPhotoDeletion(event,backward) {
+    const selection = window.getSelection();
+    const position = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    const targets = event.getTargetRanges?.() || [];
+    const touchesPhoto = targets.some(target => {
+      const range = document.createRange();
+      range.setStart(target.startContainer,target.startOffset);
+      range.setEnd(target.endContainer,target.endOffset);
+      return deletionTouchesPhoto(range,backward);
+    }) || deletionTouchesPhoto(position,backward);
+    if (!touchesPhoto) return;
+    if (event.cancelable) event.preventDefault();
+    else restoreAfterDeletion = true;
+  }
+
+  let restoreAfterDeletion = false;
   let composing = false;
   editor.addEventListener('compositionstart',() => { composing = true; });
   editor.addEventListener('compositionend',() => {
@@ -537,12 +575,28 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     sync();
   });
   editor.addEventListener('beforeinput',event => {
+    restoreAfterDeletion = false;
+    if (event.inputType.startsWith('delete') && !composing && !event.isComposing) {
+      protectPhotoDeletion(event,!event.inputType.endsWith('Forward'));
+    }
     if (['insertParagraph','insertLineBreak'].includes(event.inputType) && event.cancelable && !composing && !event.isComposing) handleQuoteEnter(event);
   });
   editor.addEventListener('input',event => {
+    if (restoreAfterDeletion) {
+      restoreAfterDeletion = false;
+      editor.innerHTML = history[historyIndex];
+      decorateAttachments();
+      range = undefined;
+      restore();
+      return;
+    }
     if (!composing && !event.isComposing) sync();
   });
   editor.addEventListener('keydown',event => {
+    if ((event.key === 'Backspace' || event.key === 'Delete') && !composing && !event.isComposing && event.keyCode !== 229) {
+      protectPhotoDeletion(event,event.key === 'Backspace');
+      return;
+    }
     if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.metaKey &&
         !event.ctrlKey && !composing && !event.isComposing && event.keyCode !== 229) {
       handleQuoteEnter(event);
@@ -842,6 +896,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     for (const image of editor.querySelectorAll(attachedPhoto)) {
       image.draggable = true;
       const item = photoItem(image);
+      item.parentElement.setAttribute('contenteditable','false');
       if (item.querySelector('.reflection-photo-delete')) continue;
       const remove = make('button',{
         class:'reflection-photo-delete',type:'button',contenteditable:'false',
