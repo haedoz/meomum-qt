@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=434';
+import {startAppUpdates} from './app-updates.js?v=435';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=434';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=435';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1215,38 +1215,40 @@ function todayReadingScreen() {
     (next.length?next.map(key=>row(key,false)).join(''):'<p class="today-reading-finished">'+(done.length>=state.readingGoal?'오늘 목표를 마쳤어요.':'설정한 범위의 읽을 분량을 모두 마쳤어요.')+'</p>')+'</section>'+
     (done.length?'<section class="card today-reading-list"><h2>오늘 묵상한 말씀</h2>'+done.map(key=>row(key,true)).join('')+'</section>':'');
 }
-let todayRecordsFilter='묵상',todayRecordsPage=0;
+const dailyRecordViews={today:{filter:'묵상',page:0},calendar:{filter:'묵상',page:0}};
 function todayRecordContent(item){
  if(item.passages?.length){const appearance=item.appearance,mark=appearance.style==='fill'?{highlight:appearance.color}:{underline:appearance};return '<span class="today-record-excerpt today-record-passages">'+item.passages.map(([number,body])=>'<span class="today-record-passage"><span class="today-record-verse-number">'+number+'</span><span>'+markedText(body,mark)+'</span></span>').join('')+'</span>';}
  return item.body?'<span class="today-record-excerpt">'+esc(item.body)+'</span>':'';
 }
-function todayRecords(day){
- const groups=new Map();const add=(type,symbol,title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format)=>{if(!groups.has(type))groups.set(type,{symbol,items:[]});groups.get(type).items.push({title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format});};
+function todayRecords(day,calendar=false){
+ const recordView=dailyRecordViews[calendar?'calendar':'today'];
+ if(calendar&&recordView.day!==day){recordView.day=day;recordView.page=0;}
+ const groups=new Map();const add=(type,symbol,title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format,extra='')=>{if(!groups.has(type))groups.set(type,{symbol,items:[]});groups.get(type).items.push({title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format,extra});};
  for(const row of recordRows().filter(row=>row.day===day)){
   const {key,mark,journalDay,noteKey}=row;
   if(mark.torah)add('토라포션','book',torahDays[day]?.name||'토라포션',mark.journalReflection||'','data-nav="torah/'+day+'"','data-edit-torah-page="'+day+'"','data-delete-torah="'+day+'"',undefined,undefined,mark.reflectionFormat);
-  else if(mark.journal){const [date,id]=journalDay.split('/'),journalAttrs='="'+date+'" data-journal-note="'+(id||'')+'"';add('묵상 노트','comment',mark.journalTitle||'나의 묵상',mark.journalReflection||'','data-nav="'+journalRoute(date,id||'')+'"','data-edit-journal'+journalAttrs,'data-delete-journal'+journalAttrs,undefined,undefined,mark.reflectionFormat);}
+  else if(mark.journal){const [date,id]=journalDay.split('/'),journalAttrs='="'+date+'" data-journal-note="'+(id||'')+'"';add('묵상 노트','comment',mark.journalTitle||'나의 묵상',mark.journalReflection||'','data-nav="'+journalRoute(date,id||'')+'"','data-edit-journal'+journalAttrs,'data-delete-journal'+journalAttrs,undefined,undefined,mark.reflectionFormat,calendar?devotionCommentSummary(journalEntry(date,id||'').comments):'');}
   else if(mark.note)add('구절 메모','edit',selectionReference(key,row.verses),mark.note,'data-edit-verse-note="'+noteKey+'"','data-edit-verse-note="'+noteKey+'"','data-delete-note="'+noteKey+'"',undefined,undefined,mark.noteFormat);
   else if(verseMark(mark)){const token=historyActionKey(row),appearance=verseMark(mark);add(appearance.style==='fill'?'형광펜':'밑줄','marker',selectionReference(key,row.verses),recordPassage(key,row.verses).map(([,body])=>body).join(' '),'data-visit="'+key+'"','data-edit-record-color="'+token+'"','data-delete-highlight="'+token+'"',appearance,recordPassage(key,row.verses));}
  }
- for(const item of state.prayers.filter(item=>item.day===day))add(item.kind==='thought'?'생각 노트':'기도 노트',item.kind==='thought'?'thoughtBulb':'prayer',item.kind==='thought'?'남긴 생각':item.title,item.body,'data-prayer="'+item.id+'"','data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"',undefined,undefined,item.bodyFormat);
+ for(const item of state.prayers.filter(item=>item.day===day))add(item.kind==='thought'?'생각 노트':'기도 노트',item.kind==='thought'?'thoughtBulb':'prayer',item.kind==='thought'?'남긴 생각':item.title,item.body,'data-prayer="'+item.id+'"','data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"',undefined,undefined,item.bodyFormat,calendar&&item.answer?'<div class="calendar-record-response"><small>응답 기록</small>'+(noteRichBody(item.answer,item.answerFormat)||calendarText(item.answer))+'</div>':'');
  if(state.dailyNotes[day]?.body)add('묵상 노트','comment','말씀 묵상',state.dailyNotes[day].body,'data-edit-daily-note="'+day+'"','data-edit-daily-note="'+day+'"','data-delete-daily-note="'+day+'"');
  const total=[...groups.values()].reduce((sum,group)=>sum+group.items.length,0);
  const categories=[['묵상','comment'],['토라포션','book'],['생각','thoughtBulb'],['기도','prayer'],['기타','recordExtras']];
  const categoryOf=type=>({'묵상 노트':'묵상','토라포션':'토라포션','생각 노트':'생각','기도 노트':'기도'}[type]||'기타');
  const allRows=[...groups].flatMap(([type,{symbol,items}])=>items.map(item=>({...item,type,symbol,category:categoryOf(type)})));
  const types=categories.filter(([type])=>allRows.some(item=>item.category===type));
- if(!types.some(([type])=>type===todayRecordsFilter)){todayRecordsFilter=types[0]?.[0]||'묵상';todayRecordsPage=0;}
- const rows=allRows.filter(item=>item.category===todayRecordsFilter);
- const pages=Math.max(1,Math.ceil(rows.length/5));todayRecordsPage=Math.min(todayRecordsPage,pages-1);
- return '<section class="today-records today-records-refined"><header class="row"><h2>오늘의 기록</h2><span>'+total+'건</span></header>'+(total?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(todayRecordsFilter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(todayRecordsPage*5,todayRecordsPage*5+5).map(item=>{
+ if(!types.some(([type])=>type===recordView.filter)){recordView.filter=types[0]?.[0]||'묵상';recordView.page=0;}
+ const rows=allRows.filter(item=>item.category===recordView.filter);
+ const pages=Math.max(1,Math.ceil(rows.length/5));recordView.page=Math.min(recordView.page,pages-1);
+ return '<section class="today-records today-records-refined" data-daily-record-view="'+(calendar?'calendar':'today')+'"><header class="row"><h2>'+(calendar?'이날의 기록':'오늘의 기록')+'</h2><span>'+total+'건</span></header>'+(total?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(recordView.filter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(recordView.page*5,recordView.page*5+5).map(item=>{
    const rich = noteRichBody(item.body,item.format);
    return '<article class="today-record-entry" data-record-category="'+item.category+'"><button type="button" class="today-record-item" '+item.attributes+'>'+
      '<span class="today-record-heading"><strong><span class="today-record-symbol">'+icon(item.symbol)+'</span><span>'+esc(item.title)+'</span></strong>'+
      '<span class="today-record-label" data-record-category="'+item.category+'" data-record-type="'+item.type+'">'+
      (item.appearance?'<i class="today-marker-swatch" style="--record-marker:'+item.appearance.color+'"></i>':'')+item.type+'</span></span>'+icon('right')+'</button>'+
-     '<div class="today-record-body'+(item.type==='구절 메모'?' today-record-memo':'')+'">'+(rich||todayRecordContent(item))+'</div>'+
-     '<footer class="today-record-actions">'+calendarItemActions(item.editAttributes,item.deleteAttributes)+'</footer></article>';}).join('')+'</div>'+(pages>1?'<footer class="today-record-pages"><button type="button" data-today-record-page="'+(todayRecordsPage-1)+'" aria-label="이전 기록" '+(!todayRecordsPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(todayRecordsPage+1)+' / '+pages+'</span><button type="button" data-today-record-page="'+(todayRecordsPage+1)+'" aria-label="다음 기록" '+(todayRecordsPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></footer>':'')+'</div>':'<p class="today-records-empty">오늘 남긴 기록이 없어요.</p>')+'</section>';
+     '<div class="today-record-body'+(item.type==='구절 메모'?' today-record-memo':'')+'">'+(rich||todayRecordContent(item))+'</div>'+item.extra+
+     '<footer class="today-record-actions">'+calendarItemActions(item.editAttributes,item.deleteAttributes)+'</footer></article>';}).join('')+'</div>'+(pages>1?'<footer class="today-record-pages"><button type="button" data-today-record-page="'+(recordView.page-1)+'" aria-label="이전 기록" '+(!recordView.page?'disabled':'')+'>'+icon('left')+'</button><span>'+(recordView.page+1)+' / '+pages+'</span><button type="button" data-today-record-page="'+(recordView.page+1)+'" aria-label="다음 기록" '+(recordView.page===pages-1?'disabled':'')+'>'+icon('right')+'</button></footer>':'')+'</div>':'<p class="today-records-empty">'+(calendar?'이날 남긴 기록이 없어요.':'오늘 남긴 기록이 없어요.')+'</p>')+'</section>';
 }
 function todayScreen() {
   const today = dateKey(), reader = state.reader;
@@ -1321,8 +1323,8 @@ function inlineVerseMemo(key,verse,num){
     '><div class="verse-memo-line">'+verse+
     '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('comment')+'</button></div>'+
     '<section class="verse-memo-preview" data-memo-page="'+esc(key)+'" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 메모</span>'+
-    '<div class="verse-memo-actions"><button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 수정</button>'+
-    '<button type="button" class="text-action destructive" data-delete-note="'+esc(key)+'" aria-label="메모 삭제">'+icon('trash')+' 삭제</button></div></header>'+
+    '<div class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+'<span>수정</span></button>'+
+    '<button type="button" class="text-action destructive" data-delete-note="'+esc(key)+'" aria-label="메모 삭제">'+icon('trash')+'<span aria-hidden="true">삭제</span></button></div></header>'+
     content+'</section></div>';
 }
 main.addEventListener('click',event=>{
@@ -2609,7 +2611,7 @@ function calendarScreen() {
     '<button class="btn" data-month="1" aria-label="다음 달">'+icon('right')+'</button></div></header>'+
     '<div class="calendar'+(hebrewEnabled()?' with-hebrew':'')+'">'+days+'</div><footer class="calendar-legend"><span><i class="calendar-dot qt-dot"></i> 묵상·읽기</span>'+
     '<span><i class="calendar-dot other-dot"></i> 기타 기록</span><span>기록 '+recordedDays+'일</span></footer></section>'+
-    '<div>'+hebrewDayDetail(selectedDay)+calendarDaySummary(selectedDay,prayersByDay.get(selectedDay) ?? [],marksByDay.get(selectedDay) ?? [])+
+    '<div>'+hebrewDayDetail(selectedDay)+calendarDaySummary(selectedDay)+
     (undated.length?'<details class="undated-prayers"><summary>날짜 미기록 기도·생각 '+undated.length+'건</summary>'+
       undated.map(prayer=>calendarPrayer(prayer)).join('')+'</details>':'')+'</div></div>';
 }
@@ -2633,53 +2635,14 @@ function calendarPrayer(prayer) {
       (prayer.answer?'<span class="muted">응답 기록</span>'+(noteRichBody(prayer.answer,prayer.answerFormat)||calendarText(prayer.answer)):''))+
     calendarItemActions('data-prayer="'+prayer.id+'"','data-delete-prayer="'+prayer.id+'"')+'</article>';
 }
-function calendarDaySummary(day,items,records) {
-  const thoughts = items.filter(item=>item.kind==='thought');
-  const prayers = items.filter(item=>item.kind!=='thought');
-  const note = state.dailyNotes[day];
-  const notes = records.filter(({mark})=>mark.note);
-  const highlights = records.filter(({mark})=>verseMark(mark));
-  const chapters = [...checkedChaptersOn(day)];
-  const recordDetails = (items,isNote) => items.map(({key,verses,mark,noteKey})=>{
-    const passage = recordPassage(key,verses);
-    const bodies = passage.length?passage.map(([,body])=>body):[savedVerseText(key)].filter(Boolean);
-    const markKind = mark.color || mark.highlight ? '형광펜' : mark.underline ? '밑줄' : '메모';
-    const kindClass = mark.color || mark.highlight ? 'highlight' : mark.underline ? 'underline' : 'note';
-    const content = isNote ? '<div class="calendar-memo-body">'+(noteRichBody(mark.note,mark.noteFormat)||calendarText(mark.note))+'</div>' :
-      '<blockquote class="calendar-quote-body">'+bodies.map(body=>'<p>'+markedText(body,mark)+'</p>').join('')+'</blockquote>';
-    return '<article class="calendar-mark-card tappable-card '+kindClass+'">'+
-      (verseText(key)?cardHit('본문에서 읽기','data-visit="'+key+'"'):'')+
-      '<div class="row calendar-mark-header">'+
-      '<span class="reading-badge">'+icon(isNote?'comment':'marker')+esc(selectionReference(key,verses))+' · '+esc(editionLabel(readRef(key).edition))+'</span>'+
-      '<span class="mark-kind-pill '+kindClass+'">'+markKind+'</span>'+
-      '</div>'+
-      content+
-      '<div class="row calendar-mark-footer">'+
-      '<span class="note-link">본문에서 읽기 '+icon('arrow')+'</span>'+
-      (isNote?calendarItemActions('data-edit-verse-note="'+noteKey+'"','data-delete-note="'+noteKey+'"'):'<div class="item-actions card-actions">'+highlightDeleteButton(historyActionKey({key,mark}))+'</div>')+
-      '</div></article>';
-  }).join('');
-  const journals=journalsOn(day).filter(([,entry])=>hasJournalContent(entry));
-  const groupedRecords=(rows,isNote)=>{
-    const groups=new Map();
-    for(const row of rows){const {book,chapter}=readRef(row.key);const key=book+'/'+chapter;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
-    return [...groups].map(([key,rows])=>'<details class="calendar-mark-group"><summary><strong>'+esc(chapterLabel(key))+'</strong><span>'+rows.length+'건 '+icon('down')+'</span></summary><div>'+recordDetails(rows,isNote)+'</div></details>').join('');
-  };
-  const journalCards=journals.map(([,entry,id])=>'<article class="calendar-journal-summary"><button type="button" class="calendar-journal-open" data-nav="'+journalRoute(day,id)+'"><span><strong>'+icon('edit')+'<span>'+esc(entry.title||'묵상 노트')+'</span></strong></span></button>'+(noteRichBody(entry.reflection,entry.reflectionFormat)||calendarText(entry.reflection||'담아둔 말씀과 묵상을 확인하세요.'))+devotionCommentSummary(entry.comments)+calendarItemActions('data-edit-journal="'+day+'" data-journal-note="'+id+'"','data-delete-journal="'+day+'" data-journal-note="'+id+'"')+'</article>').join('');
-  const empty=!note&&!journals.length&&!prayers.length&&!thoughts.length&&!chapters.length&&!notes.length&&!highlights.length&&!torahNoteExists(day);
+function calendarDaySummary(day) {
+  const chapters=[...checkedChaptersOn(day)];
+  const journals=journalsOn(day).some(([,entry])=>hasJournalContent(entry));
   return '<section class="calendar-summaries day-summary" data-date="'+day+'" aria-labelledby="day-summary-heading">'+
     '<header class="day-summary-title"><span class="day-detail-icon">'+icon('calendar')+'</span><div><p class="eyebrow">선택한 날짜</p><h2 id="day-summary-heading"><time datetime="'+day+'">'+longDate(day)+'</time></h2></div></header>'+
-    torahCalendarCard(day)+(state.torahNotes[day]?.body?'<details open class="calendar-torah-reflection"><summary>'+icon('edit')+'<strong>오늘의 토라 묵상</strong>'+icon('down')+'</summary>'+(noteRichBody(state.torahNotes[day].body,state.torahNotes[day].reflectionFormat)||'<p>'+esc(state.torahNotes[day].body)+'</p>')+calendarItemActions('data-edit-torah-page="'+day+'"','data-delete-torah="'+day+'"')+'</details>':'')+
-    (note?calendarDetail('comment','말씀 묵상','1건','<div class="tappable-card">'+cardHit('말씀 묵상 열기','data-edit-daily-note="'+day+'"')+calendarText(note.body)+calendarItemActions('data-edit-daily-note="'+day+'"','data-delete-daily-note="'+day+'"')+'</div>'):'')+
-    (journals.length?calendarDetail('note','묵상 노트',journals.length+'편',journalCards):'')+
-    (prayers.length?calendarDetail('prayer','기도 노트',prayers.length+'건',prayers.map(calendarPrayer).join('')):'')+
-    (thoughts.length?calendarDetail('note','생각 노트',thoughts.length+'건',thoughts.map(calendarPrayer).join('')):'')+
+    torahCalendarCard(day)+todayRecords(day,true)+
     (chapters.length?calendarDetail('check','묵상 체크',chapters.length+'장','<div class="calendar-chapter-grid">'+chapters.map(key=>'<button type="button" class="calendar-chapter-pill" data-open-chapter="'+key+'"><span class="chapter-check-mark">✓</span><strong>'+esc(chapterLabel(key))+'</strong>'+icon('right')+'</button>').join('')+'</div>'):'')+
-    (notes.length?calendarDetail('edit','구절 메모',notes.length+'건',groupedRecords(notes,true)):'')+
-    (highlights.length?calendarDetail('marker','형광펜·밑줄',highlights.length+'건',groupedRecords(highlights,false)):'')+
-    (empty?'<p class="calendar-day-empty">이날 남긴 기록이 없어요.</p>':'')+
-    (!journals.length?'<button type="button" class="btn calendar-add-journal" data-nav="journal/'+day+'">'+icon('edit')+' 묵상 노트 쓰기</button>':'')+'</section>';
-
+    (!journals?'<button type="button" class="btn calendar-add-journal" data-nav="journal/'+day+'">'+icon('edit')+' 묵상 노트 쓰기</button>':'')+'</section>';
 }
 const recordFilters = {all:'전체',highlight:'형광펜',note:'메모',journal:'묵상 기록'};
 function markKinds(mark) {
@@ -4396,8 +4359,14 @@ document.addEventListener('click',async event => {
   }
 
   if(target.popupCommentaryChoice){if(!commentaries[target.popupCommentaryChoice])return;state.commentaryEdition=target.popupCommentaryChoice;save();return restorePopupCommentary();}
-  if(target.todayRecordFilter){todayRecordsFilter=target.todayRecordFilter;todayRecordsPage=0;render();return;}
-  if('todayRecordPage' in target){todayRecordsPage=Math.max(0,Number(target.todayRecordPage)||0);render();return;}
+  if(target.todayRecordFilter||'todayRecordPage' in target){
+    const section=button.closest('[data-daily-record-view]');
+    const recordView=dailyRecordViews[section?.dataset.dailyRecordView];
+    if(!recordView)return;
+    if(target.todayRecordFilter){recordView.filter=target.todayRecordFilter;recordView.page=0;}
+    else recordView.page=Math.max(0,Number(target.todayRecordPage)||0);
+    render();return;
+  }
   if(target.journalSelect){if(journalTextSelection.size&&window.getSelection()?.toString())return;journalTextSelection.clear();if(journalChosen.has(target.journalSelect))journalChosen.delete(target.journalSelect);else journalChosen.add(target.journalSelect);render();return;}
   if('journalSelectionClear' in target){journalChosen.clear();journalTextSelection.clear();window.getSelection()?.removeAllRanges();render();return;}
   if(target.journalStudy)return showSelectedStudy(target.journalStudy,false,journalChosen);

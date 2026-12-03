@@ -6099,3 +6099,44 @@ html.android-reflection-focused { overflow-anchor: none; }
   background: color-mix(in srgb,var(--card) 68%,transparent);
   backdrop-filter: blur(12px) saturate(135%);
 }
+
+.calendar-summaries .today-records { margin-block: 14px; }
+.calendar-record-response { margin-block-start: 7px; padding-inline-start: 11px; }
+.calendar-record-response > small { color: var(--muted); }
+.verse-memo-preview > header { flex-wrap: nowrap; }
+.verse-memo-preview > header > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  flex: none;
+}
+.verse-memo-preview .verse-memo-actions { flex-wrap: nowrap; }
+@media (max-width: 599px) {
+  .bible-split-columns .verse-memo-preview {
+    margin-inline-start: 0;
+    padding: 6px;
+  }
+  .bible-split-columns .verse-memo-actions .text-action {
+    --button-height: 24px;
+    --button-pad: 0px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    min-height: 24px;
+    padding: 0;
+    font-size: 0;
+  }
+  .bible-split-columns .verse-memo-actions .text-action span { display: none; }
+  .bible-split-columns .verse-memo-actions .text-action svg { width: 12px !important; height: 12px !important; }
+  .reader-view > .reading-toolbar .reader-controls { grid-template-columns: minmax(0,.9fr) 36px minmax(0,1fr) minmax(52px,.65fr); }
+  .reader-view > .reading-toolbar .reader-controls > .field:last-child .reader-picker-trigger {
+    padding-inline: 6px 15px;
+    font-size: .75rem;
+  }
+  .reader-view > .reading-toolbar .reader-controls > .field:last-child::after {
+    right: 7px;
+    width: 5px;
+    height: 5px;
+  }
+}
