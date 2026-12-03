@@ -6160,3 +6160,20 @@ html.android-reflection-focused { overflow-anchor: none; }
 }
 .verse-memo-preview > .verse-memo-actions .text-action { background: transparent; border-color: transparent; box-shadow: none; }
 .verse-memo-preview > .verse-memo-actions svg { width: 12px; height: 12px; }
+
+/* Shared edit, delete and save controls. */
+#main button[data-record-icon]:not([hidden]), dialog button[data-record-icon]:not([hidden]) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 36px;
+  min-inline-size: 36px;
+  block-size: 36px;
+  min-block-size: 36px;
+  padding: 0;
+}
+button[data-record-icon] > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+button[data-record-icon][hidden] { display: none; }

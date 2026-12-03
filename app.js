@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=442';
+import {startAppUpdates} from './app-updates.js?v=443';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=442';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=443';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -122,7 +122,7 @@ async function refreshGhDevices(force=false){
 function confirmGhDeviceRemoval(id){
  const device=ghDevices.find(item=>item.id===id);
  if(!device||ghDeviceScope!==ghDeviceConnection()?.user)return;
- dialog('기기 목록에서 삭제','<div class="gh-remove-summary"><strong>'+esc(device.name)+'</strong><span>'+ghModeLabel(device.mode)+' · '+ghLastSeen(device.seen)+'</span></div><p>이 접속 기록을 목록에서 삭제할까요? 묵상과 성경 자료는 삭제되지 않으며, 해당 기기의 동기화 권한을 해제하는 기능은 아니에요.</p><div class="gh-remove-actions"><button type="button" class="btn" data-action="close-dialog">취소</button><button type="button" class="btn primary" data-gh-device-confirm="'+esc(id)+'">목록에서 삭제</button></div>','gh-device-remove');
+ dialog('기기 목록에서 삭제','<div class="gh-remove-summary"><strong>'+esc(device.name)+'</strong><span>'+ghModeLabel(device.mode)+' · '+ghLastSeen(device.seen)+'</span></div><p>이 접속 기록을 목록에서 삭제할까요? 묵상과 성경 자료는 삭제되지 않으며, 해당 기기의 동기화 권한을 해제하는 기능은 아니에요.</p><div class="gh-remove-actions"><button type="button" class="btn" data-action="close-dialog">취소</button><button type="button" class="btn primary" data-gh-device-confirm="'+esc(id)+'" data-record-icon aria-label="목록에서 삭제" title="목록에서 삭제">'+icon('trash')+'</button></div>','gh-device-remove');
 }
 async function changeGhDeviceVisibility(id,removed){
  const connection=ghDeviceConnection();
@@ -443,7 +443,7 @@ function importPanel() {
       '<div class="edition-card-actions">'+
         (bible ? '<button type="button" class="btn edition-read-btn" data-read-edition="'+id+'">본문 읽기 '+icon('arrow')+'</button>' : '')+
         '<button type="button" class="text-action destructive" data-remove-edition="'+id+
-        '" aria-label="'+esc(label)+' 파일 삭제" '+(importingEditions || deletingEdition?'disabled':'')+'>삭제</button>'+
+        '" aria-label="'+esc(label)+' 파일 삭제" '+(importingEditions || deletingEdition?'disabled':'')+' data-record-icon>'+icon('trash')+'</button>'+
       '</div>'+
     '</article>';
   });
@@ -501,7 +501,7 @@ function confirmEditionRemoval(id) {
   const label = editions[id] ?? commentaries[id]?.label ?? originals[id]?.label ?? dictionaries[id]?.label;
   dialog('자료 삭제','<p>'+esc(label)+' 파일을 이 기기에서 삭제할까요? 묵상과 구절 메모는 남아 있어요.</p>'+
     '<div class="row"><button class="btn" value="cancel">취소</button>'+
-    '<button type="button" class="btn danger" data-confirm-edition-removal="'+id+'">삭제 확인</button></div>');
+    '<button type="button" class="btn danger" data-confirm-edition-removal="'+id+'" data-record-icon aria-label="삭제 확인" title="삭제 확인">'+icon('trash')+'</button></div>');
 }
 async function removeLocalEdition(id,button) {
   if (importingEditions || deletingEdition || !hasLocalEdition(id)) return;
@@ -846,8 +846,8 @@ function journalScreen() {
     refs+
     editorField('묵상 내용','reflection',entry.reflection,'textarea',''+(locked?'readonly ':'')+'aria-label="묵상 본문" data-journal-field="reflection" rows="5" placeholder="마음에 남은 말씀과 생각을 적어보세요."')+
     '</div><footer class="post-actions">'+
-    '<button class="text-action destructive" data-delete-journal="'+day+'" '+(!hasJournalContent(entry)?'hidden':'')+'>묵상 삭제</button>'+
-    (locked?'<span class="completion-label">'+icon('check')+' QT 완료</span><button type="button" class="btn" data-edit-completed-journal="'+day+'">'+icon('edit')+' 수정</button>':'<button class="btn primary" data-done="'+day+'">'+(entry.done?'수정 저장':'QT 마치기')+'</button>')+
+    '<button class="text-action destructive" data-delete-journal="'+day+'" '+(!hasJournalContent(entry)?'hidden':'')+' data-record-icon aria-label="묵상 삭제" title="묵상 삭제">'+icon('trash')+'</button>'+
+    (locked?'<span class="completion-label">'+icon('check')+' QT 완료</span><button type="button" class="btn" data-edit-completed-journal="'+day+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>':'<button class="btn primary" data-done="'+day+'"'+(entry.done?' data-record-icon aria-label="수정 저장" title="수정 저장"':'')+'>'+(entry.done?icon('check'):'QT 마치기')+'</button>')+
     '</footer></article>'+
     (state.dailyNotes[day]?dailyNoteCard(day):'')+(entry.done?journalComments(day,entry.comments ?? []):'');
 }
@@ -855,7 +855,7 @@ function journalComments(day,comments){
   const key=journalEditKey(day),{items,pager}=commentSlice(comments,'journal/'+key);
   return '<section class="post-comments"><h2>'+icon('comment')+' 댓글 <span class="comment-count">'+comments.length+'</span></h2>'+
     '<form class="comment-compose" data-comment-form="'+day+'">'+editorField('댓글 쓰기','comment',commentDrafts.get(key)||'','textarea','rows="2" required placeholder="묵상에 덧붙이고 싶은 생각을 남겨보세요."')+'<div class="comment-submit-row"><button class="btn primary" type="submit">등록</button></div></form>'+
-    '<div class="comment-thread">'+(items.length?items.map(item=>'<article class="post-comment comment-thread-item"><div class="comment-thread-copy"><div class="comment-thread-meta"><time datetime="'+esc(item.created)+'">'+esc(new Date(item.created).toLocaleString('ko-KR'))+'</time></div><p class="record-text">'+esc(item.body)+'</p></div><footer class="comment-entry-actions"><button type="button" class="text-action" data-comment-day="'+day+'" data-comment-id="'+item.id+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-delete-comment="'+item.id+'" data-date="'+day+'">'+icon('trash')+' 삭제</button></footer></article>').join(''):'')+'</div>'+pager+'</section>';
+    '<div class="comment-thread">'+(items.length?items.map(item=>'<article class="post-comment comment-thread-item"><div class="comment-thread-copy"><div class="comment-thread-meta"><time datetime="'+esc(item.created)+'">'+esc(new Date(item.created).toLocaleString('ko-KR'))+'</time></div><p class="record-text">'+esc(item.body)+'</p></div><footer class="comment-entry-actions"><button type="button" class="text-action" data-comment-day="'+day+'" data-comment-id="'+item.id+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button><button type="button" class="text-action destructive" data-delete-comment="'+item.id+'" data-date="'+day+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></footer></article>').join(''):'')+'</div>'+pager+'</section>';
 }
 function devotionHeading(active) {
   const yearly=active==='newyear',torah=active==='torah-notes';
@@ -967,7 +967,7 @@ function torahScreen(){
     return head+inlineVerseMemo(key,verseMarkup,verse);
   }).join('');
   const textContent=edition?passage:'<p class="muted">설정에서 한국어 성경 번역본을 한 번 추가하면 이 범위를 선택한 번역본으로 읽을 수 있어요.</p><button class="btn" data-nav="settings" data-import-link>성경 자료 추가</button>';
-  return '<section class="torah-reader"><header class="torah-page-header"><div><p class="eyebrow">DAILY TORAH</p><h1>'+esc(portion.name)+torahMeaningMarkup(portion.name)+'</h1><p class="muted">'+longDate(day)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</p></div><nav aria-label="토라포션 날짜 이동"><button type="button" data-nav="torah/'+(previousDay||day)+'" '+(!previousDay?'disabled':'')+' aria-label="전날">'+icon('left')+'</button><button type="button" data-nav="torah/'+(nextDay||day)+'" '+(!nextDay?'disabled':'')+' aria-label="다음 날">'+icon('right')+'</button></nav></header><div class="torah-reading-meta"><strong>'+esc(torahRangeLabel(portion))+'</strong><button type="button" data-action="torah-edition">'+esc(edition?editionLabel(edition):'번역본 선택')+icon('down')+'</button></div><div class="torah-study-layout"><article class="reading bible-passage torah-passage">'+textContent+'</article><section class="card torah-note-editor"><header class="torah-reflection-heading"><span class="torah-reflection-icon">'+icon('edit')+'</span><div><h2>오늘의 토라 묵상</h2></div><span class="save" id="save-status" hidden></span></header><div class="field"><textarea '+(note.done&&!editingCompletedTorah.has(day)?'readonly ':'')+'aria-label="토라포션 묵상 내용" data-torah-note="'+day+'" rows="5" placeholder="읽으며 마음에 남은 말씀과 생각을 남겨보세요.">'+esc(note.body||'')+'</textarea></div><footer class="torah-reflection-footer"><div class="torah-reflection-status">'+(note.done&&!editingCompletedTorah.has(day)?'<span class="completion-label">'+icon('check')+' 묵상 완료</span>':'')+'</div><div class="torah-reflection-actions"><button type="button" class="btn destructive" data-delete-torah="'+day+'" '+(!torahNoteExists(day)?'hidden':'')+'>'+icon('trash')+' 삭제</button>'+(note.done&&!editingCompletedTorah.has(day)?'<button type="button" class="btn" data-edit-completed-torah="'+day+'">'+icon('edit')+' 수정</button>':'<button type="button" class="btn primary" data-torah-done="'+day+'">'+icon('check')+' '+(note.done?'수정 저장':'묵상 마치기')+'</button>')+'</div></footer></section></div>'+torahSelectionTools()+'</section>';
+  return '<section class="torah-reader"><header class="torah-page-header"><div><p class="eyebrow">DAILY TORAH</p><h1>'+esc(portion.name)+torahMeaningMarkup(portion.name)+'</h1><p class="muted">'+longDate(day)+' · '+(portion.part?'이번 주 포션 '+portion.part+'/7':'심핫 토라')+'</p></div><nav aria-label="토라포션 날짜 이동"><button type="button" data-nav="torah/'+(previousDay||day)+'" '+(!previousDay?'disabled':'')+' aria-label="전날">'+icon('left')+'</button><button type="button" data-nav="torah/'+(nextDay||day)+'" '+(!nextDay?'disabled':'')+' aria-label="다음 날">'+icon('right')+'</button></nav></header><div class="torah-reading-meta"><strong>'+esc(torahRangeLabel(portion))+'</strong><button type="button" data-action="torah-edition">'+esc(edition?editionLabel(edition):'번역본 선택')+icon('down')+'</button></div><div class="torah-study-layout"><article class="reading bible-passage torah-passage">'+textContent+'</article><section class="card torah-note-editor"><header class="torah-reflection-heading"><span class="torah-reflection-icon">'+icon('edit')+'</span><div><h2>오늘의 토라 묵상</h2></div><span class="save" id="save-status" hidden></span></header><div class="field"><textarea '+(note.done&&!editingCompletedTorah.has(day)?'readonly ':'')+'aria-label="토라포션 묵상 내용" data-torah-note="'+day+'" rows="5" placeholder="읽으며 마음에 남은 말씀과 생각을 남겨보세요.">'+esc(note.body||'')+'</textarea></div><footer class="torah-reflection-footer"><div class="torah-reflection-status">'+(note.done&&!editingCompletedTorah.has(day)?'<span class="completion-label">'+icon('check')+' 묵상 완료</span>':'')+'</div><div class="torah-reflection-actions"><button type="button" class="btn destructive" data-delete-torah="'+day+'" '+(!torahNoteExists(day)?'hidden':'')+' data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>'+(note.done&&!editingCompletedTorah.has(day)?'<button type="button" class="btn" data-edit-completed-torah="'+day+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>':'<button type="button" class="btn primary" data-torah-done="'+day+'"'+(note.done?' data-record-icon aria-label="수정 저장" title="수정 저장"':'')+'>'+(note.done?icon('check'):icon('check')+' 묵상 마치기')+'</button>')+'</div></footer></section></div>'+torahSelectionTools()+'</section>';
 }
 function torahNotesScreen(){return journalsScreen();}
 function torahSelectionTools(){
@@ -987,7 +987,7 @@ function showTorahNoteEditor(day){
   const note=state.torahNotes[day],portion=torahDays[day];
   dialog('토라포션 묵상 수정','<p class="torah-edit-context">'+esc(longDate(day))+(portion?' · '+esc(portion.name):'')+'</p>'+
     editorField('묵상 내용','body',note.body||'','textarea','rows="5" placeholder="마음에 남은 말씀과 생각을 적어보세요."')+
-    '<footer class="torah-edit-actions"><button type="button" class="btn" data-action="close-dialog">닫기</button><button type="button" class="btn primary" data-save-torah-edit="'+day+'">수정 저장</button></footer>','torah-note-edit');
+    '<footer class="torah-edit-actions"><button type="button" class="btn" data-action="close-dialog">닫기</button><button type="button" class="btn primary" data-save-torah-edit="'+day+'" data-record-icon aria-label="수정 저장" title="수정 저장">'+icon('check')+'</button></footer>','torah-note-edit');
   const form=modal.querySelector('form');form.classList.add('note-editor-dialog');form.dataset.torahEditDay=day;
   prepareDraft(form,'torah-edit/'+day,['body']);resizeWriting(form.elements.body);
 }
@@ -1056,7 +1056,7 @@ function torahReferenceChips(day){
   }).join('')+'</nav>';
 }
 function torahDevotionCard(day,note){
-  return '<article class="card stack journal-feed-card torah-feed-card">'+devotionCardHeading(torahDays[day]?.name||'토라포션',true)+torahReferenceChips(day)+'<div class="devotion-reflection-copy">'+(noteRichBody(note.body,note.reflectionFormat)||esc(note.body||''))+'</div><footer class="journal-feed-actions"><button type="button" class="text-action destructive" data-delete-torah="'+day+'">삭제</button><button type="button" class="btn" data-edit-torah-note="'+day+'">'+icon('edit')+' 수정</button><button type="button" class="btn" data-nav="torah/'+day+'">본문 읽기 '+icon('right')+'</button></footer></article>';
+  return '<article class="card stack journal-feed-card torah-feed-card">'+devotionCardHeading(torahDays[day]?.name||'토라포션',true)+torahReferenceChips(day)+'<div class="devotion-reflection-copy">'+(noteRichBody(note.body,note.reflectionFormat)||esc(note.body||''))+'</div><footer class="journal-feed-actions"><button type="button" class="text-action destructive" data-delete-torah="'+day+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button><button type="button" class="btn" data-edit-torah-note="'+day+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button><button type="button" class="btn" data-nav="torah/'+day+'">본문 읽기 '+icon('right')+'</button></footer></article>';
 }
 function journalsScreen() {
   const entries = [
@@ -1077,8 +1077,8 @@ function journalsScreen() {
       (entry.reflection ? '<div class="record-text devotion-reflection-copy">'+(noteRichBody(entry.reflection,entry.reflectionFormat)||esc(entry.reflection))+'</div>' : '')+
       devotionCommentSummary(entry.comments)+
       '<footer class="journal-feed-actions">'+
-      '<button type="button" class="text-action destructive" data-delete-journal="'+day+'" data-journal-note="'+noteId+'" aria-label="'+esc(date)+' 묵상 삭제">삭제</button>'+
-      '<button type="button" class="btn" data-edit-journal="'+day+'" data-journal-note="'+noteId+'" aria-label="'+esc(date)+' 묵상 수정">'+icon('edit')+' 수정</button>'+
+      '<button type="button" class="text-action destructive" data-delete-journal="'+day+'" data-journal-note="'+noteId+'" aria-label="'+esc(date)+' 묵상 삭제" data-record-icon title="삭제">'+icon('trash')+'</button>'+
+      '<button type="button" class="btn" data-edit-journal="'+day+'" data-journal-note="'+noteId+'" aria-label="'+esc(date)+' 묵상 수정" data-record-icon title="수정">'+icon('edit')+'</button>'+
       (validRefs.length?'<button type="button" class="btn" data-visit="'+validRefs[0]+'">본문 읽기 '+icon('right')+'</button>':'')+
       '</footer>'+
       '</article>';
@@ -1100,8 +1100,8 @@ function dailyNoteFields(day, note, compact = false) {
   return editorField('묵상 내용','body',note?.body,'textarea','rows="'+(compact?3:7)+'" maxlength="'+dailyNoteLimit+
     '" required placeholder="마음에 남은 생각을 적어보세요."')+draftNotice()+
     '<div class="row daily-note-actions"><span class="muted">'+(note?'✓ 묵상 달력에 기록됨':'저장하면 묵상 달력에 표시돼요.')+'</span>'+
-    (note?'<button type="button" class="text-action destructive" data-delete-daily-note="'+day+'">삭제</button>':'')+
-    '<button class="btn primary" type="submit">'+(note?'수정 저장':'저장')+'</button></div>';
+    (note?'<button type="button" class="text-action destructive" data-delete-daily-note="'+day+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>':'')+
+    '<button class="btn primary" type="submit" data-record-icon aria-label="저장" title="저장">'+icon('check')+'</button></div>';
 }
 function dailyNoteCard(day) {
   const note = state.dailyNotes[day];
@@ -1340,8 +1340,8 @@ function inlineVerseMemo(key,verse,num){
     const token=esc(memo.id?key+'|'+memo.id:key);
     const content=noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>';
     return '<section class="verse-memo-preview" data-memo-page="'+token+'">'+content+
-      '<footer class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'">'+icon('edit')+'<span>수정</span></button>'+
-      '<button type="button" class="text-action destructive" data-delete-note="'+token+'" aria-label="메모 삭제">'+icon('trash')+'<span aria-hidden="true">삭제</span></button></footer></section>';
+      '<footer class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'" data-record-icon title="수정">'+icon('edit')+'</button>'+
+      '<button type="button" class="text-action destructive" data-delete-note="'+token+'" aria-label="메모 삭제" data-record-icon title="삭제">'+icon('trash')+'</button></footer></section>';
   }).join('');
   return '<div class="verse-memo-flag"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
     '><div class="verse-memo-line">'+verse+
@@ -1997,7 +1997,7 @@ function showVerseBundle(verses,id) {
     '<section class="search-selected-verse"><div class="row"><h3>'+esc(reference(ref))+' · '+esc(label)+'</h3>'+
     (verseText(ref)?'<button type="button" class="text-action" data-search-visit="'+ref+'">본문 보기</button>':'')+'</div>'+
     '<p>'+esc(body)+'</p></section>').join('');
-  const saveButton = id?'':'<button type="button" class="btn primary" data-action="save-verse-bundle">통계실에 저장</button>';
+  const saveButton = id?'':'<button type="button" class="btn primary" data-action="save-verse-bundle" data-record-icon aria-label="통계실에 저장" title="통계실에 저장">'+icon('check')+'</button>';
   dialog('선택한 구절 '+verses.length+'개','<div class="bundle-actions">'+saveButton+
     '<button type="button" class="btn" data-copy-bundle="'+(id ?? 'selection')+'">복사</button></div>'+
     '<p class="muted" role="status" data-bundle-status></p>'+passages,id?'saved-verse-bundle':'search-selected');
@@ -2458,7 +2458,7 @@ function readingPlan(canon,counts,remaining,today) {
     return '<article class="card row reading-history-item">'+
       '<div class="reading-history-copy"><header><span class="reading-history-icon">'+icon('book')+'</span><strong>'+esc(h.title || (idx + 1) + '회차 완독')+'</strong><span class="reading-history-status">'+(h.status==='paused'?'보관 중':'완료')+'</span></header>'+
       '<p class="reading-history-range">'+esc(h.rangeLabel)+'</p><p class="reading-history-meta">'+(h.chaptersCount||0)+'장 · '+esc(dates)+'</p></div>'+
-      '<div class="reading-history-actions"><button type="button" class="btn" data-resume-plan="'+h.id+'">'+icon('book')+' 이어서 시작</button><button type="button" class="btn destructive" data-delete-plan="'+h.id+'">'+icon('trash')+' 삭제</button></div>'+
+      '<div class="reading-history-actions"><button type="button" class="btn" data-resume-plan="'+h.id+'">'+icon('book')+' 이어서 시작</button><button type="button" class="btn destructive" data-delete-plan="'+h.id+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></div>'+
       '</article>';
   }).join('');
 
@@ -2514,7 +2514,7 @@ function showReadingRange() {
       '<p class="muted" style="margin-top:6px; font-size:0.8rem;">목표일까지 남은 D-Day와 일정에 맞춰 진행률이 표시돼요.</p>'+
     '</div>'+
     '<p class="range-error" role="status"></p>'+
-    '<div class="row" style="margin-top:16px;"><button type="button" class="btn" data-action="reset-reading-range">성경 전체로</button><button type="button" class="btn primary" data-action="save-reading-range">계획 저장</button></div>','reading-plan-editor');
+    '<div class="row" style="margin-top:16px;"><button type="button" class="btn" data-action="reset-reading-range">성경 전체로</button><button type="button" class="btn primary" data-action="save-reading-range" data-record-icon aria-label="계획 저장" title="계획 저장">'+icon('check')+'</button></div>','reading-plan-editor');
 }
 function saveReadingRange() {
   const [start,end] = ['시작','끝'].map(side=>modal.querySelector('[data-range-book="'+side+'"]').value+'/'+modal.querySelector('[data-range-chapter="'+side+'"]').value);
@@ -2647,8 +2647,8 @@ function calendarText(value) {
     .map(paragraph=>'<p class="day-detail-text">'+esc(paragraph)+'</p>').join('')+'</div>':'';
 }
 function calendarItemActions(edit,remove) {
-  return '<div class="item-actions card-actions">'+(edit?'<button type="button" class="text-action" '+edit+'>'+icon('edit')+' 수정</button>':'')+
-    (remove?'<button type="button" class="text-action destructive" '+remove+'>'+icon('trash')+' 삭제</button>':'')+'</div>';
+  return '<div class="item-actions card-actions">'+(edit?'<button type="button" class="text-action" '+edit+' data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>':'')+
+    (remove?'<button type="button" class="text-action destructive" '+remove+' data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>':'')+'</div>';
 }
 function calendarPrayer(prayer) {
   const thought = prayer.kind==='thought';
@@ -2753,7 +2753,7 @@ function recordRows() {
   return [...rows.values()].sort((left,right)=>compareRecordTime(right,left));
 }
 function highlightDeleteButton(key) {
-  return '<button type="button" class="text-action record-color-edit" data-edit-record-color="'+key+'">'+icon('marker')+' 색상 변경</button><button type="button" class="text-action destructive" data-delete-highlight="'+key+'">'+icon('trash')+' 삭제</button>';
+  return '<button type="button" class="text-action record-color-edit" data-edit-record-color="'+key+'">'+icon('marker')+' 색상 변경</button><button type="button" class="text-action destructive" data-delete-highlight="'+key+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>';
 }
 function highlightRecord(key) {
   return recordRows().find(row=>verseMark(row.mark)&&(key.startsWith('history:')?row.mark.historyKeys?.includes(decodeURIComponent(key.slice(8))):row.key===key));
@@ -2767,7 +2767,7 @@ function showRecordHighlightColor(key){
 }
 let paletteReturnKey='',paletteDraft=[];
 function renderHighlightPalette(){
-  dialog('자주 쓰는 형광펜 색상','<p class="muted">색상칸을 눌러 바꾸고 저장하세요. 기존 구절의 색상은 바뀌지 않아요.</p><div class="palette-edit-grid">'+paletteDraft.map((color,index)=>'<div class="palette-edit-cell"><label><input type="color" data-palette-slot="'+index+'" value="'+color+'" aria-label="'+(index+1)+'번 색상 수정"><span>'+(index+1)+'</span></label><button type="button" data-palette-remove="'+index+'" aria-label="색상 삭제">'+icon('close')+'</button></div>').join('')+'</div><div class="palette-editor-footer"><button type="button" class="btn" data-palette-add '+(paletteDraft.length>=12?'disabled':'')+'>색상 추가</button><button type="button" class="btn primary" data-palette-save>팔레트 저장</button></div>','highlight-palette-editor');
+  dialog('자주 쓰는 형광펜 색상','<p class="muted">색상칸을 눌러 바꾸고 저장하세요. 기존 구절의 색상은 바뀌지 않아요.</p><div class="palette-edit-grid">'+paletteDraft.map((color,index)=>'<div class="palette-edit-cell"><label><input type="color" data-palette-slot="'+index+'" value="'+color+'" aria-label="'+(index+1)+'번 색상 수정"><span>'+(index+1)+'</span></label><button type="button" data-palette-remove="'+index+'" aria-label="색상 삭제">'+icon('close')+'</button></div>').join('')+'</div><div class="palette-editor-footer"><button type="button" class="btn" data-palette-add '+(paletteDraft.length>=12?'disabled':'')+'>색상 추가</button><button type="button" class="btn primary" data-palette-save data-record-icon aria-label="팔레트 저장" title="팔레트 저장">'+icon('check')+'</button></div>','highlight-palette-editor');
 }
 document.addEventListener('change',event=>{if(event.target.dataset.paletteSlot!==undefined&&validColor(event.target.value))paletteDraft[Number(event.target.dataset.paletteSlot)]=event.target.value;});
 document.addEventListener('click',async event=>{
@@ -2817,7 +2817,7 @@ function confirmHighlightRemoval(key) {
   const record = highlightRecord(key);
   if (!record) return;
   dialog('말씀 표시 삭제','<p>'+esc(selectionReference(record.key,record.verses))+'의 형광펜 또는 밑줄을 지울까요?</p>'+
-    '<div class="row"><button class="btn" value="cancel">취소</button><button type="button" class="btn danger" data-remove-highlight="'+key+'">삭제 확인</button></div>');
+    '<div class="row"><button class="btn" value="cancel">취소</button><button type="button" class="btn danger" data-remove-highlight="'+key+'" data-record-icon aria-label="삭제 확인" title="삭제 확인">'+icon('trash')+'</button></div>');
 }
 function recordPassage(key,verses) {
   const {edition,book,chapter} = readRef(key);
@@ -2891,9 +2891,9 @@ function renderRecordCard(item) {
     '<div class="row calendar-mark-footer">'+
     (mark.allRefs?.length ? '<span class="note-link">본문에서 읽기 '+icon('arrow')+'</span>' : '<span></span>')+
     '<div class="item-actions card-actions">'+
-    (mark.torah?'<button type="button" class="btn" data-edit-torah-page="'+day+'">'+icon('edit')+' 수정</button>':journalDay ? '<button type="button" class="btn" data-edit-journal="'+journalDay.split('/')[0]+'" data-journal-note="'+(journalDay.split('/')[1]||'')+'">'+icon('edit')+' 수정</button>' : '')+
-    (mark.torah?'<button type="button" class="text-action destructive" data-delete-torah="'+day+'">'+icon('trash')+' 삭제</button>':mark.journal&&journalDay?'<button type="button" class="text-action destructive" data-delete-journal="'+journalDay.split('/')[0]+'" data-journal-note="'+(journalDay.split('/')[1]||'')+'">'+icon('trash')+' 삭제</button>':'')+
-    (noteKey ? '<button type="button" class="btn" data-edit-verse-note="'+noteKey+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-delete-note="'+noteKey+'">'+icon('trash')+' 삭제</button>' : '')+
+    (mark.torah?'<button type="button" class="btn" data-edit-torah-page="'+day+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>':journalDay ? '<button type="button" class="btn" data-edit-journal="'+journalDay.split('/')[0]+'" data-journal-note="'+(journalDay.split('/')[1]||'')+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>' : '')+
+    (mark.torah?'<button type="button" class="text-action destructive" data-delete-torah="'+day+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>':mark.journal&&journalDay?'<button type="button" class="text-action destructive" data-delete-journal="'+journalDay.split('/')[0]+'" data-journal-note="'+(journalDay.split('/')[1]||'')+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>':'')+
+    (noteKey ? '<button type="button" class="btn" data-edit-verse-note="'+noteKey+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button><button type="button" class="text-action destructive" data-delete-note="'+noteKey+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>' : '')+
     (!mark.journal && verseMark(mark) ? highlightDeleteButton(historyActionKey(item)) : '')+
     '</div></div></article>';
 }
@@ -3121,7 +3121,7 @@ function recordsScreen() {
       '<article class="card row"><button type="button" class="record-open" data-open-verse-bundle="'+bundle.id+'">'+
       '<strong>'+esc(reference(bundle.verses[0].ref))+' · '+bundle.verses.length+'구절</strong>'+
       '<span class="muted">'+esc(bundle.day)+'</span></button><button type="button" class="text-action destructive" '+
-      'data-remove-verse-bundle="'+bundle.id+'">삭제</button></article>').join(''):'')+
+      'data-remove-verse-bundle="'+bundle.id+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></article>').join(''):'')+
     chapterStatistics()+bookChecksSection();
 }
 function settingsScreen() {
@@ -3295,7 +3295,7 @@ function bundlesScreen() {
       '<p class="muted" style="margin:2px 0; font-size:0.8125rem;">'+esc(bundle.day || '')+'</p></div>'+
       '<div class="row" style="gap:6px;">'+
       '<button type="button" class="btn small" data-open-verse-bundle="'+bundle.id+'">본문 보기</button>'+
-      '<button type="button" class="text-action destructive" data-remove-verse-bundle="'+bundle.id+'">삭제</button>'+
+      '<button type="button" class="text-action destructive" data-remove-verse-bundle="'+bundle.id+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>'+
       '</div></div>'+
       '<div class="post-quote" style="margin:0; font-size:0.875rem;">'+
       bundle.verses.map(v => '<span>'+esc(reference(v.ref))+'</span>').join(' · ')+
@@ -3737,8 +3737,8 @@ function previousVerseMemoList(key,page=0) {
     const token=esc(memo.id?ref+'|'+memo.id:ref);
     return '<article class="verse-memo-history-card"><header>'+
       (validDay(memo.noteDay)?'<time datetime="'+memo.noteDay+'">'+esc(longDate(memo.noteDay))+'</time>':'')+
-      '<div class="verse-memo-actions"><button type="button" class="text-action" data-edit-verse-note="'+token+'">'+icon('edit')+' 수정</button>'+
-      '<button type="button" class="text-action destructive" data-delete-note="'+token+'">'+icon('trash')+' 삭제</button></div></header>'+
+      '<div class="verse-memo-actions"><button type="button" class="text-action" data-edit-verse-note="'+token+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>'+
+      '<button type="button" class="text-action destructive" data-delete-note="'+token+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></div></header>'+
       (noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>')+'</article>';
   }).join('');
   return '<div class="verse-memo-history-heading"><h2>이전 메모</h2><span>'+rows.length+'개</span></div>'+cards+
@@ -3763,8 +3763,8 @@ function verseMemoScreen(key) {
     context+'<form name="verse-note-editor" class="stack" data-verse-memo-key="'+esc(key)+'">'+
     editorField('메모 내용','note',mark?.note,'textarea','id="verse-note" data-reflection-note aria-label="메모 내용" rows="5" placeholder="마음에 남은 생각을 적어보세요."')+
     draftNotice()+'<footer class="row verse-note-actions">'+
-    (mark?.note?'<button type="button" class="text-action destructive" data-delete-note="'+esc(mark.id?key+'|'+mark.id:key)+'">메모 삭제</button>':'')+
-    '<button type="button" class="btn primary" data-action="save-note">'+icon('check')+' 저장</button></footer></form>'+
+    (mark?.note?'<button type="button" class="text-action destructive" data-delete-note="'+esc(mark.id?key+'|'+mark.id:key)+'" data-record-icon aria-label="메모 삭제" title="메모 삭제">'+icon('trash')+'</button>':'')+
+    '<button type="button" class="btn primary" data-action="save-note" data-record-icon aria-label="저장" title="저장">'+icon('check')+'</button></footer></form>'+
     '<section class="verse-memo-history" data-verse-memo-history>'+previousVerseMemoList(key)+'</section></section>';
 }
 function mountVerseMemoEditor(form,draftKey,format) {
@@ -5637,7 +5637,7 @@ function showNoteDiscussion(id,page=0,edit=''){
  const formName = prayerDiscussion ? 'prayer-discussion' : 'note-discussion';
  const savedHeading = comments.length
    ? '<h3 class="note-thread-heading">저장된 생각</h3>' : '';
- const body='<div class="note-thread-compose">'+editorField(editing?'생각 수정':'새 생각 쓰기','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+'<div><button type="button" class="btn primary" data-note-comment-save>'+(editing?'수정 저장':'등록')+'</button></div></div>'+savedHeading+'<div class="note-thread-list">'+comments.slice(noteThreadPage*5,noteThreadPage*5+5).map(comment=>'<article><header><time>'+esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions"><button type="button" class="text-action" data-note-comment-edit="'+comment.id+'">'+icon('edit')+' 수정</button><button type="button" class="text-action destructive" data-note-comment-delete="'+comment.id+'">'+icon('trash')+' 삭제</button></div></header><p>'+esc(comment.body)+'</p></article>').join('')+'</div>'+(pages>1?'<nav class="note-thread-pages"><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(noteThreadPage+1)+' / '+pages+'</span><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
+ const body='<div class="note-thread-compose">'+editorField(editing?'생각 수정':'새 생각 쓰기','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+'<div><button type="button" class="btn primary" data-note-comment-save'+(editing?' data-record-icon aria-label="수정 저장" title="수정 저장"':'')+'>'+(editing?icon('check'):'등록')+'</button></div></div>'+savedHeading+'<div class="note-thread-list">'+comments.slice(noteThreadPage*5,noteThreadPage*5+5).map(comment=>'<article><header><time>'+esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions"><button type="button" class="text-action" data-note-comment-edit="'+comment.id+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button><button type="button" class="text-action destructive" data-note-comment-delete="'+comment.id+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></div></header><p>'+esc(comment.body)+'</p></article>').join('')+'</div>'+(pages>1?'<nav class="note-thread-pages"><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(noteThreadPage+1)+' / '+pages+'</span><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
  const existing=modal.querySelector('form[name=prayer-discussion]');
  if(formName==='prayer-discussion'&&modal.open&&existing){existing.innerHTML=existing.firstElementChild.outerHTML+body;}
  else dialog(item.kind==='thought'?'생각에 덧붙이기':'기도하며 남긴 생각',body,formName);
@@ -5661,7 +5661,7 @@ function showPrayerAnswer(id) {
   if (!item) return;
   dialog('응답 기록', '<p class="note-answer-title">'+esc(item.title)+'</p>'+
     editorField('응답 내용','answer',item.answer||'','textarea','rows="3" placeholder="어떻게 응답받았는지 남겨보세요."')+
-    '<footer class="row"><button type="button" class="btn primary" data-save-prayer-answer="'+item.id+'">응답받음으로 저장</button></footer>',
+    '<footer class="row"><button type="button" class="btn primary" data-save-prayer-answer="'+item.id+'" data-record-icon aria-label="응답받음으로 저장" title="응답받음으로 저장">'+icon('check')+'</button></footer>',
     'prayer-answer');
   layoutPrayerAnswer();
 }
@@ -5874,8 +5874,8 @@ function finishDraft(form,snapshot) {
   if (editor && readDraft(editor.key)===snapshot) storeDraft(editor.key,null);
 }
 function editorActions(kind,item) {
-  return '<div class="row">'+(item?'<button type="button" class="btn destructive" data-delete="'+kind+'">삭제</button>':'')+
-    '<button class="btn primary" type="button" data-action="save-'+kind+'">저장</button></div>';
+  return '<div class="row">'+(item?'<button type="button" class="btn destructive" data-delete="'+kind+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>':'')+
+    '<button class="btn primary" type="button" data-action="save-'+kind+'" data-record-icon aria-label="저장" title="저장">'+icon('check')+'</button></div>';
 }
 function thoughtText(item) {
   return [item.title,item.body,item.answer].filter(Boolean).join('\n\n');
@@ -5941,7 +5941,7 @@ function prayerEditorScreen(id) {
       '<form data-thought-editor="'+id+'"><div class="writing-panel">'+
       editorDateField(item?item.day ?? '':dateKey())+
       editorField('생각','body',item?thoughtText(item):'','textarea','data-reflection-note aria-label="생각" rows="5" placeholder="지금 떠오른 생각을 적어보세요."')+
-      '</div>'+draftNotice()+'<footer><button class="btn" type="button" data-action="back">나가기</button><button class="btn primary" type="submit">저장</button></footer></form></div>';
+      '</div>'+draftNotice()+'<footer><button class="btn" type="button" data-action="back">나가기</button><button class="btn primary" type="submit" data-record-icon aria-label="저장" title="저장">'+icon('check')+'</button></footer></form></div>';
   }
   return '<div class="post-editor prayer-editor">'+writingHeader('prayer','기도 노트',item?'기도와 응답 기록':'새 기도제목')+
     '<form data-prayer-editor="'+id+'"><div class="writing-panel">'+
@@ -5951,7 +5951,7 @@ function prayerEditorScreen(id) {
     '</div><details class="post-response" '+(item?'open':'')+'><summary><span>'+icon('check')+'응답 기록</span>'+icon('down')+'</summary>'+
       '<div class="response-fields"><label class="response-state"><span>응답받았어요</span><input name="done" type="checkbox" role="switch" '+(item?.done?'checked':'')+'></label>'+
       editorField('응답 내용','answer',item?.answer,'textarea','data-reflection-note aria-label="응답 내용" rows="3" placeholder="응답받은 이야기를 남겨보세요."')+'</div></details>'+
-    draftNotice()+'<footer><button class="btn" type="button" data-action="back">나가기</button><button class="btn primary" type="submit">저장</button></footer></form></div>';
+    draftNotice()+'<footer><button class="btn" type="button" data-action="back">나가기</button><button class="btn primary" type="submit" data-record-icon aria-label="저장" title="저장">'+icon('check')+'</button></footer></form></div>';
 }
 function saveNoteBodyFormat(item,field) {
   const key = field.name+'Format';
@@ -6125,7 +6125,7 @@ function showCommentEditor(day,id) {
   commentTarget = {day,comment};
   dialog(comment?'댓글 편집':'댓글 추가',
     editorField('댓글','comment',comment?.body,'textarea','required')+
-    '<button type="button" class="btn primary" data-action="save-comment">댓글 저장</button>');
+    '<button type="button" class="btn primary" data-action="save-comment" data-record-icon aria-label="댓글 저장" title="댓글 저장">'+icon('check')+'</button>');
 }
 function saveComment() {
   const {day,comment} = commentTarget;
@@ -6151,7 +6151,7 @@ function confirmItemRemoval(kind,id,day,memoHistory) {
   const details = kind==='journal'?'이 묵상의 내용, 댓글, 담아둔 구절과 QT 체크가 삭제돼요. 같은 날의 다른 묵상은 유지돼요.':
     kind==='torah'?'이 날짜의 토라포션 묵상 내용과 완료 표시가 삭제돼요. 성경 본문과 다른 날짜의 묵상은 유지돼요.':kind==='journal-note'?'선택한 묵상의 내용과 담아둔 구절이 삭제돼요. 같은 날의 다른 묵상은 유지돼요.':kind==='prayer'?'이 게시글의 내용이 함께 삭제돼요.':kind==='note'?reference(id.split('|')[0])+'에 남긴 메모를 삭제할까요?':'이 기록을 삭제할까요?';
   pendingRemoval = {kind,id,day,label,noteId:activeJournalId,memoHistory};
-  dialog(label+' 삭제','<p>'+details+'</p><div class="row"><button class="btn" value="cancel">취소</button><button type="button" class="btn danger" data-action="delete-item">삭제 확인</button></div>');
+  dialog(label+' 삭제','<p>'+details+'</p><div class="row"><button class="btn" value="cancel">취소</button><button type="button" class="btn danger" data-action="delete-item" data-record-icon aria-label="삭제 확인" title="삭제 확인">'+icon('trash')+'</button></div>');
 }
 async function removeItem() {
   if (!pendingRemoval) return;
