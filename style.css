@@ -5887,3 +5887,66 @@ dialog.reflection-photo-preview::backdrop {
   html.android-reflection-focused .bottom { visibility: hidden; }
 }
 html.android-reflection-focused { overflow-anchor: none; }
+
+.bible-split-bar {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr)) auto;
+  gap: 5px;
+  margin-block: 4px 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--soft);
+}
+.bible-split-bar .split-edition-button {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  justify-content: stretch;
+  gap: 5px;
+  min-width: 0;
+  min-height: 36px;
+  padding-inline: 6px;
+  border-radius: 9px;
+  text-align: start;
+}
+.split-edition-button small { color: var(--muted); font-size: .625rem; white-space: nowrap; }
+.split-edition-button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
+.split-edition-button svg,
+.split-chapter-heading svg { width: 13px; height: 13px; }
+.split-verse-controls { display: flex; gap: 3px; }
+.split-verse-controls .btn {
+  width: 31px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  font-size: .6875rem;
+}
+.reader-view .bible-split-columns > .bible-passage {
+  height: max(230px,calc(100dvh - var(--top-bar-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 130px));
+  overflow: auto;
+  overscroll-behavior-y: auto;
+}
+.bible-split-columns > :is(.bible-passage,.split-reader) { scrollbar-width: thin; }
+.split-chapter-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.bible-split-columns > .bible-passage > .split-chapter-heading { margin-inline: -6px -8px; }
+.split-chapter-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  font: 700 .875rem/1.25 var(--font-ko,var(--sans));
+  border-radius: 8px;
+}
+.bible-split-columns .split-verse-current { background: var(--accent-soft); border-radius: 7px; }
+@media (max-width: 400px) {
+  .split-edition-button svg { display: none; }
+}
