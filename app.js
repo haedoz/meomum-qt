@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=430';
+import {startAppUpdates} from './app-updates.js?v=431';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=430';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=431';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1424,23 +1424,40 @@ function applySplitLocation(form) {
   }else {Object.assign(address,{book,chapter});renderSplitReader('location');}
   main.querySelector(left?'[data-split-location][data-split-left]':'[data-split-location]:not([data-split-left])')?.focus({preventScroll:true});
 }
-const splitVerseCursors=new WeakMap();
+let splitVerseCursor;
+function splitVerseRows(pane) {
+  return [...pane.querySelectorAll('[data-reading-verse],[data-split-verse],[data-verse].verse')];
+}
+function splitVerseNumber(row) {
+  return Number(row.dataset.readingVerse||row.dataset.splitVerse?.split('/').at(-1)||row.dataset.verse?.split('/').at(-1));
+}
+function splitVerseTop(pane) {
+  return pane.getBoundingClientRect().top+pane.clientTop+(pane.querySelector('.split-chapter-heading')?.offsetHeight||0);
+}
+function moveSplitPane(pane,row) {
+  pane.querySelector('.split-verse-current')?.classList.remove('split-verse-current');
+  if(!row)return;
+  pane.scrollTop+=row.getBoundingClientRect().top-splitVerseTop(pane);
+  row.classList.add('split-verse-current');
+}
 function stepSplitVerse(direction) {
-  for(const pane of main.querySelectorAll('.bible-split-columns > .bible-passage,.bible-split-columns .split-reader-scroll')){
-    const rows=[...pane.querySelectorAll('[data-reading-verse],[data-split-verse],[data-verse].verse')];
-    if(!rows.length)continue;
-    const header=pane.querySelector('.split-chapter-heading');
-    const top=pane.getBoundingClientRect().top+pane.clientTop+(header?.offsetHeight||0);
-    const cursor=splitVerseCursors.get(pane);
-    const current=cursor&&Math.abs(cursor.scrollTop-pane.scrollTop)<1?rows.indexOf(cursor.row):
-      rows.findIndex(row=>row.getBoundingClientRect().bottom>top+2);
-    const target=rows[Math.max(0,Math.min(rows.length-1,current+direction))];
-    if(!target)continue;
-    pane.scrollTop+=target.getBoundingClientRect().top-top;
-    pane.querySelector('.split-verse-current')?.classList.remove('split-verse-current');
-    target.classList.add('split-verse-current');
-    splitVerseCursors.set(pane,{row:target,scrollTop:pane.scrollTop});
-  }
+  const left=main.querySelector('.bible-split-columns > .bible-passage');
+  const right=main.querySelector('.bible-split-columns .split-reader-scroll');
+  if(!left||!right)return;
+  const rows=splitVerseRows(left);
+  if(!rows.length)return;
+  const cursor=splitVerseCursor;
+  const top=splitVerseTop(left);
+  const current=cursor&&cursor.pane===left&&Math.abs(cursor.scrollTop-left.scrollTop)<1?rows.indexOf(cursor.row):
+    rows.findIndex(row=>row.getBoundingClientRect().bottom>top+2);
+  const target=rows[Math.max(0,Math.min(rows.length-1,(current<0?rows.length-1:current)+direction))];
+  const number=splitVerseNumber(target);
+  moveSplitPane(left,target);
+  splitVerseCursor={pane:left,row:target,scrollTop:left.scrollTop};
+  const corresponding=splitVerseRows(right).find(row=>splitVerseNumber(row)===number);
+  moveSplitPane(right,corresponding);
+  main.querySelector('.split-verse-position').textContent=number+'절';
+  if(!corresponding)notify('오른쪽 자료에 '+number+'절이 없어요.');
 }
 function bibleSplitBar(left,right) {
   const pick=(address,isLeft)=>{
@@ -1449,9 +1466,10 @@ function bibleSplitBar(left,right) {
     return '<button type="button" class="btn split-edition-button" data-split-field="edition"'+(isLeft?' data-split-left':'')+
       ' aria-haspopup="dialog" aria-label="'+esc(side+' 역본 선택 · '+text)+'"><small>'+side+'</small><strong>'+esc(text)+'</strong>'+icon('down')+'</button>';
   };
-  return '<div class="bible-split-bar" role="group" aria-label="분할 자료 선택과 절 이동">'+pick(left,true)+pick(right,false)+
-    '<div class="split-verse-controls"><button type="button" class="btn" data-split-verse-step="-1" aria-label="양쪽 이전 절">◀</button>'+
-    '<button type="button" class="btn" data-split-verse-step="1" aria-label="양쪽 다음 절">▶</button></div></div>';
+  return '<div class="bible-split-bar" role="group" aria-label="분할 자료 선택과 절 이동">'+pick(left,true)+
+    '<div class="split-verse-controls"><button type="button" class="btn" data-split-verse-step="-1" aria-label="양쪽 이전 절">'+icon('left')+'</button>'+
+    '<span class="split-verse-position" aria-live="polite">절 이동</span>'+
+    '<button type="button" class="btn" data-split-verse-step="1" aria-label="양쪽 다음 절">'+icon('right')+'</button></div>'+pick(right,false)+'</div>';
 }
 function splitStudyPassage(edition,book,chapter,side,allowed) {
   const mode=originals[edition]?'original':commentaries[edition]?'commentary':'';
