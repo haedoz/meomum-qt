@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=435';
+import {startAppUpdates} from './app-updates.js?v=436';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=435';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=436';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1241,7 +1241,8 @@ function todayRecords(day,calendar=false){
  if(!types.some(([type])=>type===recordView.filter)){recordView.filter=types[0]?.[0]||'묵상';recordView.page=0;}
  const rows=allRows.filter(item=>item.category===recordView.filter);
  const pages=Math.max(1,Math.ceil(rows.length/5));recordView.page=Math.min(recordView.page,pages-1);
- return '<section class="today-records today-records-refined" data-daily-record-view="'+(calendar?'calendar':'today')+'"><header class="row"><h2>'+(calendar?'이날의 기록':'오늘의 기록')+'</h2><span>'+total+'건</span></header>'+(total?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(recordView.filter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(recordView.page*5,recordView.page*5+5).map(item=>{
+ return '<section class="today-records today-records-refined" data-daily-record-view="'+(calendar?'calendar':'today')+'"'+(calendar?' aria-label="선택한 날짜의 기록"':'')+'>'+
+   (calendar?'<hr class="calendar-record-divider">':'<header class="row"><h2>오늘의 기록</h2><span>'+total+'건</span></header>')+(total?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(recordView.filter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(recordView.page*5,recordView.page*5+5).map(item=>{
    const rich = noteRichBody(item.body,item.format);
    return '<article class="today-record-entry" data-record-category="'+item.category+'"><button type="button" class="today-record-item" '+item.attributes+'>'+
      '<span class="today-record-heading"><strong><span class="today-record-symbol">'+icon(item.symbol)+'</span><span>'+esc(item.title)+'</span></strong>'+

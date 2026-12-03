@@ -6140,3 +6140,50 @@ html.android-reflection-focused { overflow-anchor: none; }
     height: 5px;
   }
 }
+
+.calendar-view .calendar-month {
+  padding: clamp(10px, 2.5vw, 20px);
+  border: 1px solid color-mix(in srgb,var(--line) 80%,transparent);
+  border-radius: 21px;
+  background: linear-gradient(155deg,var(--card),color-mix(in srgb,var(--accent-soft) 25%,var(--card)));
+  box-shadow: 0 7px 22px var(--glass-shadow,#0001), inset 0 1px 0 var(--glass-shine);
+}
+.calendar-view .calendar-month-header {
+  gap: 6px;
+  padding: 2px 0 10px;
+}
+.calendar-view .calendar-month-header h2 {
+  font-family: var(--font-ko,var(--sans));
+  letter-spacing: -.04em;
+}
+.calendar-view .calendar-month-actions { --button-height: 32px; --button-pad: 6px; gap: 3px; }
+.calendar-view .calendar-month-actions .btn:is([data-month],.calendar-date-search) { width: 32px; min-width: 32px; }
+.calendar-view .calendar-month .calendar {
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 3px;
+  margin-top: 0;
+  padding-top: 8px;
+  border-color: color-mix(in srgb,var(--line) 74%,transparent);
+}
+.calendar-view .calendar-month .dow {
+  padding-block: 3px 5px;
+  font-size: .6875rem;
+  font-weight: 650;
+}
+.calendar-view .calendar-month .day {
+  min-width: 0;
+  border-radius: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-view .calendar-month .day[aria-current=date] > span:first-child { font-weight: 750; }
+.calendar-view .calendar-month .day[aria-pressed=true] {
+  border-color: color-mix(in srgb,var(--accent-ink) 18%,var(--line));
+  box-shadow: inset 0 1px 0 var(--glass-shine);
+}
+.calendar-view .calendar-month .day[aria-pressed=true] > span:first-child { font-weight: 750; }
+.calendar-record-divider {
+  height: 0;
+  margin: 0 0 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
