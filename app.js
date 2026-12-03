@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=452';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=452';
+import {startAppUpdates} from './app-updates.js?v=453';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=452';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=453';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1376,9 +1376,28 @@ const splitViews=new Set();
 const splitAddresses=new Map();
 let leftSplitStudy;
 splitButton.addEventListener('click',()=>{
-  if(splitViews.has(view))splitViews.delete(view);
-  else splitViews.add(view);
+  const opening=!splitViews.has(view);
+  if(opening)splitViews.add(view);
+  else splitViews.delete(view);
+  const startAtTop=opening&&view==='bible';
+  if(startAtTop){
+    jumpTo=undefined;
+    returnScrollToken++;
+  }
   render();
+  if(!startAtTop)return;
+  const columns=main.querySelector('.bible-split-columns');
+  if(!columns)return;
+  const reset=()=>{
+    if(!columns.isConnected)return;
+    columns.querySelector(':scope > .bible-passage').scrollTop=0;
+    const right=columns.querySelector('.split-reader-scroll');
+    if(right)right.scrollTop=0;
+    window.scrollTo({top:0,behavior:'instant'});
+    lastBibleScrollTop=document.scrollingElement.scrollTop;
+  };
+  reset();
+  requestAnimationFrame(reset);
 });
 const splitPickerLabels={edition:'자료 선택',book:'성경책 선택',chapter:'장 선택',translation:'번역본 선택',commentary:'주석 선택',original:'원전분해 선택'};
 function splitSourceGroups() {
