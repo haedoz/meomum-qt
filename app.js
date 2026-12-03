@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=437';
+import {startAppUpdates} from './app-updates.js?v=438';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=437';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=438';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -179,6 +179,9 @@ const icons = {
   compare:'<rect x="3" y="4" width="12" height="14" rx="2"/><path d="M8 18v1a1 1 0 0 0 1 1h10a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4M6 8h6m-6 4h4"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   filter:'<path d="M4 7h16M7 12h10m-7 5h4"/>',
+  memoVerse:'<path d="M7 4h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z"/><path d="M9 9h6m-6 4h4"/>',
+  memoExpand:'<path d="m9 5 3-3 3 3m-6 14 3 3 3-3"/><rect x="5" y="8" width="14" height="8" rx="2"/><path d="M9 12h6"/>',
+  memoCollapse:'<path d="m9 2 3 3 3-3m-6 20 3-3 3 3"/><rect x="5" y="8" width="14" height="8" rx="2"/><path d="M9 12h6"/>',
   comment:'<path d="M20 11a7 7 0 0 1-7 7H7l-4 3v-9a7 7 0 0 1 7-7h3a7 7 0 0 1 7 6Z"/><path d="M8 11h7m-7 3h4"/>',
   note:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 12h6m-6 4h5"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>',
@@ -1293,7 +1296,7 @@ function chapterMemoToggle(keys) {
   if(!keys?.length)return '';
   const expanded=keys.every(key=>expandedVerseMemos.has(key));
   return '<button type="button" class="chapter-memo-toggle" data-toggle-chapter-memos="'+esc(memoChapterKey(keys[0]))+
-    '" aria-expanded="'+expanded+'" aria-label="'+(expanded?'장 메모 모두 접기':'장 메모 모두 펼치기')+'">'+icon('comment')+icon('down')+'</button>';
+    '" aria-expanded="'+expanded+'" aria-label="'+(expanded?'장 메모 모두 접기':'장 메모 모두 펼치기')+'">'+icon(expanded?'memoCollapse':'memoExpand')+'</button>';
 }
 function setVerseMemoExpanded(button,open) {
   const key=button.dataset.toggleVerseMemo;
@@ -1309,6 +1312,7 @@ function refreshChapterMemoToggle(chapter) {
   for(const control of main.querySelectorAll('[data-toggle-chapter-memos]')){
     if(control.dataset.toggleChapterMemos!==chapter)continue;
     control.setAttribute('aria-expanded',String(open));
+    control.innerHTML=icon(open?'memoCollapse':'memoExpand');
     control.setAttribute('aria-label',open?'장 메모 모두 접기':'장 메모 모두 펼치기');
   }
   return toggles;
@@ -1322,7 +1326,7 @@ function inlineVerseMemo(key,verse,num){
   const appearance=memoAppearance(mark.noteAppearance);
   return '<div class="verse-memo-flag"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
     '><div class="verse-memo-line">'+verse+
-    '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('comment')+'</button></div>'+
+    '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('memoVerse')+'</button></div>'+
     '<section class="verse-memo-preview" data-memo-page="'+esc(key)+'" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 메모</span>'+
     '<div class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+'<span>수정</span></button>'+
     '<button type="button" class="text-action destructive" data-delete-note="'+esc(key)+'" aria-label="메모 삭제">'+icon('trash')+'<span aria-hidden="true">삭제</span></button></div></header>'+
@@ -2642,7 +2646,7 @@ function calendarDaySummary(day) {
   return '<section class="calendar-summaries day-summary" data-date="'+day+'" aria-labelledby="day-summary-heading">'+
     '<header class="day-summary-title"><span class="day-detail-icon">'+icon('calendar')+'</span><div><p class="eyebrow">선택한 날짜</p><h2 id="day-summary-heading"><time datetime="'+day+'">'+longDate(day)+'</time></h2></div></header>'+
     torahCalendarCard(day)+todayRecords(day,true)+
-    (chapters.length?calendarDetail('check','묵상 체크',chapters.length+'장','<div class="calendar-chapter-grid">'+chapters.map(key=>'<button type="button" class="calendar-chapter-pill" data-open-chapter="'+key+'"><span class="chapter-check-mark">✓</span><strong>'+esc(chapterLabel(key))+'</strong>'+icon('right')+'</button>').join('')+'</div>'):'')+
+    (chapters.length?calendarDetail('check','묵상 체크',chapters.length+'장','<div class="calendar-chapter-grid">'+chapters.map(key=>'<button type="button" class="calendar-chapter-pill" data-open-chapter="'+key+'"><span class="chapter-check-mark">'+icon('check')+'</span><strong>'+esc(chapterLabel(key))+'</strong>'+icon('right')+'</button>').join('')+'</div>'):'')+
     (!journals?'<button type="button" class="btn calendar-add-journal" data-nav="journal/'+day+'">'+icon('edit')+' 묵상 노트 쓰기</button>':'')+'</section>';
 }
 const recordFilters = {all:'전체',highlight:'형광펜',note:'메모',journal:'묵상 기록'};
@@ -3689,7 +3693,6 @@ function verseMemoGroups(key) {
 function verseMemoScreen(key) {
   const groups=verseMemoGroups(key);
   const mark=groups.length===1?state.marks[key]:undefined;
-  const appearance=memoAppearance(mark?.noteAppearance)||{style:'fill',color:'#8dc8ef'};
   const context=groups.map(({key,verses})=>{
     const lang=localLanguages[readRef(key).edition]||'ko';
     const quote=recordPassage(key,verses).map(([number,body])=>'<p lang="'+lang+'"><span>'+number+'</span><span>'+esc(body)+'</span></p>').join('');
@@ -3702,9 +3705,6 @@ function verseMemoScreen(key) {
   return '<section class="card verse-memo-page"><header><span class="verse-memo-page-icon">'+icon('comment')+'</span><h1>구절 메모</h1></header>'+
     context+'<form name="verse-note-editor" class="stack" data-verse-memo-key="'+esc(key)+'">'+
     editorField('메모 내용','note',mark?.note,'textarea','id="verse-note" data-reflection-note aria-label="메모 내용" rows="5" placeholder="마음에 남은 생각을 적어보세요."')+
-    '<fieldset class="memo-appearance-picker"><legend>본문의 메모 표시</legend><div class="memo-style-options">'+
-    ['fill','solid','dashed'].map(style=>'<label><input type="radio" name="memoStyle" value="'+style+'" '+(appearance.style===style?'checked':'')+'><span>'+markStyles[style]+'</span></label>').join('')+
-    '</div><label class="memo-color-picker">색상 <input type="color" name="memoColor" value="'+esc(appearance.color)+'"></label></fieldset>'+
     draftNotice()+'<footer class="row verse-note-actions">'+
     (mark?.note?'<button type="button" class="text-action destructive" data-delete-note="'+esc(key)+'">메모 삭제</button>':'')+
     '<button type="button" class="btn primary" data-action="save-note">'+icon('check')+' 저장</button></footer></form></section>';
@@ -3730,9 +3730,8 @@ async function saveVerseNote() {
   button.disabled=true;
   const draft = draftSnapshot(form);
   const groups=verseMemoGroups(form.dataset.verseMemoKey);
-  const appearance=memoAppearance({style:form.elements.memoStyle.value,color:form.elements.memoColor.value});
   const previous=groups.map(({key})=>[key,state.marks[key]?structuredClone(state.marks[key]):undefined]);
-  for(const {key,verses} of groups){const old=state.marks[key];state.marks[key]={...old,note:value,noteFormat,noteAppearance:appearance,noteEnd:verses.at(-1),noteVerses:verses,noteAt:old?.noteAt??new Date().toISOString(),noteDay:old?.noteDay??dateKey()};}
+  for(const {key,verses} of groups){const old=state.marks[key];state.marks[key]={...old,note:value,noteFormat,noteEnd:verses.at(-1),noteVerses:verses,noteAt:old?.noteAt??new Date().toISOString(),noteDay:old?.noteDay??dateKey()};}
   if(!await save()){for(const [key,old] of previous){if(old)state.marks[key]=old;else delete state.marks[key];}button.disabled=false;return;}
   if(lastMarkerEdit?.some(([ref])=>groups.some(group=>group.key===ref)))lastMarkerEdit=undefined;
   finishDraft(form,draft);
