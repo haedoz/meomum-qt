@@ -5911,7 +5911,7 @@ html.android-reflection-focused { overflow-anchor: none; }
 .split-edition-button small { color: var(--muted); font-size: .625rem; white-space: nowrap; }
 .split-edition-button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
 .split-edition-button svg,
-.split-chapter-heading svg { width: 13px; height: 13px; }
+.split-shared-location svg { width: 13px; height: 13px; }
 .split-verse-controls {
   display: flex;
   align-items: center;
@@ -5944,27 +5944,25 @@ html.android-reflection-focused { overflow-anchor: none; }
   overscroll-behavior-y: auto;
 }
 .bible-split-columns > :is(.bible-passage,.split-reader) { scrollbar-width: thin; }
-.split-chapter-heading {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.split-shared-location {
   display: grid;
-  place-items: center;
-  height: 44px;
-  border-bottom: 1px solid var(--line);
-  background: var(--card);
-}
-.bible-split-columns > .bible-passage > .split-chapter-heading { margin-inline: -6px -8px; }
-.split-chapter-heading button {
-  display: inline-flex;
+  grid-template-columns: minmax(0,1fr) auto;
   align-items: center;
-  gap: 5px;
+  justify-items: center;
+  column-gap: 4px;
   min-height: 34px;
-  font: 700 .875rem/1.25 var(--font-ko,var(--sans));
+  padding: 2px 5px;
   border-radius: 8px;
+  font-size: .75rem;
+  line-height: 1.15;
+  white-space: nowrap;
 }
+.split-shared-location .split-verse-position { grid-column: 1 / -1; }
+.reading-split-columns.bible-split-columns > .bible-passage,
+.reading-split-columns.bible-split-columns .split-passage { padding-block-start: 8px !important; }
 .bible-split-columns .split-verse-current { background: var(--accent-soft); border-radius: 7px; }
 @media (max-width: 400px) {
-  .bible-split-bar .split-edition-button { grid-template-columns: auto minmax(0,1fr); }
+  .bible-split-bar .split-edition-button { grid-template-columns: minmax(0,1fr); gap: 1px; justify-items: center; }
+  .split-edition-button strong { max-width: 100%; }
   .split-edition-button svg { display: none; }
 }
