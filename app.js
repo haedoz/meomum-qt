@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=417';
+import {startAppUpdates} from './app-updates.js?v=418';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=417';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=418';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1416,7 +1416,6 @@ function renderSplitReader(focusField,restoreFocus=true) {
   let columns=main.querySelector('.reading-split-columns');
   main.classList.toggle('split-reading',open);
   if(open&&passage){
-    passage.setAttribute('tabindex','0');
     if(!columns){
       columns=document.createElement('div');
       columns.className='reading-split-columns';
@@ -1430,7 +1429,6 @@ function renderSplitReader(focusField,restoreFocus=true) {
   } else {
     if(splitReader.parentElement!==splitWorkspace)main.after(splitReader);
     if(columns&&passage){
-      passage.removeAttribute('tabindex');
       const toolbar=passage.querySelector(':scope > .reading-toolbar');
       if(toolbar)columns.before(toolbar);
       columns.replaceWith(passage);
@@ -4784,7 +4782,7 @@ document.addEventListener('wheel',event=>{
   if (event.ctrlKey) return preventPageZoom(event);
   if (event.cancelable && !modal.open && readerSearchPanel.hidden &&
       Math.abs(event.deltaY)>Math.abs(event.deltaX)) {
-    const pane=event.target.closest?.('.reading-split-columns > .bible-passage,.reading-split-columns .split-reader-scroll');
+    const pane=event.target.closest?.('.reading-split-columns .split-reader-scroll');
     if(pane){
       const unit=event.deltaMode===1?16:event.deltaMode===2?pane.clientHeight:1;
       const delta=event.deltaY*unit;
