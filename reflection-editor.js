@@ -922,6 +922,13 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     row.append(wrapped);
     return wrapped;
   }
+  function ensurePhotoTypingLine() {
+    const last = editor.lastElementChild;
+    if (!last?.matches('.reflection-image-row') || (editor.lastChild !== last && editor.lastChild.textContent.trim())) return;
+    const line = make('div',{'data-photo-typing-line':''});
+    line.append(make('br'));
+    editor.append(line);
+  }
   function decorateAttachments() {
     markEmptyQuotes(editor);
     for (const image of editor.querySelectorAll(attachedPhoto)) {
@@ -940,6 +947,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       }
     }
     decorateLinkCards(editor,true);
+    ensurePhotoTypingLine();
   }
   function movePhoto(image,target,after,separate = false) {
     if (!image.isConnected || image === target) return;
@@ -985,6 +993,15 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     if (!event.target.closest('.reflection-photo, img')) closePanel();
   });
   editor.addEventListener('click',event => {
+    const typingLine = editor.lastElementChild;
+    if (typingLine?.hasAttribute('data-photo-typing-line') && !typingLine.textContent.trim() &&
+        (typingLine.contains(event.target) ||
+          (event.target === editor && event.clientY >= typingLine.getBoundingClientRect().top))) {
+      editor.focus({preventScroll:true});
+      window.getSelection()?.collapse(typingLine,0);
+      remember();
+      return;
+    }
     const deleteLink = event.target.closest('.reflection-link-delete');
     if (deleteLink) {
       const item = deleteLink.closest('.reflection-link-item');
