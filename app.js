@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=440';
+import {startAppUpdates} from './app-updates.js?v=441';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=440';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=441';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1336,7 +1336,7 @@ function inlineVerseMemo(key,verse,num){
   const cards=memos.map(memo=>{
     const token=esc(memo.id?key+'|'+memo.id:key);
     const content=noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>';
-    return '<section class="verse-memo-preview" data-memo-page="'+token+'"><header><span>'+icon('comment')+' 메모</span>'+
+    return '<section class="verse-memo-preview" data-memo-page="'+token+'"><header>'+
       '<div class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'">'+icon('edit')+'<span>수정</span></button>'+
       '<button type="button" class="text-action destructive" data-delete-note="'+token+'" aria-label="메모 삭제">'+icon('trash')+'<span aria-hidden="true">삭제</span></button></div></header>'+
       content+'</section>';
@@ -1344,7 +1344,8 @@ function inlineVerseMemo(key,verse,num){
   return '<div class="verse-memo-flag"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
     '><div class="verse-memo-line">'+verse+
     '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 '+memos.length+'개 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('memoVerse')+'</button></div>'+
-    '<div id="'+id+'" '+(open?'':'hidden')+'>'+cards+'</div></div>';
+    '<section class="verse-memo-group" id="'+id+'" '+(open?'':'hidden')+'><header>'+icon('comment')+
+    ' <span>메모'+(memos.length>1?' '+memos.length+'개':'')+'</span></header>'+cards+'</section></div>';
 }
 main.addEventListener('click',event=>{
   const card=event.target.closest('[data-memo-page]');
@@ -3696,7 +3697,13 @@ function selectionReference(key,verses) {
 function openVerseMemo(groups,id=null) {
   if(!groups.length||!validRef(groups[0].key))return;
   if(modal.open)modal.close();
-  navigate('verse-memo/'+groups[0].key,{verseMemoGroups:groups,verseMemoId:id});
+  const route='verse-memo/'+groups[0].key;
+  const context={verseMemoGroups:groups,verseMemoId:id};
+  if(location.hash==='#'+route){
+    rememberPagePosition();
+    history.pushState({pageKey:crypto.randomUUID(),qtPrevious:true,...context},'','#'+route);
+  }
+  navigate(route,context);
 }
 function showVerseNote(token) {
   const [key,id='']=token.split('|');
@@ -3719,21 +3726,25 @@ function previousVerseMemoList(key,page=0) {
     if(!ranges.length)return [];
     return verseMemoEntries(mark).flatMap(memo=>{
       const verses=noteVerseNumbers(ref,memo);
-      return memo!==current&&ranges.some(group=>group.verses.some(verse=>verses.includes(verse)))?[{ref,memo,verses}]:[];
+      return memo!==current&&ranges.some(group=>group.verses.some(verse=>verses.includes(verse)))?[{ref,memo}]:[];
     });
   }).sort((a,b)=>(b.memo.noteAt||b.memo.noteDay||'').localeCompare(a.memo.noteAt||a.memo.noteDay||''));
   if(!rows.length)return '';
   const pageSize=3;
   const pages=Math.ceil(rows.length/pageSize);
   page=Math.max(0,Math.min(page,pages-1));
-  const cards=rows.slice(page*pageSize,(page+1)*pageSize).map(({ref,memo,verses})=>
-    '<article class="verse-memo-history-card"><header><strong>'+esc(selectionReference(ref,verses))+'</strong>'+
-    (validDay(memo.noteDay)?'<time datetime="'+memo.noteDay+'">'+esc(longDate(memo.noteDay))+'</time>':'')+
-    '</header>'+(noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>')+'</article>').join('');
+  const cards=rows.slice(page*pageSize,(page+1)*pageSize).map(({ref,memo})=>{
+    const token=esc(memo.id?ref+'|'+memo.id:ref);
+    return '<article class="verse-memo-history-card"><header>'+
+      (validDay(memo.noteDay)?'<time datetime="'+memo.noteDay+'">'+esc(longDate(memo.noteDay))+'</time>':'')+
+      '<div class="verse-memo-actions"><button type="button" class="text-action" data-edit-verse-note="'+token+'">'+icon('edit')+' 수정</button>'+
+      '<button type="button" class="text-action destructive" data-delete-note="'+token+'">'+icon('trash')+' 삭제</button></div></header>'+
+      (noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>')+'</article>';
+  }).join('');
   return '<div class="verse-memo-history-heading"><h2>이전 메모</h2><span>'+rows.length+'개</span></div>'+cards+
     (pages>1?'<nav class="verse-memo-history-pages" aria-label="이전 메모 페이지">'+
       '<button type="button" class="btn" data-memo-history-page="'+(page-1)+'" aria-label="이전 페이지" '+(page===0?'disabled':'')+'>'+icon('left')+'</button>'+
-      '<span role="status">'+(page+1)+' / '+pages+'</span>'+
+      '<span role="status" data-memo-current-page="'+page+'">'+(page+1)+' / '+pages+'</span>'+
       '<button type="button" class="btn" data-memo-history-page="'+(page+1)+'" aria-label="다음 페이지" '+(page===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
 }
 function verseMemoScreen(key) {
@@ -4578,7 +4589,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (target.editVerseNote) return showVerseNote(target.editVerseNote);
-  if (target.deleteNote) return confirmItemRemoval('note',target.deleteNote);
+  if (target.deleteNote) return confirmItemRemoval('note',target.deleteNote,undefined,button.closest('[data-verse-memo-history]'));
   if (target.prayerFilter) { prayerFilter = target.prayerFilter; return render(); }
   if(target.commentsKey&&'commentsPage' in target){const page=Number(target.commentsPage);if(Number.isInteger(page)&&page>=0){commentPages.set(target.commentsKey,page);const y=scrollY;render();window.scrollTo({top:y,behavior:'instant'});}return;}
   if(target.attachJournal)return addSelectionToJournal(target.attachJournal);
@@ -6134,17 +6145,17 @@ function saveComment() {
   render();
 }
 let pendingRemoval;
-function confirmItemRemoval(kind,id,day) {
+function confirmItemRemoval(kind,id,day,memoHistory) {
   const labels = {torah:'토라포션 묵상','journal-note':'묵상',journal:'묵상',prayer:state.prayers.some(item=>item.id===id && item.kind==='thought')?'생각 기록':'기도제목',comment:'댓글',year:'새해 말씀',note:'구절 메모',dailyNote:'말씀 묵상',bundle:'구절 모음'};
   const label = labels[kind];
   const details = kind==='journal'?'이 묵상의 내용, 댓글, 담아둔 구절과 QT 체크가 삭제돼요. 같은 날의 다른 묵상은 유지돼요.':
     kind==='torah'?'이 날짜의 토라포션 묵상 내용과 완료 표시가 삭제돼요. 성경 본문과 다른 날짜의 묵상은 유지돼요.':kind==='journal-note'?'선택한 묵상의 내용과 담아둔 구절이 삭제돼요. 같은 날의 다른 묵상은 유지돼요.':kind==='prayer'?'이 게시글의 내용이 함께 삭제돼요.':kind==='note'?reference(id.split('|')[0])+'에 남긴 메모를 삭제할까요?':'이 기록을 삭제할까요?';
-  pendingRemoval = {kind,id,day,label,noteId:activeJournalId};
+  pendingRemoval = {kind,id,day,label,noteId:activeJournalId,memoHistory};
   dialog(label+' 삭제','<p>'+details+'</p><div class="row"><button class="btn" value="cancel">취소</button><button type="button" class="btn danger" data-action="delete-item">삭제 확인</button></div>');
 }
 async function removeItem() {
   if (!pendingRemoval) return;
-  const {kind,id,day,label,noteId} = pendingRemoval;
+  const {kind,id,day,label,noteId,memoHistory} = pendingRemoval;
   const [ref,memoId]=kind==='note'?id.split('|'):[];
   const [container,key] = kind==='torah'?[state.torahNotes,id]:kind==='journal'?[state.journal,id]:kind==='journal-note'?[state.journal[day],'notes']:
     kind==='dailyNote'?[state.dailyNotes,id]:kind==='comment'?[journalEntry(day,noteId),'comments']:kind==='note'?[state.marks,ref]:
@@ -6172,8 +6183,13 @@ async function removeItem() {
     } else if(view==='journal'&&(kind==='journal'||kind==='journal-note'))openSavedList(history.state?.editorOrigin||'today');
     else if(view==='verse-memo'&&kind==='note'){
       const form=main.querySelector('form[data-verse-memo-key]');
-      finishDraft(form,draftSnapshot(form));
-      goBack();
+      if(memoHistory?.isConnected&&form){
+        const page=Number(memoHistory.querySelector('[data-memo-current-page]')?.dataset.memoCurrentPage||0);
+        memoHistory.innerHTML=previousVerseMemoList(form.dataset.verseMemoKey,page);
+      }else{
+        finishDraft(form,draftSnapshot(form));
+        goBack();
+      }
     } else render();
     notify(label+'을 삭제했어요.');
   } else {
