@@ -741,6 +741,10 @@ dialog form > .row:first-child h2 { flex: 1 1 auto; }
   padding: 1px 4px;
 }
 
+.calendar-chapter-detail > summary .day-detail-label { font-size: 12px; font-weight: 550; }
+.calendar-chapter-detail > summary .day-detail-icon { width: 29px; height: 29px; border-radius: 9px; }
+.calendar-chapter-detail > summary .day-detail-icon svg { width: 14px; height: 14px; }
+.calendar-chapter-detail > summary .day-detail-meta { font-size: 10px; }
 .calendar-chapter-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
@@ -766,8 +770,8 @@ dialog form > .row:first-child h2 { flex: 1 1 auto; }
   width: 24px;
   height: 24px;
   border-radius: 9px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: color-mix(in srgb, #789fcd 20%, var(--card));
+  color: color-mix(in srgb, #5080af 62%, var(--ink));
 }
 .calendar-chapter-pill strong { font-size: .8125rem; font-weight: 650; }
 .calendar-chapter-pill svg { width: 13px; height: 13px; }
@@ -6133,3 +6137,5 @@ html.android-reflection-focused { overflow-anchor: none; }
   border: 0;
   border-top: 1px solid var(--line);
 }
+
+.verse-memo-add { margin: 0 0 9px calc(var(--verse-num-width) + var(--verse-number-gap)); }
