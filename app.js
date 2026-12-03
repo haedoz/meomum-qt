@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=433';
+import {startAppUpdates} from './app-updates.js?v=434';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=433';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=434';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -943,10 +943,19 @@ function torahScreen(){
   const day=selectedTorahDay||dateKey(),portion=torahDays[day],note=state.torahNotes[day]||{};
   if(!portion)return heading('DAILY TORAH','매일 토라포션','날짜를 다시 선택해 주세요.')+'<button class="btn" data-nav="calendar">캘린더로 돌아가기</button>';
   const previousDay=adjacentTorahDay(day,-1),nextDay=adjacentTorahDay(day,1),edition=state.reader.edition;
-  const addresses=torahAddresses(portion),markers=activeVerseMarkers();let lastChapter='';
+  const addresses=torahAddresses(portion),markers=activeVerseMarkers();
+  const memoChapters=new Map();
+  for(const address of addresses){
+    const key=edition+'/'+address;
+    if(!state.marks[key]?.note)continue;
+    const chapter=memoChapterKey(key);
+    if(!memoChapters.has(chapter))memoChapters.set(chapter,[]);
+    memoChapters.get(chapter).push(key);
+  }
+  let lastChapter='';
   const passage=addresses.map(address=>{
     const [book,chapter,verse]=address.split('/'),key=edition+'/'+address,body=edition?verseText(key):'';
-    const chapterKey=book+'/'+chapter,head=chapterKey===lastChapter?'':'<h3>'+titles[book]+' '+chapter+'장</h3>';lastChapter=chapterKey;
+    const chapterKey=book+'/'+chapter,head=chapterKey===lastChapter?'':'<h3>'+titles[book]+' '+chapter+'장'+chapterMemoToggle(memoChapters.get(edition+'/'+chapterKey))+'</h3>';lastChapter=chapterKey;
     const marker=markers.get(verseAddress(key))?.mark;
     const verseMarkup='<button type="button" class="verse torah-verse" data-torah-verse="'+key+'" aria-pressed="'+chosen.has(key)+'" aria-label="'+esc(titles[book]+' '+chapter+'장 '+verse+'절 선택')+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+verse+'</span><span class="verse-content">'+markedText(body||'현재 번역본에 이 구절이 없어요.',marker)+'</span></button>';
     return head+inlineVerseMemo(key,verseMarkup,verse);
@@ -1270,13 +1279,46 @@ function bookPickerField(book,label = '성경') {
   return readerPickerField(label,titles[book],'pick-book','성경책 선택');
 }
 const expandedVerseMemos=new Set();
+function memoChapterKey(key) { return key.slice(0,key.lastIndexOf('/')); }
+function chapterMemoKeys(edition,book,chapter,verses) {
+  return Object.keys(verses||{}).map(verse=>[edition,book,chapter,verse].join('/')).filter(key=>state.marks[key]?.note);
+}
+function memoAppearance(value) {
+  return isObject(value)&&['fill','solid','dashed'].includes(value.style)&&validColor(value.color)?value:undefined;
+}
+function chapterMemoToggle(keys) {
+  if(!keys?.length)return '';
+  const expanded=keys.every(key=>expandedVerseMemos.has(key));
+  return '<button type="button" class="chapter-memo-toggle" data-toggle-chapter-memos="'+esc(memoChapterKey(keys[0]))+
+    '" aria-expanded="'+expanded+'" aria-label="'+(expanded?'장 메모 모두 접기':'장 메모 모두 펼치기')+'">'+icon('comment')+icon('down')+'</button>';
+}
+function setVerseMemoExpanded(button,open) {
+  const key=button.dataset.toggleVerseMemo;
+  if(open)expandedVerseMemos.add(key);
+  else expandedVerseMemos.delete(key);
+  button.setAttribute('aria-expanded',String(open));
+  const panel=document.getElementById(button.getAttribute('aria-controls'));
+  if(panel)panel.hidden=!open;
+}
+function refreshChapterMemoToggle(chapter) {
+  const toggles=[...main.querySelectorAll('[data-toggle-verse-memo]')].filter(button=>memoChapterKey(button.dataset.toggleVerseMemo)===chapter);
+  const open=toggles.length>0&&toggles.every(button=>button.getAttribute('aria-expanded')==='true');
+  for(const control of main.querySelectorAll('[data-toggle-chapter-memos]')){
+    if(control.dataset.toggleChapterMemos!==chapter)continue;
+    control.setAttribute('aria-expanded',String(open));
+    control.setAttribute('aria-label',open?'장 메모 모두 접기':'장 메모 모두 펼치기');
+  }
+  return toggles;
+}
 function inlineVerseMemo(key,verse,num){
   const mark=state.marks[key];
   if(!mark?.note)return verse;
   const id='verse-memo-panel-'+encodeURIComponent(key);
   const open=expandedVerseMemos.has(key);
   const content=noteRichBody(mark.note,mark.noteFormat)||'<p>'+esc(mark.note)+'</p>';
-  return '<div class="verse-memo-flag"><div class="verse-memo-line">'+verse+
+  const appearance=memoAppearance(mark.noteAppearance);
+  return '<div class="verse-memo-flag"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
+    '><div class="verse-memo-line">'+verse+
     '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('comment')+'</button></div>'+
     '<section class="verse-memo-preview" data-memo-page="'+esc(key)+'" id="'+id+'" '+(open?'':'hidden')+'><header><span>'+icon('comment')+' 메모</span>'+
     '<div class="verse-memo-actions"><button type="button" class="text-action" data-edit-verse-note="'+esc(key)+'">'+icon('edit')+' 수정</button>'+
@@ -1470,7 +1512,7 @@ function bibleSplitBar(left,right) {
     '<button type="button" class="split-shared-location" data-split-location aria-haspopup="dialog" aria-label="양쪽 성경·장 선택">'+
     '<strong>'+esc(chapterLabel(state.reader.book+'/'+state.reader.chapter))+'</strong>'+icon('down')+
     '<small class="split-verse-position" aria-live="polite" hidden></small></button>'+
-    '<button type="button" class="btn" data-split-verse-step="1" aria-label="양쪽 다음 절">'+icon('right')+'</button></div>'+pick(right,false)+'</div>';
+    '<button type="button" class="btn" data-split-verse-step="1" aria-label="양쪽 다음 절">'+icon('right')+'</button></div>'+pick(right,false)+(leftSplitStudy?'':chapterMemoToggle(chapterMemoKeys(state.reader.edition,state.reader.book,state.reader.chapter,splitSource(state.reader.edition)[state.reader.book]?.[state.reader.chapter])))+'</div>';
 }
 function splitStudyPassage(edition,book,chapter,side,allowed) {
   const mode=originals[edition]?'original':commentaries[edition]?'commentary':'';
@@ -1607,7 +1649,8 @@ function readerScreen() {
     '<article class="reading bible-passage'+(comparison.length?' comparing':'')+'">'+(split?'':'<header class="passage-heading passage-navigation">'+
     '<button class="btn chapter-arrow" data-step="-1" aria-label="위쪽 이전 장" '+(atStart?'disabled':'')+'>'+icon('left')+'</button>'+
     '<div class="passage-title"><strong>'+titles[book]+' '+chapter+'장</strong></div>'+
-    '<button class="btn chapter-arrow" data-step="1" aria-label="위쪽 다음 장" '+(atEnd?'disabled':'')+'>'+icon('right')+'</button></header>')+
+    '<div class="chapter-navigation-end">'+chapterMemoToggle(chapterMemoKeys(edition,book,chapter,verses))+
+    '<button class="btn chapter-arrow" data-step="1" aria-label="위쪽 다음 장" '+(atEnd?'disabled':'')+'>'+icon('right')+'</button></div></header>')+
     (rows || '<p>본문을 불러올 수 없어요. 연결을 확인한 뒤 다시 열어주세요.</p>')+'</article>')+verseActions()+
     (rows?chapterCheckControl(book,chapter):'')+
     '<div class="row"><button class="btn" data-step="-1" '+(atStart?'disabled':'')+'>← 이전 장</button><button class="btn" data-step="1" '+(atEnd?'disabled':'')+'>다음 장 →</button></div>';
@@ -2585,7 +2628,7 @@ function calendarItemActions(edit,remove) {
 }
 function calendarPrayer(prayer) {
   const thought = prayer.kind==='thought';
-  return '<article class="day-detail-item tappable-card">'+cardHit(thought?'생각 기록 열기':'기도 기록 열기','data-nav="prayer/'+prayer.id+'"')+
+  return '<article class="day-detail-item calendar-note-card tappable-card">'+cardHit(thought?'생각 기록 열기':'기도 기록 열기','data-nav="prayer/'+prayer.id+'"')+
     (thought?thoughtCopy(prayer):'<strong>'+esc(prayer.title)+'</strong>'+(noteRichBody(prayer.body,prayer.bodyFormat)||calendarText(prayer.body))+
       (prayer.answer?'<span class="muted">응답 기록</span>'+(noteRichBody(prayer.answer,prayer.answerFormat)||calendarText(prayer.answer)):''))+
     calendarItemActions('data-prayer="'+prayer.id+'"','data-delete-prayer="'+prayer.id+'"')+'</article>';
@@ -2602,12 +2645,12 @@ function calendarDaySummary(day,items,records) {
     const bodies = passage.length?passage.map(([,body])=>body):[savedVerseText(key)].filter(Boolean);
     const markKind = mark.color || mark.highlight ? '형광펜' : mark.underline ? '밑줄' : '메모';
     const kindClass = mark.color || mark.highlight ? 'highlight' : mark.underline ? 'underline' : 'note';
-    const content = isNote ? calendarText(mark.note) :
+    const content = isNote ? '<div class="calendar-memo-body">'+(noteRichBody(mark.note,mark.noteFormat)||calendarText(mark.note))+'</div>' :
       '<blockquote class="calendar-quote-body">'+bodies.map(body=>'<p>'+markedText(body,mark)+'</p>').join('')+'</blockquote>';
     return '<article class="calendar-mark-card tappable-card '+kindClass+'">'+
       (verseText(key)?cardHit('본문에서 읽기','data-visit="'+key+'"'):'')+
       '<div class="row calendar-mark-header">'+
-      '<span class="reading-badge">'+esc(selectionReference(key,verses))+' · '+esc(editionLabel(readRef(key).edition))+'</span>'+
+      '<span class="reading-badge">'+icon(isNote?'comment':'marker')+esc(selectionReference(key,verses))+' · '+esc(editionLabel(readRef(key).edition))+'</span>'+
       '<span class="mark-kind-pill '+kindClass+'">'+markKind+'</span>'+
       '</div>'+
       content+
@@ -3617,6 +3660,7 @@ function updateMark(key,property,value) {
       delete mark.noteEnd;
       delete mark.noteVerses;
       delete mark.noteFormat;
+      delete mark.noteAppearance;
     }
   }
   if (!mark.note && !mark.color && !mark.highlight && !mark.underline) delete state.marks[key];
@@ -3681,6 +3725,7 @@ function verseMemoGroups(key) {
 function verseMemoScreen(key) {
   const groups=verseMemoGroups(key);
   const mark=groups.length===1?state.marks[key]:undefined;
+  const appearance=memoAppearance(mark?.noteAppearance)||{style:'fill',color:'#8dc8ef'};
   const context=groups.map(({key,verses})=>{
     const lang=localLanguages[readRef(key).edition]||'ko';
     const quote=recordPassage(key,verses).map(([number,body])=>'<p lang="'+lang+'"><span>'+number+'</span><span>'+esc(body)+'</span></p>').join('');
@@ -3693,6 +3738,9 @@ function verseMemoScreen(key) {
   return '<section class="card verse-memo-page"><header><span class="verse-memo-page-icon">'+icon('comment')+'</span><h1>구절 메모</h1></header>'+
     context+'<form name="verse-note-editor" class="stack" data-verse-memo-key="'+esc(key)+'">'+
     editorField('메모 내용','note',mark?.note,'textarea','id="verse-note" data-reflection-note aria-label="메모 내용" rows="5" placeholder="마음에 남은 생각을 적어보세요."')+
+    '<fieldset class="memo-appearance-picker"><legend>본문의 메모 표시</legend><div class="memo-style-options">'+
+    ['fill','solid','dashed'].map(style=>'<label><input type="radio" name="memoStyle" value="'+style+'" '+(appearance.style===style?'checked':'')+'><span>'+markStyles[style]+'</span></label>').join('')+
+    '</div><label class="memo-color-picker">색상 <input type="color" name="memoColor" value="'+esc(appearance.color)+'"></label></fieldset>'+
     draftNotice()+'<footer class="row verse-note-actions">'+
     (mark?.note?'<button type="button" class="text-action destructive" data-delete-note="'+esc(key)+'">메모 삭제</button>':'')+
     '<button type="button" class="btn primary" data-action="save-note">'+icon('check')+' 저장</button></footer></form></section>';
@@ -3718,8 +3766,9 @@ async function saveVerseNote() {
   button.disabled=true;
   const draft = draftSnapshot(form);
   const groups=verseMemoGroups(form.dataset.verseMemoKey);
+  const appearance=memoAppearance({style:form.elements.memoStyle.value,color:form.elements.memoColor.value});
   const previous=groups.map(({key})=>[key,state.marks[key]?structuredClone(state.marks[key]):undefined]);
-  for(const {key,verses} of groups){const old=state.marks[key];state.marks[key]={...old,note:value,noteFormat,noteEnd:verses.at(-1),noteVerses:verses,noteAt:old?.noteAt??new Date().toISOString(),noteDay:old?.noteDay??dateKey()};}
+  for(const {key,verses} of groups){const old=state.marks[key];state.marks[key]={...old,note:value,noteFormat,noteAppearance:appearance,noteEnd:verses.at(-1),noteVerses:verses,noteAt:old?.noteAt??new Date().toISOString(),noteDay:old?.noteDay??dateKey()};}
   if(!await save()){for(const [key,old] of previous){if(old)state.marks[key]=old;else delete state.marks[key];}button.disabled=false;return;}
   if(lastMarkerEdit?.some(([ref])=>groups.some(group=>group.key===ref)))lastMarkerEdit=undefined;
   finishDraft(form,draft);
@@ -3807,6 +3856,7 @@ function validatedBackup(payload) {
       markAt:typeof mark.markAt==='string'?mark.markAt:undefined,noteAt:typeof mark.noteAt==='string'?mark.noteAt:undefined,group:validId(mark.group)?mark.group:undefined,markDay:validDay(mark.markDay)?mark.markDay:undefined,
       noteDay:validDay(mark.noteDay)?mark.noteDay:undefined,noteVerses:mark.noteVerses,
       noteFormat:validReflectionFormat(mark.noteFormat,mark.note)?mark.noteFormat:undefined,
+      noteAppearance:memoAppearance(mark.noteAppearance),
       noteEnd:Number.isInteger(mark.noteEnd) && mark.noteEnd>=readRef(key).verse && mark.noteEnd<=500?mark.noteEnd:undefined};
   }
   if (isObject(input.reader)) {
@@ -4469,14 +4519,17 @@ document.addEventListener('click',async event => {
   if (target.openChapter) return openChapter(target.openChapter);
   if (target.checkChapter) return toggleChapter(target.checkChapter);
   if (target.displayStep) return stepDisplay(button);
+  if(target.toggleChapterMemos){
+    const toggles=refreshChapterMemoToggle(target.toggleChapterMemos);
+    const open=button.getAttribute('aria-expanded')!=='true';
+    toggles.forEach(toggle=>setVerseMemoExpanded(toggle,open));
+    refreshChapterMemoToggle(target.toggleChapterMemos);
+    return;
+  }
   if(target.toggleVerseMemo){
-    const key=target.toggleVerseMemo;
-    const open=!expandedVerseMemos.has(key);
-    if(open)expandedVerseMemos.add(key);else expandedVerseMemos.delete(key);
-    button.setAttribute('aria-expanded',String(open));
-    const panel=document.getElementById(button.getAttribute('aria-controls'));
-    if(panel)panel.hidden=!open;
-      return;
+    setVerseMemoExpanded(button,!expandedVerseMemos.has(target.toggleVerseMemo));
+    refreshChapterMemoToggle(memoChapterKey(target.toggleVerseMemo));
+    return;
   }
   if (target.editVerseNote) return showVerseNote(target.editVerseNote);
   if (target.deleteNote) return confirmItemRemoval('note',target.deleteNote);
