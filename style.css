@@ -5511,20 +5511,27 @@ dialog.reflection-photo-preview::backdrop {
 .calendar-newyear-link svg { width: 15px; height: 15px; }
 
 .chapter-stats {
-  --stats-color: color-mix(in srgb,var(--accent-ink) 80%,var(--card));
-  padding: clamp(12px, 3vw, 24px);
+  --stats-color: color-mix(in srgb,#528f7e 70%,var(--accent-ink));
+  --stats-tint: color-mix(in srgb,var(--stats-color) 8%,var(--card));
+  padding: clamp(15px, 3vw, 28px);
+  border-radius: 20px;
+  background: linear-gradient(155deg,var(--stats-tint),var(--card) 65%);
 }
-.chapter-stats-top { gap: 8px; }
-.chapter-stats-top h2 {
+.chapter-stats-section,
+.stats-book-checks { margin-block-start: clamp(22px, 4vw, 34px); }
+.chapter-stats-top { gap: 8px; margin-block-end: 12px; }
+.chapter-stats-top h2,
+.stats-book-checks > h2 {
   min-width: 0;
-  font: 700 1rem/1.3 var(--sans);
+  font: 700 clamp(1rem, 3vw, 1.25rem)/1.3 var(--sans);
+  letter-spacing: -.025em;
 }
 .chapter-stats-periods {
   flex: none;
   display: flex;
   gap: 3px;
-  padding: 3px;
-  border-radius: 10px;
+  padding: 4px;
+  border-radius: 12px;
   background: var(--soft);
 }
 .chapter-stats-periods button {
@@ -5541,9 +5548,9 @@ dialog.reflection-photo-preview::backdrop {
   box-shadow: 0 1px 4px #0002;
 }
 .chapter-stats-range {
-  margin: 14px 0 18px;
-  padding: 10px 0;
-  border-block: 1px solid var(--line);
+  margin: 0 0 22px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
 }
 .chapter-stats-range .btn {
   width: 34px;
@@ -5554,7 +5561,8 @@ dialog.reflection-photo-preview::backdrop {
 .chapter-stats-range > div { display: grid; text-align: center; }
 .chapter-stats-range span { color: var(--muted); font-size: .8125rem; }
 .chapter-stats-range strong {
-  font-size: 1.5rem;
+  font-size: clamp(1.75rem, 5vw, 2.6rem);
+  letter-spacing: -.045em;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
@@ -5579,7 +5587,8 @@ dialog.reflection-photo-preview::backdrop {
   display: flex;
   align-items: end;
   justify-content: center;
-  height: 116px;
+  height: clamp(120px, 22vw, 190px);
+  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%);
   border-bottom: 1px solid var(--line);
   padding-top: 20px;
 }
@@ -5587,8 +5596,8 @@ dialog.reflection-photo-preview::backdrop {
   position: relative;
   width: min(65%,40px);
   height: calc(100% * var(--level));
-  border-radius: 6px 6px 0 0;
-  background: var(--stats-color);
+  border-radius: 7px 7px 2px 2px;
+  background: linear-gradient(to top,var(--stats-color),color-mix(in srgb,var(--stats-color) 73%,var(--card)));
 }
 .chapter-stat-bar-fill span {
   position: absolute;
@@ -5606,15 +5615,15 @@ dialog.reflection-photo-preview::backdrop {
 .chapter-stat-day {
   display: grid;
   place-content: center;
-  min-height: 38px;
-  border-radius: 6px;
+  min-height: 42px;
+  border-radius: 8px;
   background: color-mix(in srgb,var(--stats-color) calc(45% * var(--level)),var(--soft));
   color: var(--ink);
   font-size: .75rem;
   line-height: 1.2;
 }
 .chapter-stat-day small { color: var(--muted); font-size: .625rem; }
-.chapter-stats-year { display: grid; gap: 7px; }
+.chapter-stats-year { display: grid; gap: 9px; }
 .chapter-stat-month {
   display: grid;
   grid-template-columns: 2.3rem minmax(0,1fr) 3em;
@@ -5635,8 +5644,9 @@ dialog.reflection-photo-preview::backdrop {
   position: absolute;
   inset-inline-start: calc(100% * var(--level));
   top: 50%;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 0 2px var(--card);
   border-radius: 50%;
   background: var(--stats-color);
   transform: translate(-50%,-50%);

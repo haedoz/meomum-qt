@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=420';
+import {startAppUpdates} from './app-updates.js?v=421';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=420';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=421';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -155,6 +155,7 @@ async function changeGhDeviceVisibility(id,removed){
 }
 
 const icons = {
+  statistics:'<path d="M3 3v16a2 2 0 0 0 2 2h16M8 16v-3m5 3V8m5 8V5"/>',
   recordExtras:'<rect x="4" y="4" width="6" height="6" rx="2"/><rect x="14" y="4" width="6" height="6" rx="2"/><rect x="4" y="14" width="6" height="6" rx="2"/><path d="M17 14v6m-3-3h6"/>',
   spiritFlame:'<path d="M13 3c1 5-4 6-3 10 2-1 3-3 3-4 4 3 6 5 6 8a7 7 0 0 1-14 0c0-4 3-7 8-14Z"/>',
   brandBook:'<path d="m12 7-8-4v14l8 4 8-4V3l-8 4Zm0 0v14M6 8v6m3-5v6M16 5v6l2-1V4"/>',
@@ -2202,30 +2203,11 @@ function readingProgress(canon,year = '',excludeDay = '') {
   return {counts,rounds,remaining,today:daily.get(dateKey()) ?? new Set()};
 }
 function readingScreen() {
-  const isBookChecks = location.hash === '#book-checks';
-  const tabs = '<nav class="settings-tabs reading-tabs" role="group" aria-label="체크 분류">'+
-    '<button type="button" data-action="set-reading-tab" data-tab="reading" aria-pressed="'+(!isBookChecks)+'">'+icon('check')+'<span>묵상 일독 체크</span></button>'+
-    '<button type="button" data-action="set-reading-tab" data-tab="book-checks" aria-pressed="'+(isBookChecks)+'">'+icon('book')+'<span>성경책별 체크</span></button>'+
-    '</nav>';
-
-  if (isBookChecks) {
-    const year = selectedTrackerYear();
-    const yearLabel = year?year+'년':'전체 연도';
-    const {counts} = readingProgress([],year);
-    const bookLabel = trackerBook?titles[trackerBook]:'책 바로 선택';
-    return heading('READING','통독 체크','일독 계획과 성경책별 묵상 기록을 관리해요.')+
-      tabs +
-      '<div class="reading-book-filters">'+readerPickerField('연도',yearLabel,'pick-tracker-year','연도 선택')+
-      readerPickerField('성경책',bookLabel,'pick-tracker-book','성경책 선택')+'</div>'+
-      (trackerBook?bookChecksDetail(trackerBook,yearLabel,counts):bookChecksOverview(yearLabel,counts));
-  }
-
   const canon = canonChapters();
   const {counts,rounds,remaining,today} = readingProgress(canon);
   const progress = canon.length-remaining.length;
   const percent = canon.length ? (progress/canon.length*100).toFixed(1) : '0.0';
-  return heading('READING','통독 체크','일독 계획과 성경책별 묵상 기록을 관리해요.')+
-    tabs +
+  return heading('READING','통독 체크','일독 계획과 진행률을 확인해요.')+
     '<section class="card reading-progress"><div class="row"><h2>누적 일독 · '+String(rounds+1)+'회차</h2><span class="reading-badge">일독 완료 '+rounds+'회</span></div>'+
     '<div class="row reading-count"><strong>'+progress+' <small>/ '+canon.length+'장</small></strong><span>'+percent+'%</span></div>'+
     '<progress max="'+Math.max(1,canon.length)+'" value="'+progress+'" aria-label="현재 일독 진행률"></progress>'+
@@ -2240,8 +2222,16 @@ function selectedTrackerYear() {
   if (trackerYear==='' || trackerYears().includes(trackerYear)) return trackerYear;
   return dateKey().slice(0,4);
 }
-function bookChecksScreen() {
-  return readingScreen();
+function bookChecksSection() {
+  const year=selectedTrackerYear();
+  const yearLabel=year?year+'년':'전체 연도';
+  const {counts}=readingProgress([],year);
+  const bookLabel=trackerBook?titles[trackerBook]:'책 바로 선택';
+  return '<section class="stats-book-checks" aria-labelledby="stats-book-checks-title">'+
+    '<h2 id="stats-book-checks-title">성경책별 체크</h2>'+
+    '<div class="reading-book-filters">'+readerPickerField('연도',yearLabel,'pick-tracker-year','연도 선택')+
+    readerPickerField('성경책',bookLabel,'pick-tracker-book','성경책 선택')+'</div>'+
+    (trackerBook?bookChecksDetail(trackerBook,yearLabel,counts):bookChecksOverview(yearLabel,counts))+'</section>';
 }
 function bookChecksProgress(label,yearLabel,visited,total) {
   const percent = total ? (visited/total*100).toFixed(1) : '0.0';
@@ -3012,13 +3002,13 @@ function chapterStatistics() {
     month?'<div class="chapter-stats-weekdays" aria-hidden="true">'+chapterStatsDays.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
       '<ul class="chapter-stats-month" aria-label="날짜별 체크 장 수" style="--start-column:'+(start.getDay()+1)+'">'+cells+'</ul>':
       '<ul class="chapter-stats-year" aria-label="월별 체크 장 수">'+cells+'</ul>';
-  return '<section class="card chapter-stats" aria-labelledby="chapter-stats-title"><div class="row chapter-stats-top"><h2 id="chapter-stats-title">성경 읽기 통계</h2>'+
+  return '<section class="chapter-stats-section" aria-labelledby="chapter-stats-title"><header class="row chapter-stats-top"><h2 id="chapter-stats-title">성경 통독 통계</h2>'+
     '<div class="chapter-stats-periods" role="group" aria-label="통계 기간">'+Object.entries(chapterStatsPeriods).map(([key,label])=>
-      '<button type="button" data-chapter-stats-period="'+key+'" aria-pressed="'+(key===chapterStatsPeriod)+'">'+label+'</button>').join('')+'</div></div>'+
-    '<div class="row chapter-stats-range"><button type="button" class="btn" data-chapter-stats-step="-1" aria-label="이전 기간">'+icon('left')+'</button>'+
+      '<button type="button" data-chapter-stats-period="'+key+'" aria-pressed="'+(key===chapterStatsPeriod)+'">'+label+'</button>').join('')+'</div></header>'+
+    '<div class="card chapter-stats"><div class="row chapter-stats-range"><button type="button" class="btn" data-chapter-stats-step="-1" aria-label="이전 기간">'+icon('left')+'</button>'+
     '<div aria-live="polite"><span>'+title+'</span><strong>'+total.toLocaleString('ko-KR')+'장</strong></div>'+
     '<button type="button" class="btn" data-chapter-stats-step="1" aria-label="다음 기간" '+(dateKey(end)>dateKey()?'disabled':'')+'>'+icon('right')+'</button></div>'+
-    chart+(total?'':'<p class="chapter-stats-empty muted">이 기간에 체크한 장이 없어요.</p>')+'</section>';
+    chart+(total?'':'<p class="chapter-stats-empty muted">이 기간에 체크한 장이 없어요.</p>')+'</div></section>';
 }
 function recordsScreen() {
   const journalCount = allJournalEntries().filter(([,entry])=>hasJournalContent(entry)).length+Object.keys(state.torahNotes).filter(torahNoteExists).length;
@@ -3030,14 +3020,14 @@ function recordsScreen() {
       ['journals','comment','묵상 기록',journalCount+'건'],
       ['prayers','prayer','기도 노트','기도 중 '+(prayers.length-answered)+'건 · 응답 '+answered+'건'],
       ['thoughts','thoughtBulb','생각 노트',thoughts+'건'],
-      ['reading','check','통독 체크','일독 계획 · 성경책별 기록'],
+      ['reading','check','통독 체크','일독 계획 · 진행률'],
     ].map(([route,symbol,label,detail])=>'<button class="record-shortcut" data-nav="'+route+'">'+icon(symbol)+'<strong>'+label+'</strong><span>'+detail+'</span></button>').join('')+'</div>'+
     (state.verseBundles.length?'<div class="section-head"><h2>구절 모음</h2></div>'+state.verseBundles.map(bundle=>
       '<article class="card row"><button type="button" class="record-open" data-open-verse-bundle="'+bundle.id+'">'+
       '<strong>'+esc(reference(bundle.verses[0].ref))+' · '+bundle.verses.length+'구절</strong>'+
       '<span class="muted">'+esc(bundle.day)+'</span></button><button type="button" class="text-action destructive" '+
       'data-remove-verse-bundle="'+bundle.id+'">삭제</button></article>').join(''):'')+
-    chapterStatistics();
+    chapterStatistics()+bookChecksSection();
 }
 function settingsScreen() {
   const tabs = Object.entries(settingsSections).map(([id,[label]])=>
@@ -3223,7 +3213,7 @@ function bundlesScreen() {
 function render(studyFromSelection = false) {
   clearTorahTapFeedback();
   flushReadingBookmark();
-  const screens = {'verse-memo':verseMemoScreen,'torah-schedule':torahScheduleScreen,torah:torahScreen,'torah-notes':torahNotesScreen,'hebrew-guide':hebrewGuideScreen,atlas:libraryScreen,'seven-study':sevenStudyScreen,'bible-map':()=>atlasScreen(address=>{const edition=[state.reader.edition,...Object.keys(editions)].find(id=>verseText(id+'/'+address));return edition?verseText(edition+'/'+address):'';}),today:todayScreen,'today-reading':todayReadingScreen,bible:readerScreen,calendar:calendarScreen,thoughts:thoughtsScreen,journals:journalsScreen,records:recordsScreen,bundles:bundlesScreen,settings:settingsScreen,prayers:prayersScreen,newyear:newYearScreen,journal:journalScreen,prayer:prayerScreen,reading:readingScreen,'book-checks':bookChecksScreen,commentary:()=>studyScreen('commentary'),original:()=>studyScreen('original'),'prayer-edit':prayerEditorScreen};
+  const screens = {'verse-memo':verseMemoScreen,'torah-schedule':torahScheduleScreen,torah:torahScreen,'torah-notes':torahNotesScreen,'hebrew-guide':hebrewGuideScreen,atlas:libraryScreen,'seven-study':sevenStudyScreen,'bible-map':()=>atlasScreen(address=>{const edition=[state.reader.edition,...Object.keys(editions)].find(id=>verseText(id+'/'+address));return edition?verseText(edition+'/'+address):'';}),today:todayScreen,'today-reading':todayReadingScreen,bible:readerScreen,calendar:calendarScreen,thoughts:thoughtsScreen,journals:journalsScreen,records:recordsScreen,bundles:bundlesScreen,settings:settingsScreen,prayers:prayersScreen,newyear:newYearScreen,journal:journalScreen,prayer:prayerScreen,reading:readingScreen,'book-checks':recordsScreen,commentary:()=>studyScreen('commentary'),original:()=>studyScreen('original'),'prayer-edit':prayerEditorScreen};
   if(location.hash==='#spirit-study'){studyLibraryAction({studySection:'spirits'});history.replaceState(history.state,'','#seven-study');}
   const hash = location.hash==='#search'?'bible':(location.hash.slice(1) || state.menuOrder[0]);
   const memoKey=hash.startsWith('verse-memo/')&&validRef(hash.slice(11))?hash.slice(11):'';
@@ -3843,11 +3833,6 @@ const actions = {
     recordPage = 0;
     render();
   },
-  'set-reading-tab'() {
-    const btn = event.target.closest('[data-tab]');
-    const tab = btn?.dataset.tab || 'reading';
-    navigate(tab);
-  },
   'pick-tracker-year'() { showTrackerPicker('year'); },
   'pick-tracker-book'() { showTrackerPicker('book'); },
   'tracker-overview'() {
@@ -4166,8 +4151,9 @@ function showBookChecksDetail(book) {
   if (!Object.hasOwn(titles,book)) return;
   trackerBook = book;
   render();
-  window.scrollTo(0,0);
-  main.querySelector('#book-checks-heading')?.focus({preventScroll:true});
+  const heading=main.querySelector('#book-checks-heading');
+  heading?.scrollIntoView({block:'nearest'});
+  heading?.focus({preventScroll:true});
 }
 function showEditionPicker() {
   if (view!=='bible' || !state.reader.edition) return;
