@@ -5063,7 +5063,7 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
   min-width: 0;
   margin-block: 5px 9px;
 }
-.reading-split-columns > .bible-passage { margin: 0; min-width: 0; }
+.reading-split-columns > .bible-passage { position: relative; margin: 0; min-width: 0; }
 .split-reader {
   position: relative;
   min-width: 0;
@@ -5071,6 +5071,13 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
+}
+.split-verse-scroll-room {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
 }
 .split-reader-scroll {
   position: absolute;

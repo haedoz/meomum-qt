@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=456';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=456';
+import {startAppUpdates} from './app-updates.js?v=457';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=456';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=457';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1520,7 +1520,16 @@ function splitVerseTop(pane) {
 function moveSplitPane(pane,row) {
   pane.querySelector('.split-verse-current')?.classList.remove('split-verse-current');
   if(!row)return;
-  pane.scrollTop+=row.getBoundingClientRect().top-splitVerseTop(pane);
+  const targetTop=pane.scrollTop+row.getBoundingClientRect().top-splitVerseTop(pane);
+  pane.querySelector(':scope > .split-verse-scroll-room')?.remove();
+  if(state.alignVerseAtTop===true&&targetTop>pane.scrollHeight-pane.clientHeight){
+    const room=document.createElement('span');
+    room.className='split-verse-scroll-room';
+    room.setAttribute('aria-hidden','true');
+    room.style.insetBlockStart=Math.ceil(targetTop+pane.clientHeight-1)+'px';
+    pane.append(room);
+  }
+  pane.scrollTop=targetTop;
   row.classList.add('split-verse-current');
 }
 function stepSplitVerse(direction) {
