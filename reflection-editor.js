@@ -423,7 +423,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     const saved = (toolRange||range)?.cloneRange();
     toolRange = undefined;
     lastSelectedRange = undefined;
-    editor.focus({preventScroll:true});
+    if(document.activeElement!==editor)editor.focus({preventScroll:true});
     const selection = window.getSelection();
     const target = saved && editor.contains(saved.commonAncestorContainer) ? saved : document.createRange();
     if (target !== saved) {
@@ -497,7 +497,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       const top=viewport?.offsetTop||0;
       const bottom=top+(viewport?.height||window.innerHeight);
       const header=document.querySelector('.top')?.getBoundingClientRect();
-      const upper=Math.max(top,header&&header.bottom<bottom?header.bottom:top)+12;
+      const headerBottom=header&&header.bottom<bottom?header.bottom:top;
+      const dockBounds=dockSlot.hidden?null:dockSlot.getBoundingClientRect();
+      const stickyBottom=dockBounds&&dockBounds.top<=headerBottom+12&&dockBounds.bottom<bottom?dockBounds.bottom:top;
+      const upper=Math.max(top,headerBottom,stickyBottom)+12;
       const lower=bottom-20;
       const delta=(box,start,end)=>{
         if(box.top<start)return box.top-start;
@@ -573,7 +576,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       revealFormattedSelection();
       return;
     }
-    const same = name === 'fontSize' || name === 'formatBlock' ? String(current).toLowerCase() === value :
+    const same = name === 'formatBlock' ? String(current).toLowerCase() === value :
       normalize(highlight?.style?.backgroundColor || current) === normalize(value);
     document.execCommand(name,false,same ? reset : value);
     sync();
@@ -867,7 +870,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
 
   if (!attachmentsOnly) {
     menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => toggleValue('formatBlock',value,'p'));
-    menu('글자 크기','크기',[['5','더 크게','type-title'],['4','크게','type-heading'],['3','보통','type-body'],['2','작게','type-small']],value => toggleValue('fontSize',value,'3'));
     function removeQuoteStyle(selection,quote) {
       if (!selection.rangeCount) return;
       const selected = selection.getRangeAt(0);

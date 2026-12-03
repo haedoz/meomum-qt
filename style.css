@@ -4405,7 +4405,13 @@ textarea.reflection-source[hidden],
   background: transparent !important;
   min-width: 0;
 }
-.reflection-toolbar-slot { min-width: 0; }
+.reflection-toolbar-slot {
+  position: sticky;
+  top: calc(var(--top-bar-height) + env(safe-area-inset-top));
+  z-index: 5;
+  min-width: 0;
+}
+dialog .reflection-toolbar-slot { top: 0; }
 .reflection-toolbar-slot[hidden] { display: none; }
 .reflection-toolbar-slot[hidden] + .reflection-editor-body[contenteditable=true] {
   border-top: 1px solid var(--line);
@@ -4601,7 +4607,6 @@ textarea.reflection-source[hidden],
   color: var(--ink);
 }
 .reflection-choice-preview[data-preview^="type-"]::before { content: '가'; }
-.reflection-choice-preview[data-preview=type-small] { font-size: 10px; }
 .reflection-choice-preview[data-preview=type-heading] { font-size: 15px; font-weight: 650; }
 .reflection-choice-preview[data-preview=type-title] { font-size: 19px; font-weight: 700; }
 .reflection-choice-preview[data-preview^="quote-"]::after {
