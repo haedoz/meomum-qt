@@ -5209,20 +5209,19 @@ dialog.reflection-photo-preview::backdrop {
 }
 .reflection-photo-preview > .reflection-preview-close {
   position: absolute;
-  inset: -12px -1px auto auto;
-  transform: translateY(-100%);
+  inset: 7px 7px auto auto;
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
   margin: 0;
-  border: 1px solid #ffffff38;
+  padding: 0;
+  border: 1px solid #ffffff80;
   border-radius: 50%;
-  background: #ffffff20;
-  color: #fff;
-  font: 400 23px/1 var(--sans);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  background: #fff;
+  color: #b71931;
+  box-shadow: 0 1px 5px #27102438;
+  font: 600 18px/1 system-ui, sans-serif;
 }
 
 .reflection-photo-settings {
@@ -5241,11 +5240,6 @@ dialog.reflection-photo-preview::backdrop {
 }
 .reflection-record-body img:not(.reflection-link-thumbnail),
 .reflection-editor-body[aria-readonly=true] img:not(.reflection-link-thumbnail) { cursor: zoom-in; }
-.reflection-photo-preview > .reflection-preview-close {
-  inset: 7px 7px auto auto;
-  transform: none;
-  background: #1d212bd4;
-}
 .split-right-header { position: sticky; top: 0; z-index: 2; background: var(--card); }
 .reader-view.split-reading {
   --split-toolbar-height: 50px;
