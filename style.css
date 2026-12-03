@@ -5904,15 +5904,14 @@ html.android-reflection-focused { overflow-anchor: none; }
 }
 .bible-split-bar .split-edition-button {
   display: grid;
-  grid-template-columns: auto minmax(0,1fr) auto;
-  justify-content: stretch;
+  grid-template-columns: minmax(0,max-content) auto;
+  justify-content: center;
   gap: 6px;
   width: 100%;
   min-width: 0;
   --button-pad: clamp(5px,1vw,10px);
   text-align: start;
 }
-.split-edition-button small { color: var(--muted); font-size: .625rem; white-space: nowrap; }
 .split-edition-button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
 .split-edition-button svg,
 .split-shared-location svg { width: 13px; height: 13px; }

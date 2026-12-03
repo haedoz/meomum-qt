@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=447';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=450';
+import {startAppUpdates} from './app-updates.js?v=451';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=450';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=451';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1534,7 +1534,7 @@ function bibleSplitBar(left,right) {
     const text=commentaries[address.edition]?.label||originals[address.edition]?.label||editionLabel(address.edition);
     const side=isLeft?'왼쪽':'오른쪽';
     return '<button type="button" class="btn split-edition-button" data-split-field="edition"'+(isLeft?' data-split-left':'')+
-      ' aria-haspopup="dialog" aria-label="'+esc(side+' 역본 선택 · '+text)+'"><small>'+side+'</small><strong>'+esc(text)+'</strong>'+icon('down')+'</button>';
+      ' aria-haspopup="dialog" aria-label="'+esc(side+' 역본 선택 · '+text)+'"><strong>'+esc(text)+'</strong>'+icon('down')+'</button>';
   };
   const memo=leftSplitStudy?'':chapterMemoToggle(chapterMemoKeys(state.reader.edition,state.reader.book,state.reader.chapter,splitSource(state.reader.edition)[state.reader.book]?.[state.reader.chapter]));
   return '<div class="bible-split-bar" role="group" aria-label="분할 자료 선택과 절 이동">'+
