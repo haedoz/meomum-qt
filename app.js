@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=410';
+import {startAppUpdates} from './app-updates.js?v=411';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=410';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=411';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1350,7 +1350,7 @@ function showSplitPicker(field,left=false) {
   form.dataset.splitPicker=field;
   form.dataset.splitSide=left?'left':'right';
 }
-function selectSplitOption(value) {
+function selectSplitOption(value,restoreFocus) {
   const form=modal.querySelector('form[name=split-reading-picker]');
   const field=form?.dataset.splitPicker;
   const left=form?.dataset.splitSide==='left';
@@ -1384,7 +1384,7 @@ function selectSplitOption(value) {
     leftSplitStudy=address;
     render();
     main.querySelector('[data-split-left][data-split-field="'+field+'"]')?.focus({preventScroll:true});
-  }else renderSplitReader(field);
+  }else renderSplitReader(field,restoreFocus);
 }
 function stepSplitChapter(direction,left=false) {
   const address=left?leftSplitStudy:splitAddresses.get(view);
@@ -1404,7 +1404,7 @@ function splitStudyPassage(edition,book,chapter,side,allowed) {
   const mode=originals[edition]?'original':commentaries[edition]?'commentary':'';
   return mode?studyPassage(mode,book,chapter,splitSource(edition)[book]?.[chapter]||{},side,allowed):'';
 }
-function renderSplitReader(focusField) {
+function renderSplitReader(focusField,restoreFocus=true) {
   const available=['bible','torah'].includes(view)&&Boolean(state.reader.edition);
   const open=available&&splitViews.has(view);
   splitButton.hidden=!available;
@@ -1469,7 +1469,7 @@ function renderSplitReader(focusField) {
     (content||'<p class="muted">선택한 범위의 자료가 없어요.</p>')+'</article></div>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
   splitReader.firstElementChild.scrollTop=previousScroll;
-  if(focusField)splitReader.querySelector('[data-split-field="'+focusField+'"]')?.focus({preventScroll:true});
+  if(focusField&&restoreFocus)splitReader.querySelector('[data-split-field="'+focusField+'"]')?.focus({preventScroll:true});
 }
 function splitChapterHeading(edition,book,chapter,left=false) {
   const chapters=splitChapters(edition);
@@ -4230,7 +4230,7 @@ document.addEventListener('click',async event => {
   const target = button.dataset;
   if(target.splitStep)return stepSplitChapter(Number(target.splitStep),Object.hasOwn(target,'splitLeft'));
   if(target.splitField)return showSplitPicker(target.splitField,Object.hasOwn(target,'splitLeft'));
-  if(target.splitOption)return selectSplitOption(target.splitOption);
+  if(target.splitOption)return selectSplitOption(target.splitOption,event.detail===0);
   if(target.readingGoalStep){
     const field=modal.querySelector('#range-daily-goal');if(!field)return;
     const current=Number(field.value)||1;field.value=Math.max(1,Math.min(30,current+Number(target.readingGoalStep)));
