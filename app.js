@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=447';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=448';
+import {startAppUpdates} from './app-updates.js?v=449';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=448';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=449';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1537,10 +1537,10 @@ function bibleSplitBar(left,right) {
       ' aria-haspopup="dialog" aria-label="'+esc(side+' 역본 선택 · '+text)+'"><small>'+side+'</small><strong>'+esc(text)+'</strong>'+icon('down')+'</button>';
   };
   const memo=leftSplitStudy?'':chapterMemoToggle(chapterMemoKeys(state.reader.edition,state.reader.book,state.reader.chapter,splitSource(state.reader.edition)[state.reader.book]?.[state.reader.chapter]));
-  return '<div class="bible-split-bar" role="group" aria-label="분할 자료 선택과 절 이동">'+pick(left,true)+pick(right,false)+splitVerseButtons()+
-    '<div class="split-context-bar"><button type="button" class="split-shared-location" data-split-location aria-haspopup="dialog" aria-label="양쪽 성경·장 선택">'+
-    '<strong>'+esc(chapterLabel(state.reader.book+'/'+state.reader.chapter))+'</strong>'+icon('down')+'</button>'+
-    '<small class="split-verse-position" aria-live="polite" hidden></small>'+memo+'</div></div>';
+  return '<div class="bible-split-bar" role="group" aria-label="분할 자료 선택과 절 이동">'+
+    '<div class="split-context-bar"><button type="button" class="btn split-shared-location" data-split-location aria-haspopup="dialog" aria-label="양쪽 성경·장 선택" title="'+
+    esc(chapterLabel(state.reader.book+'/'+state.reader.chapter))+'"><strong>'+esc(chapterLabel(state.reader.book+'/'+state.reader.chapter))+'</strong>'+icon('down')+'</button>'+memo+'</div>'+
+    pick(left,true)+pick(right,false)+splitVerseButtons()+'<small class="split-verse-position" aria-live="polite" hidden></small></div>';
 }
 function torahSplitBar(edition) {
   const first=torahDays[selectedTorahDay]?.ranges[0];

@@ -5431,8 +5431,7 @@ dialog.reflection-photo-preview::backdrop {
 }
 .torah-split-primary > .split-edition-button > svg { flex: none; }
 .torah-split-primary .split-verse-controls { padding: 0; background: transparent; border: 0; }
-.torah-split-primary .split-verse-controls .btn { width: 27px; min-height: 32px; }
-.torah-split-primary .split-verse-position { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); }
+:is(.bible-split-bar,.torah-split-primary) .split-verse-position { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); }
 .torah-split-sources > .btn { flex: 1; min-width: 0; min-height: 34px; padding: 0; }
 .torah-split-sources svg { width: 16px; height: 16px; }
 .torah-split-sources > .btn[aria-pressed=true] { background: var(--accent-soft); color: var(--accent-ink); }
@@ -5909,7 +5908,7 @@ html.android-reflection-focused { overflow-anchor: none; }
 
 .bible-split-bar {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr)) auto;
+  grid-template-columns: minmax(0,max-content) repeat(2,minmax(0,1fr)) auto;
   align-items: center;
   gap: 4px clamp(5px,1.3vw,14px);
   margin-block: 5px 8px;
@@ -5941,14 +5940,16 @@ html.android-reflection-focused { overflow-anchor: none; }
   background: var(--soft);
 }
 .split-verse-controls .btn {
-  width: 28px;
-  min-height: 28px;
-  padding: 0;
+  --button-height: 42px;
+  --button-pad: 0px;
+  --button-radius: 10px;
+  flex: none;
+  width: clamp(34px,5vw,44px);
+  min-height: var(--button-height);
   border: 0;
-  border-radius: 50%;
   background: var(--card);
 }
-.split-verse-controls svg { width: 13px; height: 13px; }
+.split-verse-controls svg { width: 19px; height: 19px; }
 .split-verse-position {
   min-width: 4ch;
   color: var(--muted);
@@ -5969,15 +5970,23 @@ html.android-reflection-focused { overflow-anchor: none; }
   align-items: center;
   justify-items: center;
   column-gap: 4px;
-  min-height: 34px;
-  padding: 2px 5px;
+  min-height: 36px;
+  min-width: 0;
+  padding: 4px 7px;
   border-radius: 8px;
   font-size: .75rem;
   line-height: 1.15;
   white-space: nowrap;
 }
-.split-context-bar { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 6px; }
-.split-context-bar .split-shared-location { min-height: 26px; }
+.split-context-bar { display: flex; align-items: center; min-width: 0; gap: 4px; }
+.split-shared-location strong,
+.torah-split-primary .split-edition-button strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 500px) {
+  .split-context-bar { max-width: 27vw; }
+  .split-context-bar .split-shared-location { column-gap: 2px; padding-inline: 4px; }
+  .split-context-bar .chapter-memo-toggle { width: 22px; }
+  .torah-split-primary > .split-edition-button { padding-inline: 4px; }
+}
 .reading-split-columns.bible-split-columns > .bible-passage,
 .reading-split-columns.bible-split-columns .split-passage { padding-block-start: 8px !important; }
 .reading-split-columns .split-verse-current { background: var(--accent-soft); border-radius: 7px; }
