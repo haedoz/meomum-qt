@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=439';
+import {startAppUpdates} from './app-updates.js?v=440';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=439';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=440';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1344,8 +1344,7 @@ function inlineVerseMemo(key,verse,num){
   return '<div class="verse-memo-flag"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
     '><div class="verse-memo-line">'+verse+
     '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 '+memos.length+'개 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('memoVerse')+'</button></div>'+
-    '<div id="'+id+'" '+(open?'':'hidden')+'>'+cards+
-    '<button type="button" class="text-action verse-memo-add" data-add-verse-note="'+esc(key)+'">+ 메모 추가</button></div></div>';
+    '<div id="'+id+'" '+(open?'':'hidden')+'>'+cards+'</div></div>';
 }
 main.addEventListener('click',event=>{
   const card=event.target.closest('[data-memo-page]');
@@ -3711,6 +3710,32 @@ function verseMemoGroups(key) {
   return Array.isArray(groups)&&groups[0]?.key===key&&groups.every(group=>validRef(group.key)&&Array.isArray(group.verses)&&group.verses.length&&group.verses.every(Number.isInteger))
     ? groups : [{key,verses:noteVerseNumbers(key,state.marks[key])}];
 }
+function previousVerseMemoList(key,page=0) {
+  const groups=verseMemoGroups(key);
+  const current=selectedVerseMemo(key);
+  const rows=Object.entries(state.marks).flatMap(([ref,mark])=>{
+    const chapter=memoChapterKey(ref);
+    const ranges=groups.filter(group=>memoChapterKey(group.key)===chapter);
+    if(!ranges.length)return [];
+    return verseMemoEntries(mark).flatMap(memo=>{
+      const verses=noteVerseNumbers(ref,memo);
+      return memo!==current&&ranges.some(group=>group.verses.some(verse=>verses.includes(verse)))?[{ref,memo,verses}]:[];
+    });
+  }).sort((a,b)=>(b.memo.noteAt||b.memo.noteDay||'').localeCompare(a.memo.noteAt||a.memo.noteDay||''));
+  if(!rows.length)return '';
+  const pageSize=3;
+  const pages=Math.ceil(rows.length/pageSize);
+  page=Math.max(0,Math.min(page,pages-1));
+  const cards=rows.slice(page*pageSize,(page+1)*pageSize).map(({ref,memo,verses})=>
+    '<article class="verse-memo-history-card"><header><strong>'+esc(selectionReference(ref,verses))+'</strong>'+
+    (validDay(memo.noteDay)?'<time datetime="'+memo.noteDay+'">'+esc(longDate(memo.noteDay))+'</time>':'')+
+    '</header>'+(noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>')+'</article>').join('');
+  return '<div class="verse-memo-history-heading"><h2>이전 메모</h2><span>'+rows.length+'개</span></div>'+cards+
+    (pages>1?'<nav class="verse-memo-history-pages" aria-label="이전 메모 페이지">'+
+      '<button type="button" class="btn" data-memo-history-page="'+(page-1)+'" aria-label="이전 페이지" '+(page===0?'disabled':'')+'>'+icon('left')+'</button>'+
+      '<span role="status">'+(page+1)+' / '+pages+'</span>'+
+      '<button type="button" class="btn" data-memo-history-page="'+(page+1)+'" aria-label="다음 페이지" '+(page===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
+}
 function verseMemoScreen(key) {
   const groups=verseMemoGroups(key);
   const mark=groups.length===1?selectedVerseMemo(key):undefined;
@@ -3728,7 +3753,8 @@ function verseMemoScreen(key) {
     editorField('메모 내용','note',mark?.note,'textarea','id="verse-note" data-reflection-note aria-label="메모 내용" rows="5" placeholder="마음에 남은 생각을 적어보세요."')+
     draftNotice()+'<footer class="row verse-note-actions">'+
     (mark?.note?'<button type="button" class="text-action destructive" data-delete-note="'+esc(mark.id?key+'|'+mark.id:key)+'">메모 삭제</button>':'')+
-    '<button type="button" class="btn primary" data-action="save-note">'+icon('check')+' 저장</button></footer></form></section>';
+    '<button type="button" class="btn primary" data-action="save-note">'+icon('check')+' 저장</button></footer></form>'+
+    '<section class="verse-memo-history" data-verse-memo-history>'+previousVerseMemoList(key)+'</section></section>';
 }
 function mountVerseMemoEditor(form,draftKey,format) {
   const field=form.elements.note;
@@ -4540,7 +4566,17 @@ document.addEventListener('click',async event => {
     refreshChapterMemoToggle(memoChapterKey(target.toggleVerseMemo));
     return;
   }
-  if (target.addVerseNote) return openVerseMemo([{key:target.addVerseNote,verses:[verseNumber(target.addVerseNote)]}]);
+  if (target.memoHistoryPage!==undefined) {
+    const list=button.closest('[data-verse-memo-history]');
+    const form=main.querySelector('[data-verse-memo-key]');
+    if(list&&form){
+      list.innerHTML=previousVerseMemoList(form.dataset.verseMemoKey,Number(target.memoHistoryPage));
+      const buttons=list.querySelectorAll('[data-memo-history-page]');
+      const next=buttons[button.getAttribute('aria-label')==='다음 페이지'?1:0];
+      (next?.disabled?list.querySelector('[data-memo-history-page]:enabled'):next)?.focus({preventScroll:true});
+    }
+    return;
+  }
   if (target.editVerseNote) return showVerseNote(target.editVerseNote);
   if (target.deleteNote) return confirmItemRemoval('note',target.deleteNote);
   if (target.prayerFilter) { prayerFilter = target.prayerFilter; return render(); }

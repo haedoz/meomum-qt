@@ -6138,4 +6138,14 @@ html.android-reflection-focused { overflow-anchor: none; }
   border-top: 1px solid var(--line);
 }
 
-.verse-memo-add { margin: 0 0 9px calc(var(--verse-num-width) + var(--verse-number-gap)); }
+.verse-memo-history:empty { display: none; }
+.verse-memo-history { display: grid; gap: 9px; margin-block-start: 16px; padding-block-start: 13px; border-top: 1px solid var(--line); min-width: 0; }
+.verse-memo-history-heading, .verse-memo-history-card > header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.verse-memo-history-heading h2 { margin: 0; font-size: .875rem; }
+.verse-memo-history-heading > span, .verse-memo-history-card time { color: var(--muted); font-size: .75rem; }
+.verse-memo-history-card { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); overflow-wrap: anywhere; }
+.verse-memo-history-card > header { margin-block-end: 6px; font-size: .8125rem; }
+.verse-memo-history-card > p { margin: 0; white-space: pre-wrap; }
+.verse-memo-history-pages { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: .75rem; }
+.verse-memo-history-pages .btn { min-width: 36px; padding-inline: 8px; }
+.verse-memo-history-pages svg { width: 14px; height: 14px; }
