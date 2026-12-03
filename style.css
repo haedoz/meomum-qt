@@ -5766,3 +5766,50 @@ dialog.reflection-photo-preview::backdrop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Wide screens reserve a sidebar only while reading in a single pane. */
+@media (min-width: 740px) {
+  .workspace:not(:has(> #main.split-reading)) {
+    width: var(--workspace-width,calc(100% - 40px));
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: clamp(140px, 15vw, 170px) minmax(0,1fr);
+    column-gap: clamp(16px, 2.5vw, 30px);
+    align-items: start;
+  }
+  .workspace:not(:has(> #main.split-reading)) > #main.frame {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+  }
+  .workspace:not(:has(> #main.split-reading)) > .bottom {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    inset: auto;
+    top: calc(var(--top-bar-height) + env(safe-area-inset-top) + 16px);
+    width: 100%;
+    margin: 16px 0 0;
+    padding: 7px;
+    border-radius: 18px;
+  }
+  .workspace:not(:has(> #main.split-reading)) > .bottom .nav-inner {
+    grid-template-columns: minmax(0,1fr);
+    gap: 3px;
+  }
+  .workspace:not(:has(> #main.split-reading)) > .bottom .nav-inner button {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    min-height: 37px;
+    padding: 6px 9px;
+    text-align: start;
+    border-radius: 10px;
+  }
+  .workspace:not(:has(> #main.split-reading)) > .bottom .nav-inner button svg {
+    width: 17px;
+    height: 17px;
+  }
+}
