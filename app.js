@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=416';
+import {startAppUpdates} from './app-updates.js?v=417';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=416';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=417';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1416,6 +1416,7 @@ function renderSplitReader(focusField,restoreFocus=true) {
   let columns=main.querySelector('.reading-split-columns');
   main.classList.toggle('split-reading',open);
   if(open&&passage){
+    passage.setAttribute('tabindex','0');
     if(!columns){
       columns=document.createElement('div');
       columns.className='reading-split-columns';
@@ -1429,6 +1430,7 @@ function renderSplitReader(focusField,restoreFocus=true) {
   } else {
     if(splitReader.parentElement!==splitWorkspace)main.after(splitReader);
     if(columns&&passage){
+      passage.removeAttribute('tabindex');
       const toolbar=passage.querySelector(':scope > .reading-toolbar');
       if(toolbar)columns.before(toolbar);
       columns.replaceWith(passage);
@@ -4781,11 +4783,22 @@ document.addEventListener('gesturechange',preventPageZoom,{passive:false});
 document.addEventListener('wheel',event=>{
   if (event.ctrlKey) return preventPageZoom(event);
   if (event.cancelable && !modal.open && readerSearchPanel.hidden &&
-      event.target.closest?.('.reading-split-columns') && Math.abs(event.deltaY)>Math.abs(event.deltaX)) {
-    event.preventDefault();
-    const unit = event.deltaMode===1 ? 16 : event.deltaMode===2 ? window.innerHeight : 1;
-    window.scrollBy({top:event.deltaY*unit,behavior:'instant'});
-    return;
+      Math.abs(event.deltaY)>Math.abs(event.deltaX)) {
+    const pane=event.target.closest?.('.reading-split-columns > .bible-passage,.reading-split-columns .split-reader-scroll');
+    if(pane){
+      const unit=event.deltaMode===1?16:event.deltaMode===2?pane.clientHeight:1;
+      const delta=event.deltaY*unit;
+      const end=Math.max(0,pane.scrollHeight-pane.clientHeight);
+      const current=Math.max(0,Math.min(end,pane.scrollTop));
+      const next=Math.max(0,Math.min(end,current+delta));
+      const remaining=delta-(next-current);
+      if(Math.abs(remaining)>0.5){
+        event.preventDefault();
+        pane.scrollTop=next;
+        window.scrollBy({top:remaining,behavior:'instant'});
+      }
+      return;
+    }
   }
   keepScrollInOverlay(event,event.deltaY);
 },{passive:false});
