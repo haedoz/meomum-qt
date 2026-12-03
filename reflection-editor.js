@@ -408,18 +408,21 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
   dockSlot.append(dock);
   shell.prepend(dockSlot);
-  let range, toolRange, revealGeneration = 0, historyIndex = 0;
+  const androidTouch = /Android/i.test(navigator.userAgent);
+  let range, lastSelectedRange, toolRange, toolTouch, revealGeneration = 0, historyIndex = 0;
   const history = [editor.innerHTML];
   const remember = () => {
     const selection = window.getSelection();
     if (selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
       range = selection.getRangeAt(0).cloneRange();
+      if (!range.collapsed) lastSelectedRange = range.cloneRange();
     }
   };
   selectionTrackers.set(editor,remember);
   const restore = () => {
     const saved = (toolRange||range)?.cloneRange();
     toolRange = undefined;
+    lastSelectedRange = undefined;
     editor.focus({preventScroll:true});
     const selection = window.getSelection();
     const target = saved && editor.contains(saved.commonAncestorContainer) ? saved : document.createRange();
@@ -436,9 +439,43 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     revealGeneration++;
     if(!toolRange){
       remember();
-      toolRange=range?.cloneRange();
+      const candidate=androidTouch&&range?.collapsed&&lastSelectedRange?lastSelectedRange:range;
+      if(candidate&&editor.contains(candidate.commonAncestorContainer))toolRange=candidate.cloneRange();
     }
     if(button&&event.button===0)event.preventDefault();
+  }
+
+  function bindToolTouch(container) {
+    if (!androidTouch) return;
+    container.addEventListener('touchstart',event=>{
+      toolTouch=undefined;
+      if(event.touches.length!==1)return;
+      preserveToolSelection(event);
+      const button=event.target.closest('button:not(:disabled)');
+      if(!button)return;
+      const touch=event.changedTouches[0];
+      if(touch)toolTouch={button,id:touch.identifier,x:touch.clientX,y:touch.clientY};
+    },{passive:true});
+    container.addEventListener('touchmove',event=>{
+      if(!toolTouch)return;
+      const touch=[...event.changedTouches].find(item=>item.identifier===toolTouch.id);
+      if(touch&&Math.hypot(touch.clientX-toolTouch.x,touch.clientY-toolTouch.y)>10){
+        toolTouch=undefined;
+        toolRange=undefined;
+      }
+    },{passive:true});
+    container.addEventListener('touchcancel',()=>{toolTouch=undefined;toolRange=undefined;},{passive:true});
+    container.addEventListener('touchend',event=>{
+      const tap=toolTouch;
+      if(!tap||![...event.changedTouches].some(touch=>touch.identifier===tap.id))return;
+      toolTouch=undefined;
+      if(!event.cancelable||!tap.button.isConnected||tap.button.disabled)return;
+      const touch=[...event.changedTouches].find(item=>item.identifier===tap.id);
+      if(Math.hypot(touch.clientX-tap.x,touch.clientY-tap.y)>10){toolRange=undefined;return;}
+      // Run the action in the tap itself so Android cannot focus the button and move the viewport first.
+      event.preventDefault();
+      tap.button.click();
+    },{passive:false});
   }
 
   function revealFormattedSelection() {
@@ -703,8 +740,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   editor.addEventListener('focusout',remember);
   toolbar.addEventListener('pointerdown',preserveToolSelection);
   toolbar.addEventListener('mousedown',preserveToolSelection);
-  editor.addEventListener('pointerdown',()=>{toolRange=undefined;revealGeneration++;});
-  editor.addEventListener('keydown',()=>{toolRange=undefined;revealGeneration++;});
+  bindToolTouch(toolbar);
+  editor.addEventListener('pointerdown',()=>{toolRange=undefined;lastSelectedRange=undefined;revealGeneration++;});
+  editor.addEventListener('keydown',()=>{toolRange=undefined;lastSelectedRange=undefined;revealGeneration++;});
   function insertAttachment(attachment) {
     const last = attachment.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? attachment.lastElementChild : attachment;
     restore();
@@ -759,6 +797,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   dock.append(panel);
   panel.addEventListener('pointerdown',preserveToolSelection);
   panel.addEventListener('mousedown',preserveToolSelection);
+  bindToolTouch(panel);
   toolbar.addEventListener('scroll',() => {
     if (activeTool) closePanel();
   });
@@ -1051,6 +1090,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     historyIndex = 0;
     range = undefined;
     toolRange = undefined;
+    lastSelectedRange = undefined;
     revealGeneration++;
   };
   editor.addEventListener('pointerdown',event => {
