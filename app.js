@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=441';
+import {startAppUpdates} from './app-updates.js?v=442';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=441';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=442';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -535,12 +535,15 @@ function loadLocal(key) {
     request.onerror = () => reject(request.error);
   });
 }
-let ghAutoBackupTimer;
+let ghAutoBackupTimer, ghSyncFailure, ghSyncRetryAt=0;
 function ghQueueKey(){return 'logbible-gh-pending/'+(localStorage.getItem('logbible-gh-user')||'').replace(/\.json$/i,'').trim();}
 function ghSyncStatus(){
+  if(!ghDeviceConnection())return '클라우드 연결 설정이 필요해요';
   if(navigator.onLine===false)return '오프라인 · 기록은 이 기기에 저장돼요';
+  if(ghSyncFailure?.key===ghQueueKey())return '동기화 실패 · '+ghSyncFailure.message;
   if(localStorage.getItem(ghQueueKey()))return '동기화 대기 · 연결되면 자동으로 이어져요';
-  return '온라인 · 자동 동기화 준비됨';
+  const last=localStorage.getItem('logbible-gh-last-sync/'+ghQueueKey());
+  return last?'기록 동기화 완료 · '+last:'온라인 · 자동 동기화 준비됨';
 }
 function updateGhSyncStatus(){const panel=document.getElementById('gh-sync-status');if(panel)panel.textContent=ghSyncStatus();}
 function triggerGhAutoBackup() {
@@ -1336,10 +1339,9 @@ function inlineVerseMemo(key,verse,num){
   const cards=memos.map(memo=>{
     const token=esc(memo.id?key+'|'+memo.id:key);
     const content=noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>';
-    return '<section class="verse-memo-preview" data-memo-page="'+token+'"><header>'+
-      '<div class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'">'+icon('edit')+'<span>수정</span></button>'+
-      '<button type="button" class="text-action destructive" data-delete-note="'+token+'" aria-label="메모 삭제">'+icon('trash')+'<span aria-hidden="true">삭제</span></button></div></header>'+
-      content+'</section>';
+    return '<section class="verse-memo-preview" data-memo-page="'+token+'">'+content+
+      '<footer class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'">'+icon('edit')+'<span>수정</span></button>'+
+      '<button type="button" class="text-action destructive" data-delete-note="'+token+'" aria-label="메모 삭제">'+icon('trash')+'<span aria-hidden="true">삭제</span></button></footer></section>';
   }).join('');
   return '<div class="verse-memo-flag"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
     '><div class="verse-memo-line">'+verse+
@@ -3132,7 +3134,6 @@ function backupSettings() {
   const ghToken = localStorage.getItem('logbible-gh-token') || '';
   const ghRepo = ghCloudRepo;
   const ghUser = localStorage.getItem('logbible-gh-user') || '';
-  const ghLastSync = localStorage.getItem('logbible-gh-last-sync') || (state.backup ? new Date(state.backup).toLocaleString('ko-KR') : '');
   const ghAuto = localStorage.getItem('logbible-gh-auto') !== 'false';
   const isConnected = Boolean(ghToken && ghUser && ghAuto);
 
@@ -3146,7 +3147,6 @@ function backupSettings() {
     '<div class="field"><span>사용자 파일명</span><input class="gh-input" id="gh-user-input" type="text" placeholder="사용하실 이름 영문 입력" value="'+esc(ghUser)+'" autocomplete="off" spellcheck="false"><p class="muted">기록 구분을 위한 영문 이름을 입력하세요. 같은 이름을 쓰는 기기끼리 자동으로 이어져요.</p></div>'+
     '<label class="gh-switch"><input type="checkbox" id="gh-auto-toggle" '+(ghAuto?'checked':'')+' data-action="gh-toggle-auto"><span>자동 동기화</span></label>'+
     '<p class="muted" id="gh-sync-status" role="status">'+ghSyncStatus()+'</p>'+
-    (ghLastSync ? '<p class="muted">마지막 동기화 · '+esc(ghLastSync)+'</p>' : '')+
     '<div class="gh-actions">'+
     '<button type="button" class="btn primary" data-action="gh-backup">☁️ 지금 백업</button>'+
     '<button type="button" class="btn" data-action="gh-restore">🔄 지금 동기화</button>'+
@@ -6288,6 +6288,32 @@ queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
 let isGhSyncing = false;
+async function fetchGhSync(url,options) {
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),30000);
+  try {
+    const response=await fetch(url,{...options,signal:controller.signal});
+    const body=response.ok&&options.method!=='PUT'?await response.json():null;
+    return {status:response.status,ok:response.ok,body};
+  }finally{clearTimeout(timeout);}
+}
+async function readGhSyncFile(url,headers){
+  const response=await fetchGhSync(url+'?_t='+Date.now(),{headers:{...headers,Accept:'application/vnd.github.object+json'},cache:'no-store'});
+  if(response.status===404)return {file:null,remote:null};
+  if(!response.ok)throw Error('백업 읽기 응답 '+response.status);
+  const file=response.body;
+  if(!/^[a-f0-9]{40}$/i.test(file?.sha||''))throw Error('백업 파일을 확인할 수 없어요.');
+  let payload;
+  if(file.encoding==='none'){
+    const blob=await fetchGhSync('https://api.github.com/repos/'+ghCloudRepo+'/git/blobs/'+file.sha,{headers:{...headers,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+    if(!blob.ok)throw Error('큰 백업 읽기 응답 '+blob.status);
+    payload=blob.body;
+  }else{
+    if(typeof file.content!=='string'||!file.content)throw Error('백업 파일 내용이 비어 있어요.');
+    payload=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+  }
+  return {file,remote:validatedBackup(payload)};
+}
 async function checkGhAutoSync(force=false,manual=false,announce=false) {
   if(isGhSyncing||pickingBibleFiles||importingEditions)return;
   const token=localStorage.getItem('logbible-gh-token')?.trim().replace(/[^\x21-\x7E]/g,'');
@@ -6295,6 +6321,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
   if(!token||!user){if(announce)notify('토큰과 사용자 파일명을 먼저 입력해 주세요.');return;}
   if(!manual&&localStorage.getItem('logbible-gh-auto')==='false')return;
   if(navigator.onLine===false){updateGhSyncStatus();if(announce)notify('기기에 저장했어요. 인터넷에 연결되면 동기화돼요.');return;}
+  if(!manual&&Date.now()<ghSyncRetryAt)return;
   if(!force&&Date.now()-lastGhCheckTime<5000)return;
   // Do not replace an editor while someone is typing; saves queue another pass.
   if(!manual&&(reflectionEditorFocused()||document.activeElement?.matches('textarea,input:not([id^="gh-"])')))return;
@@ -6304,12 +6331,14 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
   const url='https://api.github.com/repos/'+ghCloudRepo+'/contents/'+encodeURIComponent(user+'.json');
   try{
     const base=await loadLocal(baseKey);
-    if(!base&&!localStorage.getItem(key)&&(Object.keys(state.journal).length||Object.keys(state.marks).length||state.prayers.length||state.newYear.length||Object.keys(state.torahNotes).length||Object.keys(state.chapterLog||{}).length||Object.keys(state.readingExtras||{}).length||state.readingRange||state.readingPlanUpdated||state.readingHistory?.length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
+    if(!base&&!localStorage.getItem(key)&&(Object.keys(state.journal).length||Object.keys(state.marks).length||
+       state.prayers.length||state.newYear.length||Object.keys(state.torahNotes).length||Object.keys(state.chapterLog||{}).length||
+       Object.keys(state.readingExtras||{}).length||Object.keys(state.dailyVerses||{}).length||Object.keys(state.dailyNotes||{}).length||
+       state.verseBundles?.length||Object.keys(state.highlightHistory||{}).length||state.readingRange||state.readingPlanUpdated||
+       state.readingHistory?.length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
     for(let attempt=0;attempt<3;attempt++){
-      const res=await fetch(url+'?_t='+Date.now(),{headers,cache:'no-store',signal:AbortSignal.timeout(20000)});
-      if(!res.ok&&res.status!==404)throw Error('서버 응답 '+res.status);
-      const file=res.ok?await res.json():null;
-      const remote=file?validatedBackup(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))))):null;
+      const {file,remote}=await readGhSyncFile(url,headers);
+      if(ghQueueKey()!==key||ghDeviceConnection()?.headers.Authorization!==headers.Authorization)return;
       const revision=localStorage.getItem(key);
       const snapshot=structuredClone(state);
       const combined=remote?mergeSync(base,snapshot,remote):snapshot;
@@ -6327,11 +6356,14 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       if(shouldUpload){
         merged={...merged,backup:new Date().toISOString(),editionLabels:{...merged.editionLabels,...Object.fromEntries(Object.entries(editions).filter(([id])=>localEditionId(id)))}};
         const bytes=new TextEncoder().encode(JSON.stringify({format:'meomum-qt',version:3,data:merged}));
-        const content=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''));
-        const put=await fetch(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Sync records · '+user,content,...(file?{sha:file.sha}:{})}),signal:AbortSignal.timeout(20000)});
+        let binary='';
+        for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));
+        const content=btoa(binary);
+        const put=await fetchGhSync(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Sync records · '+user,content,...(file?{sha:file.sha}:{})})});
         if(put.status===409||put.status===422){if(attempt<2)continue;}
         if(!put.ok)throw Error('업로드 응답 '+put.status);
       }
+      if(ghQueueKey()!==key||ghDeviceConnection()?.headers.Authorization!==headers.Authorization)return;
       // Keep edits made during the request, as well as this device's reading/display.
       const preferences={reader:state.reader,comparison:state.comparison,display:state.display,palette:state.palette,theme:state.theme,fontChoice:state.fontChoice,fontKorean:state.fontKorean,fontHebrew:state.fontHebrew,fontGreek:state.fontGreek,fontEnglish:state.fontEnglish};
       const next=mergeReadingPlan(snapshot,structuredClone(state),merged,mergeSync(snapshot,structuredClone(state),merged));
@@ -6339,17 +6371,25 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       await storeLocal('journal',state);
       await storeLocal(baseKey,merged);
       if(localStorage.getItem(key)===revision)localStorage.removeItem(key);
-      localStorage.setItem('logbible-gh-last-sync',new Date().toLocaleString('ko-KR'));
+      const lastSync=new Date().toLocaleString('ko-KR');
+      localStorage.setItem('logbible-gh-last-sync/'+key,lastSync);
+      ghSyncFailure=undefined;
+      ghSyncRetryAt=0;
       applyDisplay();updateGhSyncStatus();
       if(!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original'].includes(view)&&!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
       if(announce)notify('기록을 안전하게 동기화했어요.');
       refreshGhDevices();
       break;
     }
-  }catch(error){if(announce)notify('기록은 기기에 보관 중이에요. 동기화 재시도: '+error.message);}
+  }catch(error){
+    const message=error.name==='AbortError'?'서버 응답 시간이 초과됐어요.':error.message;
+    ghSyncFailure={key,message};
+    ghSyncRetryAt=Date.now()+30000;
+    if(announce)notify('기록은 기기에 보관 중이에요. 동기화 실패: '+message);
+  }
   finally{isGhSyncing=false;updateGhSyncStatus();}
 }
-window.addEventListener('online',()=>{lastGhCheckTime=0;checkGhAutoSync(true);refreshGhDevices(true);updateGhSyncStatus();});
+window.addEventListener('online',()=>{lastGhCheckTime=0;ghSyncRetryAt=0;checkGhAutoSync(true);refreshGhDevices(true);updateGhSyncStatus();});
 window.addEventListener('offline',updateGhSyncStatus);
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) markGhOffline();
