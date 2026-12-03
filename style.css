@@ -5818,3 +5818,66 @@ dialog.reflection-photo-preview::backdrop {
     height: 17px;
   }
 }
+
+.today-records-refined .today-record-tabs {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb,var(--card) 75%,transparent);
+}
+.today-records-refined .today-record-tabs button { border-radius: 999px; }
+.today-records-refined .today-record-entry {
+  min-width: 0;
+  padding: clamp(10px, 2vw, 16px);
+  border-radius: 17px;
+  border-color: color-mix(in srgb,var(--line) 78%,transparent);
+  background: linear-gradient(145deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--accent-soft)));
+  box-shadow: 0 3px 12px var(--glass-shadow,#0001);
+}
+.today-records-refined .today-record-entry > .today-record-item { align-items: center; gap: 8px; }
+.today-records-refined .today-record-item > svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--muted);
+}
+.today-record-entry .today-record-heading { flex: 1; margin: 0; }
+.today-record-entry .today-record-heading > strong { gap: 8px; }
+.today-record-heading .today-record-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.today-record-heading .today-record-symbol svg { color: inherit; }
+.today-record-entry .today-record-label { border-radius: 999px; }
+.today-record-body {
+  min-width: 0;
+  margin-block-start: 9px;
+  padding: 8px 11px;
+  border-inline-start: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.today-record-body:empty { display: none; }
+.today-records-refined .today-record-body > .today-record-excerpt { padding: 0; background: none; }
+.today-record-memo .reflection-image-row {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  max-width: 420px;
+}
+.today-record-memo .reflection-photo { width: 100%; }
+.today-record-memo .reflection-photo > img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.today-records-refined .today-record-actions {
+  padding-block-start: 7px;
+  border-top: 1px solid color-mix(in srgb,var(--line) 60%,transparent);
+}
