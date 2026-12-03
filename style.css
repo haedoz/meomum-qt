@@ -3472,7 +3472,7 @@ form[name=selected-study] .dialog-close{min-height:33px;font-size:12px;padding:7
 .today-view .today-heading h1{font-family:"Iowan Old Style",Georgia,serif;font-weight:500;font-size:clamp(34px,4vw,43px);font-style:italic;letter-spacing:-.045em;line-height:1.05}
 .manna-title-text{display:inline-flex;align-items:baseline;gap:1px}.today-title-suffix{color:var(--green);font-size:.85em;font-weight:400}
 .today-view .today-verse-card .today-quote,.today-view .today-verse-card .today-quote>div{display:block;width:100%;max-width:none;min-width:0}
-.today-view .today-verse-card .today-quote blockquote{max-width:none!important;width:100%;margin-inline:0;white-space:normal;word-break:normal;overflow-wrap:break-word;text-wrap:pretty;font-weight:500}
+.today-view .today-verse-card .today-quote blockquote{max-width:none!important;width:100%;margin-inline:0;white-space:normal;word-break:normal;overflow-wrap:break-word;text-wrap:wrap;font-weight:500}
 .bible-passage .verse-support{background:color-mix(in srgb,var(--green) 3%,var(--card));border:0;border-radius:10px;color:color-mix(in srgb,var(--ink) 78%,var(--muted));box-shadow:none;margin-block:2px 6px}
 .bible-passage .verse-support .verse-content{border-inline-start:1px solid color-mix(in srgb,var(--green) 18%,transparent);background:transparent;padding:6px 9px;color:inherit}
 .bible-passage .verse-support .comparison-edition{font-size:10px;font-weight:500;color:var(--muted);opacity:.8;margin-bottom:2px}
