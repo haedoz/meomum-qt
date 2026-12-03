@@ -5078,9 +5078,7 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
   overscroll-behavior: contain;
   border-radius: inherit;
 }
-.reading-split-columns > .bible-passage,
 .split-reader-scroll { scrollbar-width: none; }
-.reading-split-columns > .bible-passage::-webkit-scrollbar,
 .split-reader-scroll::-webkit-scrollbar { display: none; }
 .reading-split-columns .verse { padding-block: 3px; margin-block: 0; }
 .reading-split-columns .split-passage { margin-block: 0; padding-block: 0; }
@@ -5154,12 +5152,9 @@ dialog.reflection-photo-preview { width: min(92vw,760px); max-height: 90dvh; pad
 /* The two reading surfaces scroll separately below matching pane headers. */
 .reading-split-columns {
   --split-heading-height: 44px;
-  --split-max-height: max(260px, calc(100dvh - var(--top-bar-height) - 130px));
 }
 .reading-split-columns > .bible-passage {
-  max-height: var(--split-max-height);
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: clip;
   padding-block-start: 0 !important;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -5268,7 +5263,6 @@ dialog.reflection-photo-preview::backdrop {
   height: var(--split-toolbar-height);
   top: 0;
 }
-.reader-view .reading-split-columns > .bible-passage { max-height: none; }
 .reading-split-columns .split-reader-controls {
   display: grid;
   grid-template-columns: minmax(0,1fr);
@@ -5312,7 +5306,10 @@ dialog.reflection-photo-preview::backdrop {
   margin: 0 0 7px;
   padding: 0 5px;
 }
-.reader-view .reading-split-columns > .bible-passage > .passage-navigation { top: var(--split-toolbar-height); }
+/* Let the left passage scroll with the document and keep the right reader independent. */
+.reading-split-columns > .bible-passage > :is(.reading-toolbar,.passage-navigation,h3:first-child) {
+  position: static;
+}
 .reader-view .reading-split-columns .passage-title > strong,
 .reader-view .split-right-title > strong {
   font: 700 var(--split-title-size)/1.3 var(--font-ko,var(--sans));
