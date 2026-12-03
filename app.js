@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=414';
+import {startAppUpdates} from './app-updates.js?v=416';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=414';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=416';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1466,7 +1466,7 @@ function renderSplitReader(focusField,restoreFocus=true) {
     content=splitStudyPassage(edition,book,chapter,'right')||Object.entries(source[book]?.[chapter]||{}).map(([number,body])=>
       bibleSectionHeading(edition,[book,chapter,number].join('/'))+verseRow(book,chapter,number,body)).join('');
   }
-  splitReader.innerHTML='<div class="split-reader-scroll"><header class="split-right-header">'+splitToolbar(splitAddress)+
+  splitReader.innerHTML='<div class="split-reader-scroll" tabindex="0" role="region" aria-label="오른쪽 본문"><header class="split-right-header">'+splitToolbar(splitAddress)+
     (view==='bible'?splitChapterHeading(edition,book,chapter):'')+'</header><article class="reading bible-passage split-passage">'+
     (content||'<p class="muted">선택한 범위의 자료가 없어요.</p>')+'</article></div>';
   if(bibleTextScale!==1)applyBibleTextScale(splitReader.querySelector('.bible-passage'));
@@ -4780,6 +4780,13 @@ document.addEventListener('gesturestart',preventPageZoom,{passive:false});
 document.addEventListener('gesturechange',preventPageZoom,{passive:false});
 document.addEventListener('wheel',event=>{
   if (event.ctrlKey) return preventPageZoom(event);
+  if (event.cancelable && !modal.open && readerSearchPanel.hidden &&
+      event.target.closest?.('.reading-split-columns') && Math.abs(event.deltaY)>Math.abs(event.deltaX)) {
+    event.preventDefault();
+    const unit = event.deltaMode===1 ? 16 : event.deltaMode===2 ? window.innerHeight : 1;
+    window.scrollBy({top:event.deltaY*unit,behavior:'instant'});
+    return;
+  }
   keepScrollInOverlay(event,event.deltaY);
 },{passive:false});
 document.addEventListener('touchstart',event=>{
