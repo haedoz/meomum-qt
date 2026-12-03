@@ -408,7 +408,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
   dockSlot.append(dock);
   shell.prepend(dockSlot);
-  let range, historyIndex = 0;
+  let range, toolRange, revealGeneration = 0, historyIndex = 0;
   const history = [editor.innerHTML];
   const remember = () => {
     const selection = window.getSelection();
@@ -418,7 +418,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   };
   selectionTrackers.set(editor,remember);
   const restore = () => {
-    const saved = range?.cloneRange();
+    const saved = (toolRange||range)?.cloneRange();
+    toolRange = undefined;
     editor.focus({preventScroll:true});
     const selection = window.getSelection();
     const target = saved && editor.contains(saved.commonAncestorContainer) ? saved : document.createRange();
@@ -429,6 +430,61 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     selection.removeAllRanges();
     selection.addRange(target);
   };
+  function preserveToolSelection(event) {
+    const button=event.target.closest('button');
+    if(!button&&!event.target.closest('input[type=color],.reflection-color-picker'))return;
+    revealGeneration++;
+    if(!toolRange){
+      remember();
+      toolRange=range?.cloneRange();
+    }
+    if(button&&event.button===0)event.preventDefault();
+  }
+
+  function revealFormattedSelection() {
+    const selection=window.getSelection();
+    if(!selection?.rangeCount)return;
+    const applied=selection.getRangeAt(0).cloneRange();
+    if(!editor.contains(applied.commonAncestorContainer))return;
+    applied.collapse(true);
+    const generation=++revealGeneration;
+    const reveal=()=>{
+      if(generation!==revealGeneration||!editor.isConnected||document.activeElement!==editor||
+         !editor.contains(applied.startContainer))return;
+      const bounds=()=>{
+        const box=applied.getClientRects()[0];
+        const node=applied.startContainer;
+        return box?.height?box:(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.getBoundingClientRect();
+      };
+      const viewport=window.visualViewport;
+      const top=viewport?.offsetTop||0;
+      const bottom=top+(viewport?.height||window.innerHeight);
+      const header=document.querySelector('.top')?.getBoundingClientRect();
+      const upper=Math.max(top,header&&header.bottom<bottom?header.bottom:top)+12;
+      const lower=bottom-20;
+      const delta=(box,start,end)=>{
+        if(box.top<start)return box.top-start;
+        if(box.bottom>end)return Math.min(box.bottom-end,box.top-start);
+        return 0;
+      };
+      for(let parent=editor;parent&&parent!==document.scrollingElement;parent=parent.parentElement){
+        if(!/auto|scroll/.test(getComputedStyle(parent).overflowY)||parent.scrollHeight<=parent.clientHeight)continue;
+        const box=bounds(), frame=parent.getBoundingClientRect();
+        if(!box)break;
+        const start=Math.max(upper,frame.top+parent.clientTop),end=Math.min(lower,frame.top+parent.clientTop+parent.clientHeight);
+        if(start<end)parent.scrollTop+=delta(box,start,end);
+      }
+      const box=bounds();
+      if(box&&upper<lower){
+        const offset=delta(box,upper,lower);
+        if(Math.abs(offset)>1)window.scrollBy({top:offset,behavior:'instant'});
+      }
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(reveal));
+    // Android can resize the visual viewport after focus returns to the selection.
+    setTimeout(reveal,280);
+  }
+
   const sync = (recordHistory = true) => {
     markEmptyQuotes(editor);
     const cleanBody = cleanReflectionBody(editor.innerHTML);
@@ -458,6 +514,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     restore();
     document.execCommand(name,false,value);
     sync();
+    if(name!=='insertText')revealFormattedSelection();
   };
   function toggleValue(name,value,reset) {
     restore();
@@ -476,12 +533,14 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         !position.collapsed && position.toString() === highlight.textContent) {
       highlight.style.removeProperty('background-color');
       sync();
+      revealFormattedSelection();
       return;
     }
     const same = name === 'fontSize' || name === 'formatBlock' ? String(current).toLowerCase() === value :
       normalize(highlight?.style?.backgroundColor || current) === normalize(value);
     document.execCommand(name,false,same ? reset : value);
     sync();
+    revealFormattedSelection();
   }
   const stepHistory = direction => {
     const next = historyIndex + direction;
@@ -642,10 +701,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   editor.addEventListener('keyup',remember);
   editor.addEventListener('pointerup',remember);
   editor.addEventListener('focusout',remember);
-  toolbar.addEventListener('pointerdown',remember);
-  toolbar.addEventListener('mousedown',event => {
-    if (event.target.closest('button')) event.preventDefault();
-  });
+  toolbar.addEventListener('pointerdown',preserveToolSelection);
+  toolbar.addEventListener('mousedown',preserveToolSelection);
+  editor.addEventListener('pointerdown',()=>{toolRange=undefined;revealGeneration++;});
+  editor.addEventListener('keydown',()=>{toolRange=undefined;revealGeneration++;});
   function insertAttachment(attachment) {
     const last = attachment.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? attachment.lastElementChild : attachment;
     restore();
@@ -684,6 +743,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     restore();
     decorateAttachments();
     sync();
+    revealFormattedSelection();
   }
 
   editor.addEventListener('paste',event => {
@@ -697,9 +757,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
 
   const panel = make('div',{class:'reflection-tool-panel',hidden:''});
   dock.append(panel);
-  panel.addEventListener('mousedown',event => {
-    if (event.target.closest('button')) event.preventDefault();
-  });
+  panel.addEventListener('pointerdown',preserveToolSelection);
+  panel.addEventListener('mousedown',preserveToolSelection);
   toolbar.addEventListener('scroll',() => {
     if (activeTool) closePanel();
   });
@@ -787,6 +846,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         selection.addRange(remaining);
       }
       sync();
+      revealFormattedSelection();
     }
     menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
       restore();
@@ -802,8 +862,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         }
       }
       sync();
+      revealFormattedSelection();
     },'',() => {
-      const node = range?.commonAncestorContainer;
+      const node = (toolRange||range)?.commonAncestorContainer;
       const quote = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('blockquote');
       if (!quote || !editor.contains(quote)) return false;
       closePanel();
@@ -859,7 +920,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   let pendingPhotoRange;
   tool('이미지 첨부',toolbarIcon(photoOutline),() => {
     closePanel();
-    pendingPhotoRange = range?.cloneRange();
+    pendingPhotoRange = (toolRange||range)?.cloneRange();
+    toolRange = undefined;
     photo.click();
   },attachmentsOnly ? 'reflection-icon-tool' : 'reflection-tool-section reflection-icon-tool');
   photo.addEventListener('change',() => {
@@ -988,6 +1050,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     history.splice(0,history.length,cleanReflectionHtml(editor.innerHTML));
     historyIndex = 0;
     range = undefined;
+    toolRange = undefined;
+    revealGeneration++;
   };
   editor.addEventListener('pointerdown',event => {
     if (!event.target.closest('.reflection-photo, img')) closePanel();
