@@ -5794,6 +5794,15 @@ dialog.reflection-photo-preview::backdrop {
     padding: 7px;
     border-radius: 18px;
   }
+  .workspace:has(> #main.torah-view:not(.split-reading) > .torah-reader) {
+    --torah-page-top-gap: clamp(24px, 5vw, 42px);
+  }
+  .workspace > #main.torah-view:not(.split-reading):has(> .torah-reader) {
+    padding-block-start: var(--torah-page-top-gap);
+  }
+  .workspace:has(> #main.torah-view:not(.split-reading) > .torah-reader) > .bottom {
+    margin-block-start: var(--torah-page-top-gap);
+  }
   .workspace:not(:has(> #main.split-reading)) > .bottom .nav-inner {
     grid-template-columns: minmax(0,1fr);
     gap: 3px;
