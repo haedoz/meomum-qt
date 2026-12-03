@@ -5770,6 +5770,7 @@ dialog.reflection-photo-preview::backdrop {
 /* Wide screens reserve a sidebar only while reading in a single pane. */
 @media (min-width: 740px) {
   .workspace:not(:has(> #main.split-reading)) {
+    --sidebar-content-top: clamp(24px, 5vw, 42px);
     width: var(--workspace-width,calc(100% - 40px));
     margin-inline: auto;
     display: grid;
@@ -5782,6 +5783,7 @@ dialog.reflection-photo-preview::backdrop {
     grid-row: 1;
     width: 100%;
     min-width: 0;
+    padding-block-start: var(--sidebar-content-top);
   }
   .workspace:not(:has(> #main.split-reading)) > .bottom {
     grid-column: 1;
@@ -5790,18 +5792,12 @@ dialog.reflection-photo-preview::backdrop {
     inset: auto;
     top: calc(var(--top-bar-height) + env(safe-area-inset-top) + 16px);
     width: 100%;
-    margin: 16px 0 0;
+    margin: var(--sidebar-content-top) 0 0;
     padding: 7px;
     border-radius: 18px;
   }
-  .workspace:has(> #main.torah-view:not(.split-reading) > .torah-reader) {
-    --torah-page-top-gap: clamp(24px, 5vw, 42px);
-  }
-  .workspace > #main.torah-view:not(.split-reading):has(> .torah-reader) {
-    padding-block-start: var(--torah-page-top-gap);
-  }
-  .workspace:has(> #main.torah-view:not(.split-reading) > .torah-reader) > .bottom {
-    margin-block-start: var(--torah-page-top-gap);
+  .workspace:not(:has(> #main.split-reading)) > #main > :first-child {
+    margin-block-start: 0;
   }
   .workspace:not(:has(> #main.split-reading)) > .bottom .nav-inner {
     grid-template-columns: minmax(0,1fr);
