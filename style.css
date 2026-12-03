@@ -5451,3 +5451,42 @@ dialog.reflection-photo-preview::backdrop {
   outline: 1px solid var(--muted);
   outline-offset: -3px;
 }
+
+/* Use the same settings and text weight on both Torah translation surfaces. */
+.torah-reader .reading-split-columns .bible-passage .verse {
+  --torah-text-size: var(--font-size-ko);
+  --torah-text-font: var(--font-ko);
+}
+.torah-reader .reading-split-columns .bible-passage .verse[lang=en] {
+  --torah-text-size: var(--font-size-en);
+  --torah-text-font: var(--font-en);
+}
+.torah-reader .reading-split-columns .bible-passage .verse[lang=he] {
+  --torah-text-size: var(--font-size-he);
+  --torah-text-font: var(--font-he);
+}
+.torah-reader .reading-split-columns .bible-passage .verse[lang=grc] {
+  --torah-text-size: var(--font-size-grc);
+  --torah-text-font: var(--font-grc);
+}
+.torah-reader .reading-split-columns .bible-passage .verse > .verse-content {
+  font-family: var(--torah-text-font,var(--sans));
+  font-size: var(--torah-text-size,var(--reading-size)) !important;
+  font-weight: 400;
+  line-height: var(--reading-leading,1.25);
+  letter-spacing: var(--reading-tracking,0px);
+}
+.verse-memo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.verse-memo-preview .reflection-image-row {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.verse-memo-preview .reflection-image-row .reflection-photo {
+  width: 100%;
+}
