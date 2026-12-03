@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=456';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=457';
+import {startAppUpdates} from './app-updates.js?v=458';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=457';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=458';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1660,7 +1660,7 @@ function renderSplitReader(focusField,restoreFocus=true) {
   const pane=splitReader.firstElementChild;
   pane.scrollTop=previousScroll;
   const cursor=splitVerseCursor;
-  if(view==='torah'&&cursor?.pane===passage&&cursor.row.isConnected&&Math.abs(cursor.scrollTop-passage.scrollTop)<1){
+  if(cursor?.pane===passage&&cursor.row.isConnected&&Math.abs(cursor.scrollTop-passage.scrollTop)<1){
     const address=splitVerseAddress(cursor.row);
     moveSplitPane(pane,splitVerseRows(pane).find(row=>splitVerseAddress(row)===address));
     const position=main.querySelector('.split-verse-position');
