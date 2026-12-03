@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=418';
+import {startAppUpdates} from './app-updates.js?v=419';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=418';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=419';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -604,7 +604,7 @@ function navigate(screen, context, studyFromSelection = false) {
 function goBack() {
   rememberPagePosition();returningThroughHistory=true;
   if (history.state?.qtPrevious) return history.back();
-  const fallback = {'bible-map':'atlas','seven-study':'atlas','torah-schedule':'calendar','hebrew-guide':'calendar','today-reading':'today','verse-memo':'bible',thoughts:'records',journals:'records',bundles:'records',journal:'calendar',atlas:'records',calendar:'records',prayers:'records',newyear:'records','torah-notes':'records',torah:'calendar',prayer:'prayers','prayer-edit':'prayers',reading:'records','book-checks':'records',search:'bible',commentary:'bible',original:'bible'};
+  const fallback = {'bible-map':'atlas','seven-study':'atlas','torah-schedule':'calendar','hebrew-guide':'calendar','today-reading':'today','verse-memo':'bible',thoughts:'records',journals:'records',bundles:'records',journal:'calendar',atlas:'records',calendar:'records',prayers:'records',newyear:'calendar','torah-notes':'records',torah:'calendar',prayer:'prayers','prayer-edit':'prayers',reading:'records','book-checks':'records',search:'bible',commentary:'bible',original:'bible'};
   const target = view==='prayer-edit' && main.querySelector('[data-thought-editor]')?'thoughts':fallback[view] ?? 'today';
   history.replaceState(null,'','#'+target);
   render();
@@ -853,7 +853,7 @@ function journalComments(day,comments){
 function devotionHeading(active) {
   const yearly=active==='newyear',torah=active==='torah-notes';
   const title=yearly?'새해 말씀':torah?'토라포션 묵상':'묵상 기록 모아보기';
-  return '<header class="page-heading journal-feed-page-heading"><p class="eyebrow">'+(yearly?'YEARLY VERSES':'MY DEVOTIONS')+'</p><div class="journal-feed-title-row"><h1>'+title+'</h1><button type="button" class="btn primary journal-feed-add" '+(yearly?'data-action="add-year"':torah?'data-nav="torah/'+dateKey()+'"':'data-add-journal="true"')+'><span aria-hidden="true">＋</span> <span class="journal-add-label">'+(yearly?'새해 말씀 추가':torah?'오늘 포션 읽기':'묵상 노트 추가')+'</span></button></div><p class="lead">'+(yearly?'한 해 동안 붙들고 싶은 말씀을 연도별로 모아보세요.':torah?'날짜별 토라포션을 읽으며 남긴 묵상을 모아보세요.':'마음에 남은 말씀과 묵상을 모아보세요.')+'</p></header><nav class="devotion-sections" aria-label="묵상 기록 종류">'+[['journals','묵상 기록'],['newyear','새해 말씀']].map(([route,label])=>'<button type="button" data-nav="'+route+'" aria-current="'+((yearly?route==="newyear":route==="journals")?'page':'false')+'">'+icon(route==='journals'?'comment':'book')+'<span>'+label+'</span><small>'+(route==='journals'?allJournalEntries().filter(([,entry])=>hasJournalContent(entry)).length+Object.keys(state.torahNotes).filter(torahNoteExists).length:state.newYear.length)+'</small></button>').join('')+'</nav>';
+  return '<header class="page-heading journal-feed-page-heading"><p class="eyebrow">'+(yearly?'YEARLY VERSES':'MY DEVOTIONS')+'</p><div class="journal-feed-title-row"><h1>'+title+'</h1><button type="button" class="btn primary journal-feed-add" '+(yearly?'data-action="add-year"':torah?'data-nav="torah/'+dateKey()+'"':'data-add-journal="true"')+'><span aria-hidden="true">＋</span> <span class="journal-add-label">'+(yearly?'새해 말씀 추가':torah?'오늘 포션 읽기':'묵상 노트 추가')+'</span></button></div><p class="lead">'+(yearly?'한 해 동안 붙들고 싶은 말씀을 연도별로 모아보세요.':torah?'날짜별 토라포션을 읽으며 남긴 묵상을 모아보세요.':'마음에 남은 말씀과 묵상을 모아보세요.')+'</p></header>';
 }
 function yearDisplayReference(ref) {
   const saved=readRef(ref),edition=state.reader.edition || saved.edition;
@@ -2495,7 +2495,10 @@ function calendarScreen() {
       '<span class="calendar-day-marks" aria-hidden="true">'+(hasQT?'<i class="calendar-dot qt-dot"></i>':'')+
       (hasOther?'<i class="calendar-dot other-dot"></i>':'')+'</span></button>';
   }
-  return heading('QT CALENDAR','묵상 달력','날짜를 고르고 항목을 눌러 그날의 기록을 펼쳐 보세요.')+
+  return '<header class="page-heading calendar-page-heading"><p class="eyebrow">QT CALENDAR</p>'+
+    '<div class="row calendar-page-title"><h1>묵상 달력</h1>'+
+    '<button type="button" class="btn calendar-newyear-link" data-nav="newyear">'+icon('yearVerse')+'<span>새해 말씀</span></button></div>'+
+    '<p class="lead">날짜를 고르고 항목을 눌러 그날의 기록을 펼쳐 보세요.</p></header>'+
     hebrewOptions()+'<div class="calendar-layout"><section class="card calendar-month"><header class="row calendar-month-header">'+
     '<div><p class="muted">'+year+'년</p><h2>'+num+'월</h2></div><div class="calendar-month-actions">'+
     '<button class="btn" data-month="-1" aria-label="이전 달">'+icon('left')+'</button>'+
@@ -2971,7 +2974,7 @@ function recordsScreen() {
   recordSelection.book='';
   return heading('VERSE COLLECTION','기록실','형광펜, 밑줄, 메모를 모아보고 원하는 말씀을 찾아보세요.')+
     '<div class="record-shortcuts">'+[
-      ['journals','comment','묵상 기록',journalCount+'건 · 새해 말씀 '+state.newYear.length+'건'],
+      ['journals','comment','묵상 기록',journalCount+'건'],
       ['prayers','prayer','기도 노트','기도 중 '+(prayers.length-answered)+'건 · 응답 '+answered+'건'],
       ['thoughts','thoughtBulb','생각 노트',thoughts+'건'],
       ['reading','check','통독 체크','일독 계획 · 성경책별 기록'],
@@ -3347,7 +3350,7 @@ function render(studyFromSelection = false) {
   renderSplitReader();
   resizeEditorWriting();
   updateVerseScrollRoom();
-  const navView = ['bible-map','seven-study'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','newyear','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
+  const navView = ['bible-map','seven-study'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule','newyear'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
   state.menuOrder.forEach((route,index)=>{
     const button = menuItems.get(route);
     if (menuBar.children[index]!==button) menuBar.insertBefore(button,menuBar.children[index]);

@@ -5497,3 +5497,15 @@ dialog.reflection-photo-preview::backdrop {
     transition-duration: 70ms;
   }
 }
+
+.calendar-page-title { gap: 8px; }
+.calendar-page-title h1 { min-width: 0; }
+.calendar-newyear-link {
+  flex: none;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.calendar-newyear-link svg { width: 15px; height: 15px; }
