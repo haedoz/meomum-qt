@@ -5966,3 +5966,31 @@ html.android-reflection-focused { overflow-anchor: none; }
   .split-edition-button strong { max-width: 100%; }
   .split-edition-button svg { display: none; }
 }
+
+.split-location-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.split-location-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px;
+  border-radius: 8px;
+  font-size: .8125rem;
+}
+.split-location-tabs button[aria-pressed=true] {
+  background: var(--card);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 3px var(--glass-shadow,#0001);
+}
+.split-location-tabs svg,
+.split-location-pages svg { width: 15px; height: 15px; }
+.split-location-pages { color: var(--muted); font-size: .75rem; }
+.split-location-pages .btn { min-height: 33px; padding: 4px 10px; }

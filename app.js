@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=432';
+import {startAppUpdates} from './app-updates.js?v=433';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=432';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=433';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1386,24 +1386,35 @@ function selectSplitOption(value,restoreFocus) {
     main.querySelector('[data-split-left][data-split-field="'+field+'"]')?.focus({preventScroll:true});
   }else renderSplitReader(field,restoreFocus);
 }
-function showSplitLocation() {
-  const address=state.reader;
-  const source=splitSource(address.edition);
-  dialog('성경·장 선택',
-    '<label class="field">성경<select name="book">'+options(books.filter(([id])=>source[id]),address.book)+'</select></label>'+
-    '<label class="field">장<select name="chapter">'+splitLocationChapters(source,address.book,address.chapter)+'</select></label>'+
-    '<button type="button" class="btn primary" data-split-apply-location>이동</button>','split-location-picker');
+function showSplitLocation(book=state.reader.book,stage='chapter',page) {
+  const {edition,book:currentBook,chapter}=state.reader;
+  const source=splitSource(edition);
+  const booksStage=stage==='book';
+  const tabs='<div class="split-location-tabs" role="group" aria-label="이동할 위치">'+
+    '<button type="button" data-split-location-stage="book" aria-pressed="'+booksStage+'">'+icon('book')+'성경</button>'+
+    '<button type="button" data-split-location-stage="chapter" aria-pressed="'+!booksStage+'">'+icon('calendar')+esc(titles[book])+' · 장</button></div>';
+  let content;
+  if(booksStage){
+    content=bookPickerSections(books.filter(([id])=>source[id]),book,'data-split-location-book');
+  }else{
+    const numbers=Object.keys(source[book]||{}).map(Number).sort((a,b)=>a-b);
+    const pageSize=24;
+    const pages=Math.max(1,Math.ceil(numbers.length/pageSize));
+    const selected=book===currentBook?chapter:0;
+    const current=Math.max(0,Math.min(pages-1,page??Math.floor(numbers.indexOf(selected)/pageSize)));
+    content='<div class="chapter-choice-grid">'+numbers.slice(current*pageSize,(current+1)*pageSize).map(number=>
+      '<button type="button" class="chapter-choice" data-split-location-chapter="'+number+'" aria-pressed="'+(number===selected)+'">'+number+'장</button>').join('')+'</div>'+
+      (pages>1?'<div class="row split-location-pages"><button type="button" class="btn" data-split-location-page="'+(current-1)+'" aria-label="이전 장 목록" '+(current===0?'disabled':'')+'>'+icon('left')+'</button>'+
+      '<span>'+(current+1)+' / '+pages+'</span><button type="button" class="btn" data-split-location-page="'+(current+1)+'" aria-label="다음 장 목록" '+(current===pages-1?'disabled':'')+'>'+icon('right')+'</button></div>':'');
+  }
+  dialog('성경·장 선택',tabs+content,'split-location-picker');
   const form=modal.querySelector('form');
-  form.elements.book.addEventListener('change',()=>{
-    form.elements.chapter.innerHTML=splitLocationChapters(source,form.elements.book.value);
-  });
+  form.dataset.splitBook=book;
+  modal.scrollTop=0;
+  form.querySelector('[aria-current="true"],.chapter-choice[aria-pressed="true"],[aria-pressed="true"]')?.focus({preventScroll:true});
 }
-function splitLocationChapters(source,book,active) {
-  return options(Object.keys(source[book]||{}).map(chapter=>[chapter,chapter+'장']),active);
-}
-function applySplitLocation(form) {
+function applySplitLocation(book,chapter) {
   const {edition}=state.reader;
-  const book=form.elements.book.value,chapter=Number(form.elements.chapter.value);
   if(!splitSource(edition)[book]?.[chapter])return;
   modal.close();
   setReader([edition,book,chapter,1].join('/'));
@@ -4319,7 +4330,10 @@ document.addEventListener('click',async event => {
   }
   const target = button.dataset;
   if(Object.hasOwn(target,'splitLocation'))return showSplitLocation();
-  if(Object.hasOwn(target,'splitApplyLocation'))return applySplitLocation(button.form);
+  if(target.splitLocationStage)return showSplitLocation(button.form.dataset.splitBook,target.splitLocationStage);
+  if(target.splitLocationBook)return showSplitLocation(target.splitLocationBook);
+  if(target.splitLocationPage)return showSplitLocation(button.form.dataset.splitBook,'chapter',Number(target.splitLocationPage));
+  if(target.splitLocationChapter)return applySplitLocation(button.form.dataset.splitBook,Number(target.splitLocationChapter));
   if(['-1','1'].includes(target.splitVerseStep))return stepSplitVerse(Number(target.splitVerseStep));
   if(target.splitField)return showSplitPicker(target.splitField,Object.hasOwn(target,'splitLeft'));
   if(target.splitOption)return selectSplitOption(target.splitOption,event.detail===0);
