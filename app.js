@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=421';
+import {startAppUpdates} from './app-updates.js?v=422';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=421';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=422';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -1174,7 +1174,7 @@ function todayPlanBrowser(day,next){
   const book=todayPlanBook || next[0]?.split('/')[0] || state.reader.book || 'GEN';
   const {counts}=readingProgress(canonChapters(),day.slice(0,4));
   const due=new Set(next),checkedToday=checkedChaptersOn(day);
-  const switcher='<div class="today-plan-view-switch">'+[['books','성경책별'],['due','오늘 분량']].map(([mode,label])=>'<button type="button" data-today-plan-mode="'+mode+'" aria-pressed="'+(todayPlanMode===mode)+'">'+label+'</button>').join('')+'</div>';
+  const switcher='<div class="today-plan-view-switch">'+[['books','성경별'],['due','오늘 분량']].map(([mode,label])=>'<button type="button" data-today-plan-mode="'+mode+'" aria-pressed="'+(todayPlanMode===mode)+'">'+label+'</button>').join('')+'</div>';
   if(todayPlanMode==='due')return switcher;
   const picker=todayBookPicker?'<div class="today-book-picker"><div class="today-book-scopes">'+[['old','구약'],['new','신약']].map(([id,label])=>'<button type="button" data-today-book-scope="'+id+'" aria-pressed="'+(todayBookScope===id)+'">'+label+'</button>').join('')+'</div><div class="today-book-grid">'+books.filter(([id])=>testamentByBook[id]===todayBookScope).map(([id,title])=>'<button type="button" data-today-plan-book="'+id+'" aria-pressed="'+(id===book)+'">'+title+'</button>').join('')+'</div></div>':'';
   return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">'+day.slice(0,4)+'년 묵상 체크 · 장을 누르면 본문으로 이동해요.</p><div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{const key=book+'/'+chapter;return '<button type="button" class="today-chapter-tile '+(counts.has(key)?'done':'')+(due.has(key)?' due':'')+'" data-open-chapter="'+key+'" aria-label="'+esc(chapterLabel(key))+(due.has(key)?' 오늘 분량':'')+(checkedToday.has(key)?' 오늘 완료':'')+'"><strong>'+chapter+'장</strong><span>'+(checkedToday.has(key)?'오늘 완료':due.has(key)?'오늘 분량':counts.has(key)?'✓ '+counts.get(key)+'회':'—')+'</span></button>';}).join('')+'</div>';
@@ -2226,11 +2226,14 @@ function bookChecksSection() {
   const year=selectedTrackerYear();
   const yearLabel=year?year+'년':'전체 연도';
   const {counts}=readingProgress([],year);
-  const bookLabel=trackerBook?titles[trackerBook]:'책 바로 선택';
+  const bookLabel=trackerBook?titles[trackerBook]:'전체 성경';
   return '<section class="stats-book-checks" aria-labelledby="stats-book-checks-title">'+
-    '<h2 id="stats-book-checks-title">성경책별 체크</h2>'+
-    '<div class="reading-book-filters">'+readerPickerField('연도',yearLabel,'pick-tracker-year','연도 선택')+
-    readerPickerField('성경책',bookLabel,'pick-tracker-book','성경책 선택')+'</div>'+
+    '<h2 id="stats-book-checks-title">성경별 체크</h2>'+
+    '<div class="stats-book-filters">'+
+    [['year','calendar','연도',yearLabel],['book','book','성경',bookLabel]].map(([kind,glyph,label,value])=>
+      '<button type="button" class="stats-book-filter" data-action="pick-tracker-'+kind+'" aria-haspopup="dialog">'+
+      '<span class="stats-book-filter-icon">'+icon(glyph)+'</span><span class="stats-book-filter-value"><small>'+label+'</small><strong>'+esc(value)+'</strong></span>'+icon('down')+'</button>'
+    ).join('')+'</div>'+
     (trackerBook?bookChecksDetail(trackerBook,yearLabel,counts):bookChecksOverview(yearLabel,counts))+'</section>';
 }
 function bookChecksProgress(label,yearLabel,visited,total) {
@@ -2973,6 +2976,7 @@ function shiftChapterStats(direction) {
 }
 function chapterStatistics() {
   const {start,end}=chapterStatsRange();
+  const today=dateKey();
   const week=chapterStatsPeriod==='week',month=chapterStatsPeriod==='month';
   const firstDay=dateKey(start),year=start.getFullYear();
   const last=new Date(end);
@@ -2982,7 +2986,7 @@ function chapterStatistics() {
   for(const day=new Date(start);day<end;day.setDate(day.getDate()+1)){
     const key=dateKey(day);
     const count=new Set(state.chapterLog[key]||[]).size;
-    if(week||month)counts.push({label:week?chapterStatsDays[day.getDay()]:day.getDate(),date:shortDate(key),count});
+    if(week||month)counts.push({label:week?chapterStatsDays[day.getDay()]:day.getDate(),date:shortDate(key),count,current:key===today});
     else {
       const index=day.getMonth();
       counts[index]??={label:(index+1)+'월',date:(index+1)+'월',count:0};
@@ -2991,11 +2995,12 @@ function chapterStatistics() {
   }
   const total=counts.reduce((sum,day)=>sum+day.count,0);
   const max=Math.max(1,...counts.map(({count})=>count));
-  const cells=counts.map(({label,date,count})=>{
+  const cells=counts.map(({label,date,count,current})=>{
     const description=date+' '+count+'장';
     const ratio=count/max;
-    if(week)return '<li class="chapter-stat-bar" aria-label="'+description+'"><div class="chapter-stat-bar-track"><div class="chapter-stat-bar-fill" style="--level:'+ratio+'"><span>'+count+'</span></div></div><span>'+label+'</span></li>';
-    if(month)return '<li class="chapter-stat-day" style="--level:'+ratio+'" aria-label="'+description+'"><span>'+label+'</span><small>'+count+'</small></li>';
+    const dayAttributes=current?' aria-current="date"':'';
+    if(week)return '<li class="chapter-stat-bar" aria-label="'+description+'"'+dayAttributes+'><div class="chapter-stat-bar-track"><div class="chapter-stat-bar-fill" style="--level:'+ratio+'"><span>'+count+'</span></div></div><span>'+label+'</span></li>';
+    if(month)return '<li class="chapter-stat-day" style="--level:'+ratio+'" aria-label="'+description+'"'+dayAttributes+'><span>'+label+'</span><small>'+count+'</small></li>';
     return '<li class="chapter-stat-month" aria-label="'+description+'"><span>'+label+'</span><span class="chapter-stat-dot-track" style="--level:'+ratio+'"><i></i></span><strong>'+count+'</strong></li>';
   }).join('');
   const chart=week?'<ul class="chapter-stats-week" aria-label="요일별 체크 장 수">'+cells+'</ul>':
@@ -3006,22 +3011,17 @@ function chapterStatistics() {
     '<div class="chapter-stats-periods" role="group" aria-label="통계 기간">'+Object.entries(chapterStatsPeriods).map(([key,label])=>
       '<button type="button" data-chapter-stats-period="'+key+'" aria-pressed="'+(key===chapterStatsPeriod)+'">'+label+'</button>').join('')+'</div></header>'+
     '<div class="card chapter-stats"><div class="row chapter-stats-range"><button type="button" class="btn" data-chapter-stats-step="-1" aria-label="이전 기간">'+icon('left')+'</button>'+
-    '<div aria-live="polite"><span>'+title+'</span><strong>'+total.toLocaleString('ko-KR')+'장</strong></div>'+
-    '<button type="button" class="btn" data-chapter-stats-step="1" aria-label="다음 기간" '+(dateKey(end)>dateKey()?'disabled':'')+'>'+icon('right')+'</button></div>'+
+    '<div aria-live="polite"><span>'+title+'</span><strong>'+total.toLocaleString('ko-KR')+'<small>장</small></strong></div>'+
+    '<button type="button" class="btn" data-chapter-stats-step="1" aria-label="다음 기간" '+(dateKey(end)>today?'disabled':'')+'>'+icon('right')+'</button></div>'+
     chart+(total?'':'<p class="chapter-stats-empty muted">이 기간에 체크한 장이 없어요.</p>')+'</div></section>';
 }
 function recordsScreen() {
-  const journalCount = allJournalEntries().filter(([,entry])=>hasJournalContent(entry)).length+Object.keys(state.torahNotes).filter(torahNoteExists).length;
-  const prayers = state.prayers.filter(item=>item.kind!=='thought');
-  const answered = prayers.filter(item=>item.done).length;
-  const thoughts = state.prayers.length-prayers.length;
   return heading('STATISTICS','통계실','장별 묵상 체크 기록을 주·월·년 단위로 확인해 보세요.')+
-    '<div class="record-shortcuts">'+[
-      ['journals','comment','묵상 기록',journalCount+'건'],
-      ['prayers','prayer','기도 노트','기도 중 '+(prayers.length-answered)+'건 · 응답 '+answered+'건'],
-      ['thoughts','thoughtBulb','생각 노트',thoughts+'건'],
-      ['reading','check','통독 체크','일독 계획 · 진행률'],
-    ].map(([route,symbol,label,detail])=>'<button class="record-shortcut" data-nav="'+route+'">'+icon(symbol)+'<strong>'+label+'</strong><span>'+detail+'</span></button>').join('')+'</div>'+
+    '<div class="record-shortcuts stats-shortcuts">'+[
+      ['prayers','prayer','기도 노트'],
+      ['thoughts','thoughtBulb','생각 노트'],
+      ['reading','check','통독 체크'],
+    ].map(([route,symbol,label])=>'<button type="button" class="record-shortcut" data-nav="'+route+'">'+icon(symbol)+'<strong>'+label+'</strong></button>').join('')+'</div>'+
     (state.verseBundles.length?'<div class="section-head"><h2>구절 모음</h2></div>'+state.verseBundles.map(bundle=>
       '<article class="card row"><button type="button" class="record-open" data-open-verse-bundle="'+bundle.id+'">'+
       '<strong>'+esc(reference(bundle.verses[0].ref))+' · '+bundle.verses.length+'구절</strong>'+
@@ -4136,7 +4136,7 @@ function showTrackerPicker(kind,testament,page) {
     [[current-1,'이전','left'],[current+1,'다음','right']].map(([number,label,glyph])=>
       '<button type="button" class="btn" data-tracker-page="'+number+'" data-tracker-kind="'+kind+'" data-tracker-section="'+section+
       '" aria-label="'+label+' 페이지" '+(number<0 || number>=pages?'disabled':'')+'>'+icon(glyph)+'</button>').join('<span>'+(current+1)+' / '+pages+'</span>')+'</nav>':'';
-  dialog(isBook?'성경책 선택':'연도 선택',tabs+
+  dialog(isBook?'성경 선택':'연도 선택',tabs+
     pickerOptions(items.slice(current*pageSize,(current+1)*pageSize),selected,isBook?'data-tracker-book':'data-tracker-year')+pager,'tracker-picker');
   modal.querySelector('#active-dialog-title')?.focus({preventScroll:true});
 }
