@@ -25,7 +25,7 @@ function webUrl(value) {
   }
 }
 
-export function cleanReflectionHtml(html) {
+function cleanReflectionBody(html) {
   const source = document.createElement('template');
   source.innerHTML = html;
   const output = document.createElement('div');
@@ -91,7 +91,35 @@ export function cleanReflectionHtml(html) {
     }
     for (let child = node.lastChild; child; child = child.previousSibling) pending.push([child,target]);
   }
-  return output.innerHTML;
+  return output;
+}
+
+export function cleanReflectionHtml(html, trimEnd = false) {
+  const body = cleanReflectionBody(html);
+  if (trimEnd) trimTrailingReflectionLines(body);
+  return body.innerHTML;
+}
+
+function trimTrailingReflectionLines(root) {
+  let parent = root;
+  while (true) {
+    const last = parent.lastChild;
+    if (!last) {
+      if (parent === root) return;
+      const empty = parent;
+      parent = empty.parentNode;
+      empty.remove();
+    } else if (last.nodeType === Node.TEXT_NODE) {
+      if (last.data.replace(/\u200b/g,'').trim()) return;
+      last.remove();
+    } else if (last.matches('img,hr,a')) {
+      return;
+    } else if (last.matches('br')) {
+      last.remove();
+    } else {
+      parent = last;
+    }
+  }
 }
 
 export function validReflectionFormat(format, text) {
@@ -296,7 +324,7 @@ async function compressedPhoto(file, budget) {
 function restoreReflectionBody(editor,text,format) {
   editor.replaceChildren();
   if (validReflectionFormat(format,text)) {
-    editor.innerHTML = cleanReflectionHtml(format.html);
+    editor.innerHTML = cleanReflectionHtml(format.html,true);
   } else if (text) {
     for (const line of text.split('\n')) {
       const block = make('div',{},line);
@@ -403,20 +431,23 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   };
   const sync = (recordHistory = true) => {
     markEmptyQuotes(editor);
-    const html = cleanReflectionHtml(editor.innerHTML);
-    if (html.length > reflectionFormatLimit) {
+    const cleanBody = cleanReflectionBody(editor.innerHTML);
+    const editorHtml = cleanBody.innerHTML;
+    if (editorHtml.length > reflectionFormatLimit) {
       editor.innerHTML = history[historyIndex];
       decorateAttachments();
       range = undefined;
       return notify('본문과 이미지 용량이 너무 커요. 이미지를 줄여 주세요.');
     }
-    if (recordHistory && html !== history[historyIndex]) {
+    if (recordHistory && editorHtml !== history[historyIndex]) {
       history.splice(historyIndex + 1);
-      history.push(html);
+      history.push(editorHtml);
       while (history.length > 1 && (history.length > 40 || history.reduce((sum,item) => sum + item.length,0) > 5_000_000)) history.shift();
       historyIndex = history.length - 1;
     }
     const text = editor.innerText.replace(/\r\n/g,'\n').replace(/\n+$/,'') || (editor.querySelector('img') ? '첨부 이미지' : '');
+    trimTrailingReflectionLines(cleanBody);
+    const html = cleanBody.innerHTML;
     if(field.value===text && field.reflectionFormat?.html===html){remember();return;}
     field.value = text;
     field.reflectionFormat = {text,html};
