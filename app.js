@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=403';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=429';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=428';
+import {startAppUpdates} from './app-updates.js?v=429';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=428';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=429';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -4617,9 +4617,15 @@ function writingMirror(field,text,caret=false){
   document.body.append(mirror);return mirror;
 }
 function isWritingField(field){if(field===readerSearchInput||['calendar-date-search','prayer-answer'].includes(field?.form?.name))return false;return field?.matches?.('textarea:not([readonly]),input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=color]):not([type=range]):not([type=file])');}
+function reflectionEditorFocused(){
+  return document.activeElement?.matches('.reflection-editor-body[contenteditable="true"]');
+}
+const androidKeyboard = /Android/i.test(navigator.userAgent);
 function updateWritingViewport(){
   const field=document.activeElement,active=!!isWritingField(field),viewport=window.visualViewport;
   document.documentElement.classList.toggle('writing-focused',active);
+  document.documentElement.classList.toggle('android-reflection-focused',
+    androidKeyboard && !!field?.matches('.keyboard-sensitive-editor .reflection-editor-body[contenteditable="true"]'));
   const inset=active?Math.max(0,innerHeight-(viewport?.height||innerHeight)-(viewport?.offsetTop||0)):0;
   document.documentElement.style.setProperty('--keyboard-inset',inset+'px');
   if(active)scheduleWritingCaret(field);
@@ -4759,7 +4765,7 @@ readerSearchForm.addEventListener('submit',event=>{
 });
 window.addEventListener('resize',()=>{
   resizeEditorWriting();
-  if(!document.activeElement?.matches('input,textarea'))refreshVerseScrollLayout();
+  if(!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea'))refreshVerseScrollLayout();
   if (modal.open) modal.querySelectorAll('form[name="year-editor"] textarea, .note-editor-dialog textarea').forEach(resizeWriting);
   if (!bibleSearchResults) return;
   const firstVisible = bibleSearchPage*bibleSearchPageSize;
@@ -6106,7 +6112,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
   if(navigator.onLine===false){updateGhSyncStatus();if(announce)notify('기기에 저장했어요. 인터넷에 연결되면 동기화돼요.');return;}
   if(!force&&Date.now()-lastGhCheckTime<5000)return;
   // Do not replace an editor while someone is typing; saves queue another pass.
-  if(!manual&&document.activeElement?.matches('textarea,input:not([id^="gh-"])'))return;
+  if(!manual&&(reflectionEditorFocused()||document.activeElement?.matches('textarea,input:not([id^="gh-"])')))return;
   lastGhCheckTime=Date.now();isGhSyncing=true;
   const key=ghQueueKey(),baseKey='gh-sync-base/'+user;
   const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
@@ -6150,7 +6156,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       if(localStorage.getItem(key)===revision)localStorage.removeItem(key);
       localStorage.setItem('logbible-gh-last-sync',new Date().toLocaleString('ko-KR'));
       applyDisplay();updateGhSyncStatus();
-      if(!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original'].includes(view)&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
+      if(!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original'].includes(view)&&!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
       if(announce)notify('기록을 안전하게 동기화했어요.');
       refreshGhDevices();
       break;

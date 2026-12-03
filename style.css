@@ -5881,3 +5881,9 @@ dialog.reflection-photo-preview::backdrop {
   padding-block-start: 7px;
   border-top: 1px solid color-mix(in srgb,var(--line) 60%,transparent);
 }
+
+/* Keep the keyboard clear of the fixed menu without reflowing the editor. */
+@media (max-width: 739px) {
+  html.android-reflection-focused .bottom { visibility: hidden; }
+}
+html.android-reflection-focused { overflow-anchor: none; }

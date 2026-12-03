@@ -344,6 +344,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   if (!field || field.hidden) return;
   const shell = make('div',{class:'reflection-editor'});
   if ('memoPhotos' in field.dataset) shell.classList.add('verse-memo-editor');
+  if (field.matches('[data-torah-note],[data-memo-photos]')) shell.classList.add('keyboard-sensitive-editor');
   const editor = make('div',{
     class:'reflection-editor-body',
     role:'textbox','aria-multiline':'true','aria-label':field.getAttribute('aria-label') || '묵상 내용',
@@ -416,6 +417,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       historyIndex = history.length - 1;
     }
     const text = editor.innerText.replace(/\r\n/g,'\n').replace(/\n+$/,'') || (editor.querySelector('img') ? '첨부 이미지' : '');
+    if(field.value===text && field.reflectionFormat?.html===html){remember();return;}
     field.value = text;
     field.reflectionFormat = {text,html};
     field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -527,17 +529,26 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     sync();
   }
 
-  editor.addEventListener('beforeinput',event => {
-    if (['insertParagraph','insertLineBreak'].includes(event.inputType) && event.cancelable && !event.isComposing) handleQuoteEnter(event);
+  let composing = false;
+  editor.addEventListener('compositionstart',() => { composing = true; });
+  editor.addEventListener('compositionend',() => {
+    if (!composing) return;
+    composing = false;
+    sync();
   });
-  editor.addEventListener('input',() => sync());
+  editor.addEventListener('beforeinput',event => {
+    if (['insertParagraph','insertLineBreak'].includes(event.inputType) && event.cancelable && !composing && !event.isComposing) handleQuoteEnter(event);
+  });
+  editor.addEventListener('input',event => {
+    if (!composing && !event.isComposing) sync();
+  });
   editor.addEventListener('keydown',event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.metaKey &&
-        !event.ctrlKey && !event.isComposing && event.keyCode !== 229) {
+        !event.ctrlKey && !composing && !event.isComposing && event.keyCode !== 229) {
       handleQuoteEnter(event);
       return;
     }
-    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return;
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || composing || event.isComposing) return;
     const key = event.key.toLowerCase();
     if (key !== 'z' && key !== 'y') return;
     event.preventDefault();
