@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=474';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=479';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -2704,15 +2704,19 @@ function calendarScreen() {
       '<span class="calendar-day-marks" aria-hidden="true">'+(hasReading?'<i class="calendar-mark calendar-mark-reading"></i>':readingPending?'<i class="calendar-mark calendar-mark-pending"></i>':'')+
       (hasTorah?'<i class="calendar-mark calendar-mark-torah"></i>':torahPending?'<i class="calendar-mark calendar-mark-torah calendar-mark-pending"></i>':'')+'</span></button>';
   }
-  return '<header class="page-heading calendar-page-heading"><p class="eyebrow">QT CALENDAR</p>'+
-    '<div class="row calendar-page-title"><h1>묵상 달력</h1>'+
-    '<button type="button" class="btn calendar-newyear-link" data-nav="newyear"><span class="calendar-newyear-glyph">'+icon('yearVerse')+'</span><span>새해 말씀</span>'+icon('right')+'</button></div>'+
-    '<p class="lead">날짜를 고르고 항목을 눌러 그날의 기록을 펼쳐 보세요.</p></header>'+
-    hebrewOptions()+'<div class="calendar-layout"><section class="card calendar-month"><header class="row calendar-month-header">'+
+  const shortcuts=[['hebrew-guide','book','유대력'],['torah-schedule','calendar','토라 일정'],['newyear','yearVerse','새해 말씀']];
+  return '<header class="page-heading calendar-page-heading"><h1>묵상 달력</h1></header>'+
+    '<nav class="calendar-shortcuts" aria-label="캘린더 바로가기">'+shortcuts.map(([route,glyph,label])=>
+      '<button type="button" class="btn calendar-shortcut" data-nav="'+route+'"><span class="calendar-shortcut-icon">'+icon(glyph)+'</span><span>'+label+'</span></button>'
+    ).join('')+'</nav>'+
+    '<div class="calendar-layout"><section class="card calendar-month"><header class="row calendar-month-header">'+
     '<div><p class="muted">'+year+'년</p><h2>'+num+'월</h2></div><div class="calendar-month-actions">'+
-    '<button class="btn" data-month="-1" aria-label="이전 달">'+icon('left')+'</button>'+
-    '<button class="btn" data-action="calendar-today">오늘</button>'+'<button class="btn calendar-date-search" data-action="calendar-date-search" aria-label="날짜 검색">'+icon('search')+'</button>'+
-    '<button class="btn" data-month="1" aria-label="다음 달">'+icon('right')+'</button></div></header>'+
+    '<button type="button" class="btn calendar-date-search" data-action="calendar-date-search" aria-label="날짜 검색">'+icon('search')+'</button>'+
+    '<div class="calendar-month-stepper" role="group" aria-label="월 이동">'+
+    '<button type="button" class="btn" data-month="-1" aria-label="이전 달">'+icon('left')+'</button>'+
+    '<button type="button" class="btn" data-action="calendar-today">오늘</button>'+
+    '<button type="button" class="btn" data-month="1" aria-label="다음 달">'+icon('right')+'</button></div></div></header>'+
+    hebrewOptions()+
     '<div class="calendar'+(hebrewEnabled()?' with-hebrew':'')+'">'+days+'</div><footer class="calendar-legend"><span><i class="calendar-mark calendar-mark-reading"></i> 묵상·읽기</span>'+
     '<span><i class="calendar-mark calendar-mark-torah"></i> 토라포션</span><span>기록 '+recordedDays+'일</span></footer></section>'+
     '<div>'+hebrewDayDetail(selectedDay)+calendarDaySummary(selectedDay)+

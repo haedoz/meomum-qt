@@ -5585,21 +5585,6 @@ dialog.reflection-photo-preview::backdrop {
   }
 }
 
-.calendar-page-title { gap: 8px; }
-.calendar-page-title h1 { min-width: 0; }
-.calendar-page-title .calendar-newyear-link {
-  flex:none; gap:7px; min-height:38px; padding:5px 10px 5px 5px;
-  border:1px solid color-mix(in srgb,var(--accent-ink) 28%,var(--line));
-  border-radius:12px; background:color-mix(in srgb,var(--accent-soft) 46%,var(--card));
-  color:var(--ink); font-size:.8125rem; font-weight:650; white-space:nowrap;
-}
-.calendar-newyear-glyph {
-  display:grid; place-items:center; inline-size:26px; block-size:26px; border-radius:8px;
-  background:var(--accent-soft); color:var(--accent-ink);
-}
-.calendar-newyear-glyph svg { width:15px; height:15px; }
-.calendar-newyear-link > svg { width:12px; height:12px; color:var(--accent-ink); }
-
 .chapter-stats {
   --stats-color: var(--accent-ink);
   --stats-tint: color-mix(in srgb,var(--accent-soft) 65%,var(--card));
@@ -6361,3 +6346,50 @@ button.btn.primary.record-create-button {
 
 .hebrew-festival-art:not(.is-ready) { visibility:hidden; }
 .hebrew-festival-art[hidden] { display:none; }
+
+.calendar-view .calendar-page-heading { margin-bottom:10px; padding-bottom:0; border:0; }
+.calendar-page-heading h1 { margin:0; }
+.calendar-shortcuts {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+}
+.calendar-shortcuts .calendar-shortcut {
+  justify-content:flex-start; gap:6px; min-width:0; min-height:44px; padding:5px 6px;
+  border-radius:12px; background:var(--card); color:var(--ink);
+  font-size:clamp(11px,2.8vw,13px); white-space:nowrap;
+}
+.calendar-shortcut-icon {
+  display:grid; place-items:center; flex:none; width:23px; height:23px; border-radius:7px;
+  background:var(--accent-soft); color:var(--accent-ink);
+}
+.calendar-shortcut-icon svg { width:14px; height:14px; }
+.calendar-shortcuts + .calendar-layout { margin-block-start:12px; }
+.calendar-view .calendar-month-header { gap:6px; padding-block-end:10px; }
+.calendar-view .calendar-month-actions { gap:6px; --button-height:34px; }
+.calendar-month-stepper {
+  display:flex; gap:1px; align-items:center; padding:2px;
+  background:var(--soft); border:1px solid var(--line); border-radius:11px;
+}
+.calendar-view .calendar-month-stepper .btn {
+  min-height:32px; padding-inline:6px; border-color:transparent; background:transparent; box-shadow:none;
+}
+.calendar-view .calendar-month-stepper [data-action="calendar-today"] { color:var(--accent-ink); font-weight:700; }
+.calendar-view .calendar-month .hebrew-options {
+  margin:0 0 8px; padding-block-start:7px; border-top:1px solid var(--line);
+}
+.calendar-month .hebrew-options .hebrew-toggle-compact,
+.calendar-month .hebrew-options .hebrew-scheme-menu > summary {
+  min-height:34px; padding-inline:8px; border-radius:8px; font-size:11px;
+}
+.calendar-month .hebrew-scheme-label { max-width:none; }
+.calendar-toggle-track {
+  display:block; position:relative; width:23px; height:13px; flex:none;
+  border-radius:999px; background:var(--line);
+}
+.calendar-toggle-track::before {
+  content:""; position:absolute; inset:2px auto 2px 2px; width:9px; border-radius:50%; background:var(--card);
+}
+.hebrew-toggle-compact[aria-pressed=true] .calendar-toggle-track { background:var(--accent-ink); }
+.hebrew-toggle-compact[aria-pressed=true] .calendar-toggle-track::before { transform:translateX(10px); }
+.calendar-view .calendar-month .calendar { row-gap:4px; }
+.calendar-view .calendar-month .dow { color:var(--muted); }
+.calendar-view .calendar-month .day[aria-pressed=true] { background:var(--accent-soft); }
