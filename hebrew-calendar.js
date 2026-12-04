@@ -47,6 +47,21 @@ function eventInfo(event) {
  const desc=event.getDesc(),entry=holidays.find(([pattern])=>pattern.test(desc));
  return {title:entry?.[1] ?? desc,detail:entry?.[2] ?? '유대력의 전통 기념일입니다.',ref:entry?.[3] ?? '',english:desc,eve:desc.startsWith('Erev ')};
 }
+function hanukkahLighting(desc) {
+ const candles=desc.match(/^Chanukah: ([1-8]) Candles?$/);
+ const finalDay=desc==='Chanukah: 8th Day';
+ const night=finalDay?8:Number(candles?.[1]);
+ if(!night)return '';
+ const lights=Array.from({length:9},(_,index)=>{
+  const helper=index===4;
+  const lit=helper || 8-index+(index<4?0:1)<=night;
+  return '<span class="hanukkah-candle'+(helper?' is-shamash':'')+(lit?' is-lit':'')+'"></span>';
+ }).join('');
+ const caption=night+'일차 · '+night+'개 + 샤마시'+(finalDay?' (전날 밤 점등)':'');
+ return '<figure class="hanukkah-lighting"><div class="hanukkah-menorah" role="img" aria-label="촛대 9개 중 점등 '+(night+1)+'개. 가운데는 보조 초 샤마시.">'+
+  '<div class="hanukkah-candles" aria-hidden="true">'+lights+'</div><div class="hanukkah-stand" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'+
+  '<figcaption>'+caption+'</figcaption></figure>';
+}
 export function hebrewOptions() {
  return '<section class="hebrew-options"><button type="button" class="btn hebrew-toggle-compact" data-hebrew-toggle="true" aria-pressed="'+enabled+'" aria-label="히브리력 '+(enabled?'표시 중':'숨김')+'"><i aria-hidden="true"></i>히브리력</button>'+
  (enabled?'<details class="hebrew-scheme-menu"><summary aria-label="절기 기준 선택">'+'<span class="hebrew-scheme-label">'+(israel?'이스라엘':'해외 공동체')+'</span> <svg class="hebrew-scheme-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary><div class="hebrew-scheme-options"><button type="button" data-hebrew-scheme="israel" aria-pressed="'+israel+'">이스라엘</button><button type="button" data-hebrew-scheme="diaspora" aria-pressed="'+!israel+'">해외 유대 공동체</button></div></details>':'')+'<button type="button" class="btn hebrew-guide-button" data-nav="hebrew-guide">유대력 <span>민간·성서</span><span aria-hidden="true">›</span></button><button type="button" class="btn torah-schedule-link" data-nav="torah-schedule">토라 일정 <span aria-hidden="true">›</span></button></section>';
@@ -61,7 +76,7 @@ export function hebrewDayDetail(day) {
  const h=hebrewDate(day),events=eventsFor(day).map(eventInfo);
  return '<section class="card hebrew-day-detail"><header class="row"><h2>'+h.month+' '+h.day+'일</h2><span class="reading-badge">'+h.year+'년</span></header>'+
  '<p class="muted">'+(israel?'이스라엘':'해외 유대 공동체')+' 기준 · 해당 양력일 낮의 히브리 날짜</p>'+
- (events.length?events.map(info=>'<article><h3>'+safe(info.title)+(info.eve?' 전날':'')+'</h3><p class="muted">'+safe(info.english)+'</p><p>'+safe(info.detail)+'</p>'+(info.ref?'<button type="button" class="note-link" data-atlas-ref="'+info.ref+'">'+safe(reference(info.ref))+' 읽기 →</button>':'')+'</article>').join(''):'<p>이날은 등록된 절기나 특별 기념일이 없어요.</p>')+
+ (events.length?events.map(info=>'<article><h3>'+safe(info.title)+(info.eve?' 전날':'')+'</h3>'+(hanukkahLighting(info.english)||'<p class="muted">'+safe(info.english)+'</p>')+'<p>'+safe(info.detail)+'</p>'+(info.ref?'<button type="button" class="note-link" data-atlas-ref="'+info.ref+'">'+safe(reference(info.ref))+' 읽기 →</button>':'')+'</article>').join(''):'<p>이날은 등록된 절기나 특별 기념일이 없어요.</p>')+
  '</section>';
 }
 export function hebrewAction(target) {
