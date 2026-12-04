@@ -541,8 +541,10 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       while (history.length > 1 && (history.length > 40 || history.reduce((sum,item) => sum + item.length,0) > 5_000_000)) history.shift();
       historyIndex = history.length - 1;
     }
-    const text = editor.innerText.replace(/\r\n/g,'\n').replace(/\n+$/,'') || (editor.querySelector('img') ? '첨부 이미지' : '');
     trimTrailingReflectionLines(cleanBody);
+    const typedText = editor.innerText.replace(/\r\n/g,'\n').trimEnd();
+    const hasPhoto = Boolean(cleanBody.querySelector('img:not(.reflection-link-thumbnail)'));
+    const text = typedText.replace(/\u200b/g,'').trim() ? typedText : (hasPhoto ? '첨부 이미지' : '');
     const html = cleanBody.innerHTML;
     if(field.value===text && field.reflectionFormat?.html===html){remember();return;}
     field.value = text;

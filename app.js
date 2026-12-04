@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=456';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=460';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=459';
+import {startAppUpdates} from './app-updates.js?v=460';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=459';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=460';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -955,7 +955,7 @@ function torahScreen(){
   const memoChapters=new Map();
   for(const address of addresses){
     const key=edition+'/'+address;
-    if(!verseMemoEntries(state.marks[key]).length)continue;
+    if(!verseMemosFor(key).length)continue;
     const chapter=memoChapterKey(key);
     if(!memoChapters.has(chapter))memoChapters.set(chapter,[]);
     memoChapters.get(chapter).push(key);
@@ -1295,23 +1295,38 @@ function bookPickerField(book,label = '성경') {
   return readerPickerField(label,titles[book],'pick-book','성경책 선택');
 }
 const expandedVerseMemos=new Set();
+let verseMemosByAddress=new Map();
+function indexVerseMemos() {
+  const index=new Map();
+  for(const [ref,mark] of Object.entries(state.marks)){
+    const memos=verseMemoEntries(mark);
+    if(!memos.length)continue;
+    const address=verseAddress(ref);
+    if(!index.has(address))index.set(address,[]);
+    index.get(address).push(...memos.map(memo=>({ref,memo})));
+  }
+  return index;
+}
+function verseMemosFor(key) {
+  return verseMemosByAddress.get(verseAddress(key))||[];
+}
 function memoChapterKey(key) { return key.slice(0,key.lastIndexOf('/')); }
 function chapterMemoKeys(edition,book,chapter,verses) {
-  return Object.keys(verses||{}).map(verse=>[edition,book,chapter,verse].join('/')).filter(key=>verseMemoEntries(state.marks[key]).length);
+  return Object.keys(verses||{}).map(verse=>[edition,book,chapter,verse].join('/')).filter(key=>verseMemosFor(key).length);
 }
 function memoAppearance(value) {
   return isObject(value)&&['fill','solid','dashed'].includes(value.style)&&validColor(value.color)?value:undefined;
 }
 function chapterMemoToggle(keys) {
   if(!keys?.length)return '';
-  const expanded=keys.every(key=>expandedVerseMemos.has(key));
+  const expanded=keys.every(key=>expandedVerseMemos.has(verseAddress(key)));
   return '<button type="button" class="chapter-memo-toggle" data-toggle-chapter-memos="'+esc(memoChapterKey(keys[0]))+
     '" aria-expanded="'+expanded+'" aria-label="'+(expanded?'장 메모 모두 접기':'장 메모 모두 펼치기')+'">'+icon(expanded?'memoCollapse':'memoExpand')+'</button>';
 }
 function setVerseMemoExpanded(button,open) {
   const key=button.dataset.toggleVerseMemo;
-  if(open)expandedVerseMemos.add(key);
-  else expandedVerseMemos.delete(key);
+  if(open)expandedVerseMemos.add(verseAddress(key));
+  else expandedVerseMemos.delete(verseAddress(key));
   button.setAttribute('aria-expanded',String(open));
   const panel=document.getElementById(button.getAttribute('aria-controls'));
   if(panel)panel.hidden=!open;
@@ -1337,14 +1352,13 @@ function selectedVerseMemo(key) {
   return id?mark?.extraMemos?.find(memo=>memo.id===id):mark;
 }
 function inlineVerseMemo(key,verse,num){
-  const mark=state.marks[key];
-  const memos=verseMemoEntries(mark);
+  const memos=verseMemosFor(key);
   if(!memos.length)return verse;
   const id='verse-memo-panel-'+encodeURIComponent(key);
-  const open=expandedVerseMemos.has(key);
-  const appearance=memoAppearance(memos[0].noteAppearance);
-  const cards=memos.map(memo=>{
-    const token=esc(memo.id?key+'|'+memo.id:key);
+  const open=expandedVerseMemos.has(verseAddress(key));
+  const appearance=memoAppearance((memos.find(item=>item.ref===key)||memos[0]).memo.noteAppearance);
+  const cards=memos.map(({ref,memo})=>{
+    const token=esc(memo.id?ref+'|'+memo.id:ref);
     const content=noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>';
     return '<section class="verse-memo-preview" data-memo-page="'+token+'">'+content+
       '<footer class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'" data-record-icon title="수정">'+icon('edit')+'</button>'+
@@ -1573,7 +1587,7 @@ function bibleSplitBar(left,right) {
 function torahSplitBar(edition) {
   const first=torahDays[selectedTorahDay]?.ranges[0];
   const memoKeys=first?torahAddresses(torahDays[selectedTorahDay]).filter(ref=>ref.startsWith(first[0]+'/'+first[1]+'/'))
-    .map(ref=>state.reader.edition+'/'+ref).filter(ref=>verseMemoEntries(state.marks[ref]).length):[];
+    .map(ref=>state.reader.edition+'/'+ref).filter(ref=>verseMemosFor(ref).length):[];
   return '<div class="torah-split-bar"><div class="torah-split-primary">'+torahEditionButton(state.reader.edition)+chapterMemoToggle(memoKeys)+splitVerseButtons()+
     '<small class="split-verse-position" aria-live="polite" hidden></small></div>'+torahSplitSources(edition)+'</div>';
 }
@@ -3476,6 +3490,7 @@ function render(studyFromSelection = false) {
   const openSections = sameCalendarDay ? [...main.querySelectorAll('.day-detail[open] > summary')].map(summary=>summary.firstElementChild.textContent) : [];
   const isReading=['bible','commentary','original'].includes(view);
   cancelVerseArrival();
+  verseMemosByAddress=indexVerseMemos();
   main.innerHTML=screens[view](memoKey || prayerId || editorId);
   const memoForm=main.querySelector('form[data-verse-memo-key]');
   if(memoForm){
@@ -3773,8 +3788,8 @@ function previousVerseMemoList(key,page=0) {
   const groups=verseMemoGroups(key);
   const current=selectedVerseMemo(key);
   const rows=Object.entries(state.marks).flatMap(([ref,mark])=>{
-    const chapter=memoChapterKey(ref);
-    const ranges=groups.filter(group=>memoChapterKey(group.key)===chapter);
+    const chapter=verseAddress(memoChapterKey(ref));
+    const ranges=groups.filter(group=>verseAddress(memoChapterKey(group.key))===chapter);
     if(!ranges.length)return [];
     return verseMemoEntries(mark).flatMap(memo=>{
       const verses=noteVerseNumbers(ref,memo);
@@ -3850,7 +3865,7 @@ async function saveVerseNote() {
     const memo={note:value,noteFormat,noteAppearance:existing?.noteAppearance,noteEnd:verses.at(-1),noteVerses:verses,noteAt:existing?.noteAt??new Date().toISOString(),noteDay:existing?.noteDay??dateKey()};
     state.marks[key]=id?{...old,extraMemos:extra.map(item=>item.id===id?{...memo,id}:item)}:
       id===null&&(old.note||extra.length)?{...old,extraMemos:[...extra,{...memo,id:newId()}]}:{...old,...memo};
-    expandedVerseMemos.add(key);
+    expandedVerseMemos.add(verseAddress(key));
   }
   if(!await save()){for(const [key,old] of previous){if(old)state.marks[key]=old;else delete state.marks[key];}button.disabled=false;return;}
   if(lastMarkerEdit?.some(([ref])=>groups.some(group=>group.key===ref)))lastMarkerEdit=undefined;
@@ -4631,7 +4646,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if(target.toggleVerseMemo){
-    setVerseMemoExpanded(button,!expandedVerseMemos.has(target.toggleVerseMemo));
+    setVerseMemoExpanded(button,!expandedVerseMemos.has(verseAddress(target.toggleVerseMemo)));
     refreshChapterMemoToggle(memoChapterKey(target.toggleVerseMemo));
     return;
   }
