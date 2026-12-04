@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=461';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=463';
+import {startAppUpdates} from './app-updates.js?v=464';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=463';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=464';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -2685,8 +2685,8 @@ function calendarScreen() {
       (thoughtCount?' 생각 노트 '+thoughtCount+'건':'')+(hasMarks?' 구절 메모 또는 표시 있음':'');
     days += '<button class="day" data-day="'+key+'" aria-pressed="'+(key===selectedDay)+'" '+
       (hasQT?'data-qt-record ':'')+(key===today?'aria-current="date" ':'')+'aria-label="'+label+'"><span>'+day+'</span>'+hebrewDayCell(key)+
-      '<span class="calendar-day-marks" aria-hidden="true">'+(hasQT?'<i class="calendar-dot qt-dot"></i>':'')+
-      (hasOther?'<i class="calendar-dot other-dot"></i>':'')+'</span></button>';
+      '<span class="calendar-day-marks" aria-hidden="true">'+(hasQT?'<i class="calendar-mark calendar-mark-reading"></i>':'')+
+      (hasOther?'<i class="calendar-mark calendar-mark-other"></i>':'')+'</span></button>';
   }
   return '<header class="page-heading calendar-page-heading"><p class="eyebrow">QT CALENDAR</p>'+
     '<div class="row calendar-page-title"><h1>묵상 달력</h1>'+
@@ -2697,8 +2697,8 @@ function calendarScreen() {
     '<button class="btn" data-month="-1" aria-label="이전 달">'+icon('left')+'</button>'+
     '<button class="btn" data-action="calendar-today">오늘</button>'+'<button class="btn calendar-date-search" data-action="calendar-date-search" aria-label="날짜 검색">'+icon('search')+'</button>'+
     '<button class="btn" data-month="1" aria-label="다음 달">'+icon('right')+'</button></div></header>'+
-    '<div class="calendar'+(hebrewEnabled()?' with-hebrew':'')+'">'+days+'</div><footer class="calendar-legend"><span><i class="calendar-dot qt-dot"></i> 묵상·읽기</span>'+
-    '<span><i class="calendar-dot other-dot"></i> 기타 기록</span><span>기록 '+recordedDays+'일</span></footer></section>'+
+    '<div class="calendar'+(hebrewEnabled()?' with-hebrew':'')+'">'+days+'</div><footer class="calendar-legend"><span><i class="calendar-mark calendar-mark-reading"></i> 묵상·읽기</span>'+
+    '<span><i class="calendar-mark calendar-mark-other"></i> 기타 기록</span><span>기록 '+recordedDays+'일</span></footer></section>'+
     '<div>'+hebrewDayDetail(selectedDay)+calendarDaySummary(selectedDay)+
     (undated.length?'<details class="undated-prayers"><summary>날짜 미기록 기도·생각 '+undated.length+'건</summary>'+
       undated.map(prayer=>calendarPrayer(prayer)).join('')+'</details>':'')+'</div></div>';

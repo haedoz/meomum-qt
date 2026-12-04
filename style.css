@@ -2324,10 +2324,12 @@ form[name="year-editor"] :is(input,textarea):focus {
 .calendar-month .day { gap: 3px; border: 1px solid transparent; color: var(--ink); background: transparent; }
 .calendar-month .day[aria-current="date"] { border-color: var(--line); color: var(--accent-ink); }
 .calendar-month .day[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-.calendar-day-marks { display: flex; justify-content: center; gap: 3px; min-height: 5px; }
-.calendar-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; }
-.qt-dot { background: var(--accent-ink); }
-.other-dot { background: transparent; border: 1px solid var(--muted); }
+.calendar-day-marks { display: flex; justify-content: center; align-items: center; gap: 3px; min-height: 5px; }
+.calendar-mark { display: inline-block; box-sizing: border-box; inline-size: 10px; block-size: 4px; border-radius: 2px; vertical-align: middle; }
+.calendar-mark-reading { background: #376b8a; }
+.calendar-mark-other { background: #99703c; }
+:root[data-appearance=dark] .calendar-mark-reading { background: #8cc2e2; }
+:root[data-appearance=dark] .calendar-mark-other { background: #e1b879; }
 .calendar-legend {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
   margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: .72rem;
@@ -2853,7 +2855,7 @@ bdi[lang="grc"] {
 .hebrew-scheme button { min-height:38px; border-radius:9px; padding:4px 9px; font-size:.78rem; }
 .calendar.with-hebrew .day { position:relative; min-height:67px; padding:5px 2px; gap:2px; }
 .hebrew-cell-date { color:var(--muted); font-size:10px !important; line-height:1.2; white-space:nowrap; font-weight:400; }
-.hebrew-holiday-dot { display:block; width:4px; height:4px; border-radius:50%; background:var(--accent-ink); margin:auto; }
+.hebrew-holiday-dot { display:block; width:4px; height:4px; border-radius:1px; background:var(--accent-ink); margin:auto; transform:rotate(45deg); }
 .hebrew-day-detail { display:grid; gap:9px; margin-bottom:10px; }
 .hebrew-day-detail h2 { font-size:1.05rem; }
 .hebrew-day-detail article { padding-top:9px; border-top:1px solid var(--line); }
