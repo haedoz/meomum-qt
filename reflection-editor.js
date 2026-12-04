@@ -285,7 +285,7 @@ const paletteOutline = 'M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.05 1.2 1.2 
 const photoOutline = 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 16l4.8-4.8 4.4 4.4L16 12l5 5M15.5 8h.01';
 const linkOutline = 'M10 13.8l4-4m-6 6.1-1 .9a3.5 3.5 0 0 1-5-4.95l4.2-4.2a3.5 3.5 0 0 1 4.9 0m4.9.45 1-.9a3.5 3.5 0 0 1 5 4.95l-4.2 4.2a3.5 3.5 0 0 1-4.9 0';
 
-async function compressedPhoto(file, budget) {
+export async function compressedPhoto(file, budget) {
   if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i.test(file.name)) throw Error();
   const url = URL.createObjectURL(file);
   try {
@@ -1000,13 +1000,12 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const photo = make('input',{type:'file',accept:'image/*',multiple:'',hidden:''});
   shell.append(photo);
   let pendingPhotoRange;
-  const photoPicker=tool('이미지 첨부',toolbarIcon(photoOutline),() => {
+  tool('이미지 첨부',toolbarIcon(photoOutline),() => {
     closePanel();
     pendingPhotoRange = (toolRange||range)?.cloneRange();
     toolRange = undefined;
     photo.click();
   },'reflection-tool-section reflection-icon-tool');
-  photoPicker.dataset.reflectionPhotoPicker='';
   photo.addEventListener('change',() => {
     const files = Array.from(photo.files);
     photo.value = '';

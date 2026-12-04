@@ -6498,3 +6498,23 @@ html.writing-focused dialog[open]:has(form[name="year-editor"]) {
 }
 html.writing-focused dialog form[name="year-editor"]::after { content:none; }
 html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margin-block:8px; }
+
+.calendar-view .hebrew-day-detail { margin-block-end:6px; }
+.calendar-view .day-summary { margin-block-start:6px; }
+.calendar-view .day-summary > .torah-calendar-card { margin-block-start:0; }
+.library-page-heading .lead { margin-top:5px; }
+.verse-illustration { margin:8px 0 14px; padding:0; }
+.verse-illustration > img,.verse-illustration-preview { display:block; width:100%; height:auto; border-radius:12px; }
+.verse-illustration-preview[hidden] { display:none; }
+.verse-illustration figcaption { display:flex; align-items:center; justify-content:space-between; margin-top:4px; color:var(--muted); font-size:.78rem; }
+.verse-illustration-editor { display:grid; gap:9px; margin-inline:auto; max-width:660px; }
+.verse-illustration-editor h1 { margin:0; font-size:1.25rem; }
+.verse-illustration-editor blockquote { margin:0 0 3px; padding:9px 12px; border-inline-start:2px solid var(--accent-ink); background:var(--soft); }
+.verse-illustration-picker {
+  position:relative; display:grid; place-items:center; min-height:44px;
+  border:1px dashed var(--line); border-radius:12px; background:var(--accent-soft); color:var(--accent-ink);
+  font-weight:650; cursor:pointer;
+}
+.verse-illustration-picker input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.verse-illustration-picker:focus-within { outline:2px solid var(--accent-ink); outline-offset:2px; }
+.verse-illustration-actions { justify-content:flex-end; }
