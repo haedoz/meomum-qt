@@ -5457,10 +5457,6 @@ dialog.reflection-photo-preview::backdrop {
 .reading-split-columns .bible-passage .verse-memo-line > .verse {
   min-height: 0;
 }
-.torah-source-controls .reader-picker-trigger[aria-pressed=true]:focus-visible {
-  outline: 1px solid var(--muted);
-  outline-offset: -3px;
-}
 
 /* Use the same settings and text weight on both Torah translation surfaces. */
 .torah-reader .reading-split-columns .bible-passage .verse {
@@ -6241,3 +6237,12 @@ button[data-record-icon][hidden] { display: none; }
 .reflection-editor-body blockquote > :is(div,p,h2,h3):last-child { margin-block-end: 0; }
 :is(.thought-copy,.note-entry-copy,.record-journal-text,.verse-memo-preview) .record-text,
 .verse-memo-preview > p { text-align: justify; text-align-last: start; }
+
+/* Keep pointer focus quiet and keyboard focus visible. */
+:is(button, summary, select, [role=button]):focus:not(:focus-visible) {
+  outline: none;
+}
+:is(button, summary, select, [role=button]):not(.verse):focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--accent-ink) 42%, var(--card));
+  outline-offset: 2px;
+}
