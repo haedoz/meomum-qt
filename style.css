@@ -6450,3 +6450,31 @@ button.btn.primary.record-create-button {
   justify-self:start; display:inline-flex; align-items:center; gap:6px; margin:4px 0 0;
   padding:4px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent-ink);
 }
+
+.screen-awake-setting { padding:8px 12px; }
+.screen-awake-row {
+  display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center;
+  gap:9px; min-height:48px; cursor:pointer;
+}
+.screen-awake-icon {
+  display:grid; place-items:center; width:32px; height:32px; border-radius:11px;
+  color:var(--accent-ink); background:var(--accent-soft);
+}
+.screen-awake-icon svg { width:17px; height:17px; }
+.screen-awake-copy { display:grid; gap:3px; line-height:1.4; }
+.screen-awake-copy strong { font-size:.875rem; font-weight:650; }
+.screen-awake-copy > span { color:var(--muted); font-size:.75rem; word-break:keep-all; }
+.screen-awake-row #screen-awake-toggle {
+  -webkit-appearance:none; appearance:none; position:relative; box-sizing:border-box;
+  margin:0; width:38px; height:22px; padding:0; border:1px solid var(--line); border-radius:999px;
+  background:var(--light); cursor:pointer;
+}
+.screen-awake-row #screen-awake-toggle::before {
+  content:""; position:absolute; inset-block:2px; inset-inline-start:2px; width:16px; height:16px;
+  border-radius:50%; background:var(--card); box-shadow:0 1px 3px #0003;
+}
+.screen-awake-row #screen-awake-toggle:checked { background:var(--accent-ink); border-color:var(--accent-ink); }
+.screen-awake-row #screen-awake-toggle:checked::before { inset-inline-start:18px; background:var(--card); }
+.screen-awake-row #screen-awake-toggle:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3px; }
+.screen-awake-row:has(input:disabled) { cursor:default; }
+.screen-awake-row #screen-awake-toggle:disabled { opacity:.48; cursor:default; }

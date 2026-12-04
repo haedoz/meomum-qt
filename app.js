@@ -5598,7 +5598,11 @@ function displaySettings() {
     '<fieldset class="palette-field"><legend>색상 테마</legend><div class="palette-grid">'+swatches+'</div></fieldset>'+
     '<label class="field">화면 모드<select id="appearance">'+options(Object.entries(themes),state.theme)+'</select></label></section>'+
 
-    '<section class="card stack"><label class="gh-switch"><input type="checkbox" id="screen-awake-toggle" aria-describedby="screen-awake-status"'+(screenAwakeEnabled?' checked':'')+(navigator.wakeLock?'':' disabled')+'><span>화면 꺼짐 방지</span></label><p class="muted" id="screen-awake-status" role="status">'+screenAwakeStatus()+'</p></section>'+
+    '<section class="card screen-awake-setting"><label class="screen-awake-row" for="screen-awake-toggle">'+
+    '<span class="screen-awake-icon" aria-hidden="true">'+icon('sun')+'</span><span class="screen-awake-copy">'+
+    '<strong>화면 꺼짐 방지</strong><span id="screen-awake-status" role="status">'+screenAwakeStatus()+'</span></span>'+
+    '<input type="checkbox" id="screen-awake-toggle" role="switch" aria-label="화면 꺼짐 방지" aria-describedby="screen-awake-status"'+
+    (screenAwakeEnabled?' checked':'')+(navigator.wakeLock?'':' disabled')+'></label></section>'+
     '<div class="section-head"><h2>성경 및 언어별 글꼴</h2></div><section class="card stack reading-settings">'+
 
     '<div class="font-group-block">'+
