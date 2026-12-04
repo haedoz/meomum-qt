@@ -2329,7 +2329,7 @@ form[name="year-editor"] :is(input,textarea):focus {
   gap:3px; min-height:11px;
 }
 .calendar-day-marks .calendar-mark { inline-size:11px; block-size:11px; grid-row:1; }
-.calendar-day-marks :is(.calendar-mark-reading,.calendar-mark-pending) { grid-column:1; }
+.calendar-day-marks .calendar-mark:not(.calendar-mark-torah) { grid-column:1; }
 .calendar-day-marks .calendar-mark-torah { grid-column:2; }
 .calendar-day-marks .calendar-mark-pending {
   border:1px solid color-mix(in srgb,var(--muted) 38%,var(--line));

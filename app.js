@@ -2678,6 +2678,7 @@ function calendarScreen() {
     const hasReading = checkedChaptersOn(key).size>0;
     const readingPending = !hasReading && key<=today;
     const hasTorah = torahNoteExists(key);
+    const torahPending = !hasTorah && key<=today;
     const items = prayersByDay.get(key) ?? [];
     const thoughtCount = items.filter(item=>item.kind==='thought').length;
     const prayerCount = items.length-thoughtCount;
@@ -2685,12 +2686,12 @@ function calendarScreen() {
     if (hasReading || hasTorah) recordedDays++;
     const hebrewCell = hebrewDayCell(key,day);
     const label = longDate(key)+(hebrewCell.label?' · '+hebrewCell.label:'')+(journal?.done?' QT 완료':hasJournal?' 묵상 노트 있음':'')+
-      (hasDailyNote?' 말씀 묵상 있음':'')+(hasTorah?' 토라포션 기록 있음':'')+(hasReading?' 성경 읽기 기록 있음':readingPending?' 성경 읽기 기록 없음':'')+(prayerCount?' 기도 '+prayerCount+'건':'')+
+      (hasDailyNote?' 말씀 묵상 있음':'')+(hasTorah?' 토라포션 기록 있음':torahPending?' 토라포션 기록 없음':'')+(hasReading?' 성경 읽기 기록 있음':readingPending?' 성경 읽기 기록 없음':'')+(prayerCount?' 기도 '+prayerCount+'건':'')+
       (thoughtCount?' 생각 노트 '+thoughtCount+'건':'')+(hasMarks?' 구절 메모 또는 표시 있음':'');
     days += '<button class="day" data-day="'+key+'" aria-pressed="'+(key===selectedDay)+'" '+
       (hasReading?'data-qt-record ':'')+(key===today?'aria-current="date" ':'')+'aria-label="'+label+'">'+hebrewCell.markup+
       '<span class="calendar-day-marks" aria-hidden="true">'+(hasReading?'<i class="calendar-mark calendar-mark-reading"></i>':readingPending?'<i class="calendar-mark calendar-mark-pending"></i>':'')+
-      (hasTorah?'<i class="calendar-mark calendar-mark-torah"></i>':'')+'</span></button>';
+      (hasTorah?'<i class="calendar-mark calendar-mark-torah"></i>':torahPending?'<i class="calendar-mark calendar-mark-torah calendar-mark-pending"></i>':'')+'</span></button>';
   }
   return '<header class="page-heading calendar-page-heading"><p class="eyebrow">QT CALENDAR</p>'+
     '<div class="row calendar-page-title"><h1>묵상 달력</h1>'+
