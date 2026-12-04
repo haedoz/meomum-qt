@@ -1,9 +1,9 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=456';
 import {spiritStudyAction} from './spirit-study.js';
-import {startAppUpdates} from './app-updates.js?v=458';
+import {startAppUpdates} from './app-updates.js?v=459';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
-import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=458';
+import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=459';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
@@ -5079,6 +5079,13 @@ document.addEventListener('wheel',event=>{
       const end=Math.max(0,pane.scrollHeight-pane.clientHeight);
       const current=Math.max(0,Math.min(end,pane.scrollTop));
       const next=Math.max(0,Math.min(end,current+delta));
+      if(view==='torah'){
+        // Finish this wheel movement inside the pane before scrolling the page.
+        event.preventDefault();
+        if(delta>0?end-current>0.5:current>0.5)pane.scrollTop=next;
+        else window.scrollBy({top:delta,behavior:'instant'});
+        return;
+      }
       const remaining=delta-(next-current);
       if(Math.abs(remaining)>0.5){
         event.preventDefault();
