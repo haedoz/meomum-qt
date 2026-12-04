@@ -2862,27 +2862,31 @@ bdi[lang="grc"] {
 .hebrew-day-detail article > p:not(.muted), .hebrew-day-detail details { font:400 var(--reading-size,15px)/var(--reading-leading,1.25) var(--sans); letter-spacing:var(--reading-tracking); overflow-wrap:anywhere; }
 .hebrew-day-detail .muted { font-size:.76rem; }
 .hanukkah-lighting { width:min(100%,480px); margin:8px 0; }
-.hanukkah-menorah { position:relative; border-radius:12px; overflow:hidden; background:#151a27; }
+.hanukkah-menorah { position:relative; isolation:isolate; border-radius:12px; overflow:hidden; background:#151a27; }
 .hanukkah-menorah img { display:block; width:100%; height:auto; }
-.hanukkah-flames { position:absolute; inset:0; pointer-events:none; }
+.hanukkah-flames { position:absolute; inset:0; contain:paint; pointer-events:none; }
 .hanukkah-flame {
   position:absolute; left:var(--wick-x); top:var(--wick-y);
-  width:2.1%; height:8.6%;
+  width:2.8%; height:11%;
   transform:translate(-50%,-100%);
 }
 .hanukkah-flame::before {
   content:""; position:absolute; inset:0;
-  border-radius:78% 22% 58% 42% / 76% 50% 50% 24%;
-  background:radial-gradient(ellipse at 50% 80%,#fffbe0 0 17%,#ffdc79 41%,#ee821d 72%,#c54413 100%);
-  box-shadow:0 0 8px 2px #ff9f3a69;
+  border-radius:76% 24% 54% 46% / 79% 59% 41% 21%;
+  background:radial-gradient(ellipse at 50% 85%,#fffbe0 0 18%,#ffde7d 42%,#f38a24 71%,#d44c17 100%);
   transform-origin:50% 100%;
   animation:hanukkah-flicker 2.9s var(--flicker-delay) ease-in-out infinite;
 }
+.hanukkah-flame::after {
+  content:""; position:absolute; bottom:0; left:30%; width:40%; height:20%;
+  border-radius:50%; background:#fff5c4;
+  box-shadow:0 0 7px 1px #ffb85780;
+}
 @keyframes hanukkah-flicker {
-  0%,100% { transform:rotate(-5deg) scale(1,.96); }
-  28% { transform:rotate(6deg) scale(.9,1.07); }
-  48% { transform:rotate(1deg) scale(1.03,.91); opacity:.86; }
-  72% { transform:rotate(-7deg) scale(.93,1.04); }
+  0%,100% { transform:skewX(-4deg) scaleY(.96); }
+  28% { transform:skewX(6deg) scaleY(1.07); }
+  48% { transform:skewX(1deg) scaleY(.94); }
+  72% { transform:skewX(-6deg) scaleY(1.04); }
 }
 @media (prefers-reduced-motion:reduce) {
   .hanukkah-flame::before { animation:none; }

@@ -47,8 +47,8 @@ function eventInfo(event) {
  const desc=event.getDesc(),entry=holidays.find(([pattern])=>pattern.test(desc));
  return {title:entry?.[1] ?? desc,detail:entry?.[2] ?? '유대력의 전통 기념일입니다.',ref:entry?.[3] ?? '',english:desc,eve:desc.startsWith('Erev ')};
 }
-// Wick positions in the illustration, as percentages from the top left.
-const hanukkahWicks=[[21.7,18],[29.7,18],[37.5,18.1],[45.8,18],[52.4,13.1],[61,18.2],[69,18],[76.8,18.1],[84.5,18]];
+// Centers of the oil surfaces, as percentages of the illustration.
+const hanukkahWicks=[[18.5,19.8],[26.4,19.8],[34.4,20],[42,20.1],[49.9,14.9],[57.9,20],[65.7,19.8],[73.5,19.9],[81.5,19.7]];
 function hanukkahLighting(desc) {
  const candles=desc.match(/^Chanukah: ([1-8]) Candles?$/);
  const finalDay=desc==='Chanukah: 8th Day';
