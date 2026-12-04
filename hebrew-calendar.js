@@ -1,18 +1,23 @@
 import {books} from './books.js';
-import {HebrewCalendar,HDate} from './vendor/hebcal.mjs';
+import {HebrewCalendar,HDate,flags} from './vendor/hebcal.mjs';
 const reference = ref => { const [book,chapter,verse]=ref.split('/'); return (Object.fromEntries(books)[book] ?? book)+' '+chapter+':'+verse; };
 const months={Nisan:'니산',Iyyar:'이야르',Sivan:'시완',Tamuz:'탐무즈',Av:'아브',Elul:'엘룰',Tishrei:'티슈리',Cheshvan:'헤슈반',Kislev:'키슬레브',Tevet:'테베트',"Sh'vat":'쉐바트',Adar:'아다르','Adar I':'아다르 1','Adar II':'아다르 2'};
 const holidays=[
- [/Rosh Hashana/,'나팔절 · 로쉬 하샤나','유대력의 새해입니다. 성경은 일곱째 달 첫날을 나팔을 불며 기념하는 성회로 기록합니다.','LEV/23/24'],
- [/Yom Kippur/,'대속죄일','회개와 속죄를 기억하는 금식일입니다.','LEV/23/27'],
- [/Sukkot/,'초막절','광야에서 초막에 거했던 일을 기억하고 수확을 감사하는 절기입니다.','LEV/23/42'],
+ [/^Rosh Hashana(?: [0-9]{4}| II)?$/,'나팔절 · 로쉬 하샤나','유대력의 새해입니다. 성경은 일곱째 달 첫날을 나팔을 불며 기념하는 성회로 기록합니다.','LEV/23/24'],
+ [/^Yom Kippur$/,'대속죄일','회개와 속죄를 기억하는 금식일입니다.','LEV/23/27'],
+ [/^Sukkot(?: [IVX]+(?: .*)?)?$/,'초막절','광야에서 초막에 거했던 일을 기억하고 수확을 감사하는 절기입니다.','LEV/23/42'],
  [/Shmini Atzeret/,'쉐미니 아체레트 · 여덟째 날 성회','초막절 뒤에 이어지는 여덟째 날의 성회입니다.','LEV/23/36'],
  [/Simchat Torah/,'심핫 토라 · 율법의 기쁨','토라의 연간 낭독을 마치고 다시 시작하는 유대교 전통 절기입니다. 성경에 같은 이름의 절기로 제정되지는 않았습니다.','DEU/31/11'],
- [/Pesach/,'유월절 · 무교절 기간','애굽에서의 해방을 기억합니다. 유월절과 이어지는 무교절 기간을 함께 표시합니다.','EXO/12/14'],
- [/Shavuot/,'칠칠절 · 샤부오트','첫 수확과 일곱 주가 찬 때를 기념합니다. 유대교 전통에서는 율법 수여도 기억합니다.','LEV/23/15'],
+ [/^Pesach$/,'유월절','애굽에서의 해방을 기억하는 절기입니다.','EXO/12/14'],
+ [/^Pesach Sheni$/,'페사흐 셰니 · 두 번째 유월절','정한 때에 유월절을 지키지 못한 사람을 위한 날입니다.','NUM/9/11'],
+ [/^Yom HaShoah$/,'홀로코스트 추모일','홀로코스트 희생자를 추모하는 날입니다.',''],
+ [/^Yom HaZikaron$/,'이스라엘 현충일','이스라엘의 전몰자와 테러 희생자를 추모하는 날입니다.',''],
+ [/^Yom HaAtzma'ut$/,'이스라엘 독립기념일','이스라엘의 독립을 기념하는 날입니다.',''],
+ [/^Yom Yerushalayim$/,'예루살렘의 날','이스라엘의 현대 기념일입니다.',''],
+ [/^Shavuot(?: I{1,2})?$/,'칠칠절 · 샤부오트','첫 수확과 일곱 주가 찬 때를 기념합니다. 유대교 전통에서는 율법 수여도 기억합니다.','LEV/23/15'],
  [/Chanukah/,'하누카 · 수전절','성전 재봉헌을 기념하는 여드레의 절기입니다. 요한복음에는 수전절이 언급됩니다.','JHN/10/22'],
- [/Shushan Purim/,'수산 부림절','수산에서 구원을 기뻐한 날을 기억하며, 예루살렘 등 성벽 도시에서 지킵니다.','EST/9/18'],
- [/Purim/,'부림절','에스더서에 기록된 유대 백성의 구원을 기억합니다.','EST/9/22'],
+ [/^Shushan Purim$/,'수산 부림절','수산에서 구원을 기뻐한 날을 기억하며, 예루살렘 등 성벽 도시에서 지킵니다.','EST/9/18'],
+ [/^Purim$/,'부림절','에스더서에 기록된 유대 백성의 구원을 기억합니다.','EST/9/22'],
  [/Tu BiShvat/,'투 비슈바트','나무의 새해로 알려진 유대교 전통 기념일입니다.',''],
  [/Lag BaOmer/,'라그 바오메르','오메르를 세는 33일째의 유대교 전통 기념일입니다.',''],
  [/Rosh Chodesh/,'로쉬 호데쉬 · 월삭','히브리력 새 달의 시작을 표시합니다. 30일과 다음 달 1일 이틀인 경우도 있습니다.','NUM/28/11'],
@@ -22,7 +27,7 @@ const holidays=[
  [/Ta'anit Bechorot/,'장자 금식','유월절 전날의 전통적 금식입니다.','EXO/12/29'],
  [/Tzom Tammuz/,'탐무즈 17일 금식','예루살렘 성벽이 뚫린 일을 기억하는 유대교 전통 금식일입니다.',''],
  [/Tish'a B'Av/,'아브 9일 금식','성전 파괴 등 민족의 슬픔을 기억하는 유대교 전통 금식일입니다.','2KI/25/9'],
- [/Shabbat/,'안식일 특별 기념','회당의 토라 낭독과 절기 준비에 연결된 특별 안식일입니다.','EXO/20/8'],
+ [/^Shabbat /,'안식일 특별 기념','회당의 토라 낭독과 절기 준비에 연결된 특별 안식일입니다.','EXO/20/8'],
 ];
 let enabled=false, israel=true;
 try { enabled=localStorage.getItem('logbible-hebrew-calendar')==='true';israel=localStorage.getItem('logbible-hebrew-israel')!=='false'; } catch {}
@@ -36,7 +41,7 @@ export function hebrewDate(day) {
 function eventsFor(day) {
  const year=Number(day.slice(0,4)),key=year+'/'+israel;
  if(!cache.has(key)) {
-  const entries=HebrewCalendar.calendar({year,isHebrewYear:false,il:israel,noModern:true,omer:true});
+  const entries=HebrewCalendar.calendar({year,isHebrewYear:false,il:israel,omer:true,sedrot:true});
   const map=new Map();
   for(const event of entries) {const date=dateKey(event.getDate().greg());const list=map.get(date) ?? [];list.push(event);map.set(date,list);}
   cache.set(key,map);
@@ -47,8 +52,19 @@ const omerDay=event=>Number(event.getDesc().match(/^Omer ([1-9]|[1-4][0-9])$/)?.
 function eventInfo(event) {
  const omer=omerDay(event);
  if(omer)return {title:(omer===1?'초실절 · ':'')+'오메르 '+omer+'일차',detail:'초실을 드리는 날부터 칠칠절까지 일곱 주를 세는 기간입니다.',ref:'LEV/23/15',english:'Omer '+omer,eve:false};
- const desc=event.getDesc(),entry=holidays.find(([pattern])=>pattern.test(desc));
- return {title:entry?.[1] ?? desc,detail:entry?.[2] ?? '유대력의 전통 기념일입니다.',ref:entry?.[3] ?? '',english:desc,eve:desc.startsWith('Erev ')};
+ const desc=event.getDesc();
+ const eve=desc.startsWith('Erev ');
+ const name=eve?desc.slice(5):desc;
+ if(event.getFlags()&flags.PARSHA_HASHAVUA)return {title:'주간 토라 낭독',detail:desc};
+ if(/^Pesach [IVX]+(?: |$)/.test(name)){
+  const number=event.getDate().getDate()-14;
+  const title=number===8?'유월절 8일차 · 해외 공동체':'유월절 · 무교절 '+number+'일차';
+  return {title,detail:'누룩을 넣지 않은 빵을 먹으며 출애굽을 기억하는 절기입니다.',ref:'LEV/23/6',english:desc};
+ }
+ if(name==='Shmini Atzeret'&&israel)return {title:'쉐미니 아체레트 · 심핫 토라',detail:'이스라엘에서는 여덟째 날 성회와 심핫 토라를 같은 날에 지킵니다.',ref:'LEV/23/36',english:desc,eve};
+ const entry=holidays.find(([pattern])=>pattern.test(name));
+ const detail=entry?.[2] ?? ((event.getFlags()&flags.MODERN_HOLIDAY)?'이스라엘의 현대 기념일입니다.':'유대력의 전통 기념일입니다.');
+ return {title:entry?.[1] ?? name,detail,ref:entry?.[3] ?? '',english:desc,eve};
 }
 // Centers of the oil surfaces, as percentages of the illustration.
 const hanukkahWicks=[[18.5,19.8],[26.4,19.8],[34.4,20],[42,20.1],[49.9,14.9],[57.9,20],[65.7,19.8],[73.5,19.9],[81.5,19.7]];
@@ -86,12 +102,11 @@ const festivalIcons={
  hanukkah:['수전절','gold','M12 2c2 5 8 8 8 13a8 8 0 1 1-16 0c0-3 2-5 4-7 0 3 1 4 2 4 2-2 3-6 2-10Z']
 };
 const isShabbat=day=>new Date(day+'T12:00:00').getDay()===6;
-const isMatzahDay=h=>h.month==='니산'&&h.day>=15&&h.day<=21;
-function festivalsOn(day,h,events,omer) {
+function festivalsOn(day,events,omer) {
  const names=events.map(event=>event.getDesc()).join('|');
  return [
-  h.month==='니산'&&h.day===14&&'pesach',
-  isMatzahDay(h)&&'matzah',
+  /(?:^|\|)(?:Erev Pesach|Pesach VIII)(?:\||$)/.test(names)&&'pesach',
+  /(?:^|\|)Pesach (?:I|II|III|IV|V|VI|VII)(?: |\||$)/.test(names)&&'matzah',
   omer===1&&'firstfruits',
   /(?:^|\|)Shavuot/.test(names)&&'shavuot',
   /(?:^|\|)Rosh Hashana (?:I{1,2}|[0-9]{4})/.test(names)&&'trumpets',
@@ -107,7 +122,7 @@ export function hebrewDayCell(day,number) {
  if(!enabled)return {markup:'<span class="calendar-day-heading">'+dayNumber+'</span>',label:''};
  const h=hebrewDate(day),events=eventsFor(day);
  const omer=events.map(omerDay).find(Boolean);
- const festivals=festivalsOn(day,h,events,omer);
+ const festivals=festivalsOn(day,events,omer);
  const icons=festivals.map(id=>{
   const [label,color,path]=festivalIcons[id];
   return '<svg class="calendar-festival-icon festival-'+color+'" viewBox="0 0 24 24" aria-hidden="true"><title>'+label+'</title><path d="'+path+'"/></svg>';
@@ -121,10 +136,9 @@ export function hebrewDayCell(day,number) {
 export function hebrewDayDetail(day) {
  if(!enabled)return '';
  const h=hebrewDate(day),dayEvents=eventsFor(day),events=dayEvents.map(eventInfo);
- const festivals=festivalsOn(day,h,dayEvents,dayEvents.map(omerDay).find(Boolean));
- if(isMatzahDay(h))events.push({title:'무교절',detail:'누룩을 넣지 않은 빵을 먹으며 출애굽을 기억하는 절기입니다.',ref:'LEV/23/6'});
+ const festivals=festivalsOn(day,dayEvents,dayEvents.map(omerDay).find(Boolean));
  if(isShabbat(day)&&!events.some(info=>info.title.startsWith('안식일')))events.push({title:'안식일',detail:'한 주의 일곱째 날에 쉬는 날입니다.',ref:'EXO/20/8'});
- const titles={shabbat:/안식일/,pesach:/유월절/,matzah:/^무교절$/,firstfruits:/^초실절/,shavuot:/^칠칠절/,trumpets:/^나팔절/,atonement:/^대속죄일/,sukkot:/^초막절/,purim:/부림절/};
+ const titles={shabbat:/안식일/,pesach:/유월절/,matzah:/^유월절 · 무교절/,firstfruits:/^초실절/,shavuot:/^칠칠절/,trumpets:/^나팔절/,atonement:/^대속죄일/,sukkot:/^초막절/,purim:/부림절/};
  const illustrations=new Map();
  for(const id of festivals){
   const info=events.find(item=>titles[id]?.test(item.title));

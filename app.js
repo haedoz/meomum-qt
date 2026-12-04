@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=483';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=486';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -1362,7 +1362,7 @@ function selectedVerseMemo(key) {
 function inlineVerseMemo(key,verse,num){
   const memos=verseMemosFor(key);
   const illustration=state.verseIllustrations[verseAddress(key)];
-  const art=illustration?'<figure class="verse-illustration"><img src="'+esc(illustration.src)+'" alt="구절 삽화" loading="lazy"><button type="button" class="btn verse-illustration-edit" data-nav="verse-illustration/'+esc(key)+'" aria-label="삽화 수정" data-record-icon>'+icon('edit')+'</button></figure>':'';
+  const art=illustration?'<figure class="verse-illustration"><img src="'+esc(illustration.src)+'" alt="구절 삽화" loading="lazy"><button type="button" class="verse-illustration-edit" data-nav="verse-illustration/'+esc(key)+'" aria-label="삽화 수정">'+icon('edit')+'</button></figure>':'';
   if(!memos.length)return verse+art;
   const id='verse-memo-panel-'+encodeURIComponent(key);
   const open=expandedVerseMemos.has(verseAddress(key));
