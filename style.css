@@ -5578,19 +5578,17 @@ dialog.reflection-photo-preview::backdrop {
 .calendar-page-title { gap: 8px; }
 .calendar-page-title h1 { min-width: 0; }
 .calendar-page-title .calendar-newyear-link {
-  --newyear-ink:#855927;
   flex:none; gap:7px; min-height:38px; padding:5px 10px 5px 5px;
-  border:1px solid color-mix(in srgb,var(--newyear-ink) 28%,var(--line));
-  border-radius:12px; background:color-mix(in srgb,var(--newyear-ink) 7%,var(--card));
+  border:1px solid color-mix(in srgb,var(--accent-ink) 28%,var(--line));
+  border-radius:12px; background:color-mix(in srgb,var(--accent-soft) 46%,var(--card));
   color:var(--ink); font-size:.8125rem; font-weight:650; white-space:nowrap;
 }
 .calendar-newyear-glyph {
   display:grid; place-items:center; inline-size:26px; block-size:26px; border-radius:8px;
-  background:color-mix(in srgb,var(--newyear-ink) 15%,var(--card)); color:var(--newyear-ink);
+  background:var(--accent-soft); color:var(--accent-ink);
 }
 .calendar-newyear-glyph svg { width:15px; height:15px; }
-.calendar-newyear-link > svg { width:12px; height:12px; color:var(--newyear-ink); }
-:root[data-appearance=dark] .calendar-page-title .calendar-newyear-link { --newyear-ink:#ebbf84; }
+.calendar-newyear-link > svg { width:12px; height:12px; color:var(--accent-ink); }
 
 .chapter-stats {
   --stats-color: var(--accent-ink);
@@ -6340,16 +6338,14 @@ button[data-record-icon][hidden] { display: none; }
 .hebrew-festival-art { display:block; width:min(100%,480px); height:auto; aspect-ratio:3 / 2; margin:8px 0; border-radius:12px; background:var(--light); }
 
 button.btn.primary.record-create-button {
-  --create-ink:#795229;
   display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:5px 10px 5px 5px;
-  border:1px solid color-mix(in srgb,var(--create-ink) 26%,var(--line)); border-radius:12px;
-  background:color-mix(in srgb,var(--create-ink) 8%,var(--card)); color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--accent-ink) 26%,var(--line)); border-radius:12px;
+  background:color-mix(in srgb,var(--accent-soft) 46%,var(--card)); color:var(--ink);
   box-shadow:none; white-space:nowrap; font-size:.8125rem; font-weight:650;
 }
-:root[data-appearance=dark] button.btn.primary.record-create-button { --create-ink:#efc58d; }
 .record-create-glyph {
   display:grid; place-items:center; flex:none; width:25px; height:25px; border-radius:7px;
-  background:color-mix(in srgb,var(--create-ink) 17%,var(--card)); color:var(--create-ink);
+  background:var(--accent-soft); color:var(--accent-ink);
 }
 .record-create-glyph svg { width:15px; height:15px; }
 
