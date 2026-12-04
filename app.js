@@ -2,7 +2,7 @@ import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=461';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
-import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js';
+import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=482';
 import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=464';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';

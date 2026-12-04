@@ -6352,14 +6352,12 @@ button.btn.primary.record-create-button {
 }
 .calendar-page-heading h1 { margin:0; }
 .calendar-shortcuts {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; padding:4px;
-  border:1px solid var(--line); border-radius:24px;
-  background:color-mix(in srgb,var(--card) 78%,var(--soft));
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
 }
 .calendar-shortcuts .calendar-shortcut {
-  justify-content:center; gap:5px; min-width:0; min-height:39px; padding:4px;
-  border:1px solid transparent; border-radius:999px;
-  background:color-mix(in srgb,var(--accent-soft) 54%,var(--card)); color:var(--ink);
+  justify-content:center; gap:5px; min-width:0; min-height:44px; padding:4px;
+  border:1px solid var(--line); border-radius:16px;
+  background:var(--card); color:var(--ink);
   font-size:clamp(10px,2.9vw,13px); font-weight:650; white-space:nowrap;
 }
 .calendar-shortcut-icon {
@@ -6370,12 +6368,9 @@ button.btn.primary.record-create-button {
 .calendar-shortcuts + .calendar-layout { margin-block-start:12px; }
 .calendar-view .calendar-month-header { gap:6px; padding-block-end:10px; }
 .calendar-view .calendar-month-actions { gap:6px; --button-height:34px; }
-.calendar-month-stepper {
-  display:flex; gap:1px; align-items:center; padding:2px;
-  background:var(--soft); border:1px solid var(--line); border-radius:11px;
-}
+.calendar-month-stepper { display:flex; gap:4px; align-items:center; }
 .calendar-view .calendar-month-stepper .btn {
-  min-height:32px; padding-inline:6px; border-color:transparent; background:transparent; box-shadow:none;
+  min-height:34px; padding-inline:6px; border-color:var(--line); background:var(--card); box-shadow:none;
 }
 .calendar-view .calendar-month-stepper [data-action="calendar-today"] { color:var(--accent-ink); font-weight:700; }
 .calendar-view .calendar-month .hebrew-options {
@@ -6399,57 +6394,53 @@ button.btn.primary.record-create-button {
 .calendar-view .calendar-month .dow { color:var(--muted); }
 .calendar-view .calendar-month .day[aria-pressed=true] { background:var(--accent-soft); }
 
-/* Rounded action groups follow the same spacing and palette as Today record tabs. */
+/* Each navigation or creation action has its own surface. */
 .today-view .today-compose .today-summary-grid,
-.stats-shortcuts {
-  gap:5px; padding:4px; border:1px solid var(--line); border-radius:24px;
-  background:color-mix(in srgb,var(--card) 78%,var(--soft));
+.records-view .stats-shortcuts {
+  gap:8px; padding:0; border:0; background:none; box-shadow:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
 }
 .today-view .today-compose .today-summary-item {
-  min-height:44px!important; height:auto!important; padding:4px 3px!important;
-  border:1px solid transparent!important; border-radius:999px!important;
-  background:color-mix(in srgb,var(--accent-soft) 54%,var(--card))!important; box-shadow:none!important;
+  min-height:48px!important; height:auto!important; padding:5px 3px!important;
+  border:1px solid var(--line)!important; border-radius:15px!important;
+  background:var(--card)!important; box-shadow:none!important;
 }
 .today-view .today-compose .today-summary-item > span:first-child {
-  gap:4px!important; font-size:clamp(10px,2.85vw,13px)!important; font-weight:650!important; white-space:nowrap;
+  gap:5px!important; font-size:clamp(10px,2.85vw,13px)!important; font-weight:650!important; white-space:nowrap;
 }
 .today-view .today-compose .today-summary-item > span:first-child > svg {
-  color:var(--accent-ink); width:15px!important; height:15px!important; flex-basis:15px!important;
+  color:var(--accent-ink); width:16px!important; height:16px!important; flex-basis:16px!important;
 }
 .records-view .stats-shortcuts .record-shortcut {
   display:flex; align-items:center; justify-content:center; gap:5px;
-  min-height:44px; padding:5px 3px; border:1px solid transparent; border-radius:999px;
-  background:color-mix(in srgb,var(--accent-soft) 54%,var(--card));
-  box-shadow:none;
+  min-height:48px; padding:5px 3px; border:1px solid var(--line); border-radius:15px;
+  background:var(--card); box-shadow:none;
 }
 .records-view .stats-shortcuts .record-shortcut svg {
-  color:var(--accent-ink); width:15px; height:15px; flex:none; margin:0;
+  color:var(--accent-ink); width:16px; height:16px; flex:none; margin:0;
 }
 .records-view .stats-shortcuts .record-shortcut strong { font-size:clamp(10px,2.85vw,13px); white-space:nowrap; }
 .chapter-stats-periods { border-radius:999px; }
 .chapter-stats-periods button { border-radius:999px; }
-.records-view .chapter-stats {
-  background:color-mix(in srgb,var(--accent-soft) 18%,var(--card));
-  border-radius:20px;
-}
-.atlas-view .study-library-grid { gap:9px; margin-top:12px; }
+.records-view .chapter-stats { border-radius:20px; }
+.atlas-view .library-page-heading { margin:0 0 13px; padding:0 0 10px; border-bottom:1px solid var(--line); }
+.library-page-heading h1 { margin:0; }
+.atlas-view .study-library-grid { gap:12px; margin-top:0; }
 .atlas-view .study-library-card {
-  display:grid; grid-template-columns:42px minmax(0,1fr); column-gap:11px; row-gap:4px;
-  padding:14px; border-radius:20px;
-  background:color-mix(in srgb,var(--accent-soft) 20%,var(--card));
-  box-shadow:none;
+  display:grid; grid-template-columns:44px minmax(0,1fr) 15px; gap:11px; align-items:center;
+  min-height:92px; padding:14px; border:1px solid var(--line); border-radius:18px;
+  background:var(--card); box-shadow:none;
 }
-.atlas-view .study-library-card > :not(.study-library-art) { grid-column:2; }
 .atlas-view .study-library-art {
-  grid-column:1; grid-row:1 / span 2; margin:0; width:42px; height:42px; border-radius:14px;
+  display:grid; place-items:center; margin:0; width:44px; height:44px; border-radius:13px;
   background:var(--accent-soft); color:var(--accent-ink);
 }
-.atlas-view .study-library-card h2 { margin:0; font-size:1rem; line-height:1.35; }
-.atlas-view .study-library-card p { margin:2px 0 0; line-height:1.5; }
-.atlas-view .study-library-open {
-  justify-self:start; display:inline-flex; align-items:center; gap:6px; margin:4px 0 0;
-  padding:4px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent-ink);
-}
+.atlas-view .study-library-art svg { width:22px; height:22px; }
+.study-library-copy { display:grid; gap:4px; min-width:0; line-height:1.4; }
+.study-library-copy strong { color:var(--ink); font-size:1rem; font-weight:700; }
+.study-library-copy > span { color:var(--muted); font-size:.8rem; word-break:keep-all; }
+.study-library-arrow { display:grid; place-items:center; color:var(--muted); }
+.study-library-arrow svg { width:15px; height:15px; }
 
 .screen-awake-setting { padding:8px 12px; }
 .screen-awake-row {
