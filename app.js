@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=468';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=469';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -6447,7 +6447,9 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       // Keep edits made during the request, as well as this device's reading/display.
       const preferences={reader:state.reader,comparison:state.comparison,display:state.display,palette:state.palette,theme:state.theme,fontChoice:state.fontChoice,fontKorean:state.fontKorean,fontHebrew:state.fontHebrew,fontGreek:state.fontGreek,fontEnglish:state.fontEnglish};
       const next=mergeReadingPlan(snapshot,structuredClone(state),merged,mergeSync(snapshot,structuredClone(state),merged));
+      const calendarBeforeSync=view==='calendar'?calendarScreen():null;
       state={...next,...preferences};
+      const calendarChanged=view==='calendar' && calendarScreen()!==calendarBeforeSync;
       await storeLocal('journal',state);
       await storeLocal(baseKey,merged);
       if(localStorage.getItem(key)===revision)localStorage.removeItem(key);
@@ -6456,7 +6458,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       ghSyncFailure=undefined;
       ghSyncRetryAt=0;
       applyDisplay();updateGhSyncStatus();
-      if(!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original'].includes(view)&&!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
+      if((view!=='calendar'||calendarChanged)&&!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original'].includes(view)&&!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
       if(announce)notify('기록을 안전하게 동기화했어요.');
       refreshGhDevices();
       break;
