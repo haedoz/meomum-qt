@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=473';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=474';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -451,7 +451,7 @@ function importPanel() {
   });
   return '<div class="section-head"><h2 id="local-library-heading" tabindex="-1">자료 추가하기</h2></div><section class="card stack local-editions">'+
     '<p>사용할 성경 번역본 파일(.bdb)을 추가해 주세요. 주석(.cdb), 원전분해(.sdb), 원어사전(.dct) 파일도 추가할 수 있어요. 가져온 파일은 이 기기에 안전하게 저장돼요.</p>'+
-    '<button class="btn primary" data-action="choose-bdb" '+(importingEditions || deletingEdition?'disabled':'')+'>'+(importingEditions?'읽는 중…':'성경 번역본·자료 파일 추가')+'</button>'+
+    '<button class="btn primary record-create-button" data-action="choose-bdb" '+(importingEditions || deletingEdition?'disabled':'')+'>'+recordCreateGlyph()+(importingEditions?'읽는 중…':'성경 번역본·자료 파일 추가')+'</button>'+
     '<p id="bdb-status" class="muted" role="status">'+esc(importMessage)+'</p>'+
     '</section>'+
     '<div class="section-head" style="margin-top:24px;"><div class="row"><h2>내 성경 자료 목록</h2><span class="reading-badge">'+installedCards.length+'개 보관 중</span></div></div>'+
@@ -859,10 +859,13 @@ function journalComments(day,comments){
     '<form class="comment-compose" data-comment-form="'+day+'">'+editorField('댓글 쓰기','comment',commentDrafts.get(key)||'','textarea','rows="2" required placeholder="묵상에 덧붙이고 싶은 생각을 남겨보세요."')+'<div class="comment-submit-row"><button class="btn primary" type="submit">등록</button></div></form>'+
     '<div class="comment-thread">'+(items.length?items.map(item=>'<article class="post-comment comment-thread-item"><div class="comment-thread-copy"><div class="comment-thread-meta"><time datetime="'+esc(item.created)+'">'+esc(new Date(item.created).toLocaleString('ko-KR'))+'</time></div><p class="record-text">'+esc(item.body)+'</p></div><footer class="comment-entry-actions"><button type="button" class="text-action" data-comment-day="'+day+'" data-comment-id="'+item.id+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button><button type="button" class="text-action destructive" data-delete-comment="'+item.id+'" data-date="'+day+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></footer></article>').join(''):'')+'</div>'+pager+'</section>';
 }
+function recordCreateGlyph(symbol) {
+  return '<span class="record-create-glyph" aria-hidden="true">'+(symbol?icon(symbol):'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>')+'</span>';
+}
 function devotionHeading(active) {
   const yearly=active==='newyear',torah=active==='torah-notes';
   const title=yearly?'새해 말씀':torah?'토라포션 묵상':'묵상 기록 모아보기';
-  return '<header class="page-heading journal-feed-page-heading"><p class="eyebrow">'+(yearly?'YEARLY VERSES':'MY DEVOTIONS')+'</p><div class="journal-feed-title-row"><h1>'+title+'</h1><button type="button" class="btn primary journal-feed-add" '+(yearly?'data-action="add-year"':torah?'data-nav="torah/'+dateKey()+'"':'data-add-journal="true"')+'><span aria-hidden="true">＋</span> <span class="journal-add-label">'+(yearly?'새해 말씀 추가':torah?'오늘 포션 읽기':'묵상 노트 추가')+'</span></button></div><p class="lead">'+(yearly?'한 해 동안 붙들고 싶은 말씀을 연도별로 모아보세요.':torah?'날짜별 토라포션을 읽으며 남긴 묵상을 모아보세요.':'마음에 남은 말씀과 묵상을 모아보세요.')+'</p></header>';
+  return '<header class="page-heading journal-feed-page-heading"><p class="eyebrow">'+(yearly?'YEARLY VERSES':'MY DEVOTIONS')+'</p><div class="journal-feed-title-row"><h1>'+title+'</h1><button type="button" class="btn primary journal-feed-add record-create-button" '+(yearly?'data-action="add-year"':torah?'data-nav="torah/'+dateKey()+'"':'data-add-journal="true"')+'>'+recordCreateGlyph(torah?'book':null)+'<span class="journal-add-label">'+(yearly?'새해 말씀 추가':torah?'오늘 포션 읽기':'묵상 노트 추가')+'</span></button></div><p class="lead">'+(yearly?'한 해 동안 붙들고 싶은 말씀을 연도별로 모아보세요.':torah?'날짜별 토라포션을 읽으며 남긴 묵상을 모아보세요.':'마음에 남은 말씀과 묵상을 모아보세요.')+'</p></header>';
 }
 function yearDisplayReference(ref) {
   const saved=readRef(ref),edition=state.reader.edition || saved.edition;
@@ -1711,7 +1714,7 @@ function comparisonButton(active,action='compare') {
 }
 function readerScreen() {
   const {edition,book,chapter} = state.reader;
-  if (!edition) return '<section class="card stack spaced"><p>사용할 성경 번역본 파일을 추가해 주세요.</p><button class="btn primary" data-nav="settings" data-import-link>성경 번역본 추가</button></section>';
+  if (!edition) return '<section class="card stack spaced"><p>사용할 성경 번역본 파일을 추가해 주세요.</p><button class="btn primary record-create-button" data-nav="settings" data-import-link>'+recordCreateGlyph()+'<span>성경 번역본 추가</span></button></section>';
   const chapters = data[edition]?.[book] ?? {};
   const verses = chapters[chapter] ?? {};
   const split=splitViews.has('bible');
@@ -3487,13 +3490,11 @@ function render(studyFromSelection = false) {
   cancelVerseArrival();
   verseMemosByAddress=indexVerseMemos();
   main.innerHTML=screens[view](memoKey || prayerId || editorId);
-  const hanukkahImage=main.querySelector('.hanukkah-menorah > img');
-  if(hanukkahImage){
-    const illustration=hanukkahImage.parentElement;
-    hanukkahImage.decode().then(()=>{
-      illustration.classList.add('is-ready');
-    }).catch(()=>{
-      if(hanukkahImage.complete&&hanukkahImage.naturalWidth)illustration.classList.add('is-ready');
+  for(const image of main.querySelectorAll('.hanukkah-menorah > img, .hebrew-festival-art')){
+    const illustration=image.closest('.hanukkah-menorah')||image;
+    const reveal=()=>illustration.classList.add('is-ready');
+    image.decode().then(reveal).catch(()=>{
+      if(image.complete&&image.naturalWidth)reveal();
       else illustration.hidden=true;
     });
   }
@@ -5815,7 +5816,7 @@ function thoughtsScreen() {
   const list = [...groups].map(([year,notes])=>'<section class="thought-group"><header class="thought-group-header">'+
     '<h2>'+icon('calendar')+(year?esc(longDate(year)):'날짜 미기록')+'</h2><span>'+notes.length+'건</span></header>'+
     notes.map(note=>thoughtCard(note,true)).join('')+'</section>').join('');
-  return '<section class="thought-page"><header class="page-heading thought-page-heading"><p class="eyebrow">THOUGHT NOTES</p><div class="thought-title-row"><h1>생각 노트</h1><button type="button" class="btn primary thought-add" data-action="add-thought"><span aria-hidden="true">＋</span> 생각 노트 추가</button></div><p class="lead">어떤 생각이든 자유롭게 적어보세요.</p></header><div class="devotion-total thought-total"><span>'+icon('thoughtBulb')+' 남긴 생각</span><strong>'+items.length+'<small>건</small></strong></div><div class="thought-list">'+
+  return '<section class="thought-page"><header class="page-heading thought-page-heading"><p class="eyebrow">THOUGHT NOTES</p><div class="thought-title-row"><h1>생각 노트</h1><button type="button" class="btn primary thought-add record-create-button" data-action="add-thought">'+recordCreateGlyph()+'<span>생각 노트 추가</span></button></div><p class="lead">어떤 생각이든 자유롭게 적어보세요.</p></header><div class="devotion-total thought-total"><span>'+icon('thoughtBulb')+' 남긴 생각</span><strong>'+items.length+'<small>건</small></strong></div><div class="thought-list">'+
     (list || '<p class="empty">아직 남긴 생각이 없어요.</p>')+'</div></section>';
 }
 function prayersScreen() {
@@ -5827,7 +5828,7 @@ function prayersScreen() {
     '<div class="prayer-overview" role="group" aria-label="기도 상태">'+Object.entries(labels).map(([key,label])=>
       '<button type="button" data-prayer-filter="'+key+'" aria-pressed="'+(prayerFilter===key)+'">'+
       '<span class="prayer-status-icon">'+icon(key==='open'?'prayer':'check')+'</span><span>'+label+'</span><strong>'+groups[key].length+'건</strong></button>').join('')+'</div>'+
-    '<div class="row prayer-list-header"><h2>기도 목록</h2><button class="btn primary" data-action="add-prayer">＋ 기도제목 추가</button></div>'+
+    '<div class="row prayer-list-header"><h2>기도 목록</h2><button class="btn primary record-create-button" data-action="add-prayer">'+recordCreateGlyph()+'<span>기도제목 추가</span></button></div>'+
     '<div class="prayer-list">'+(current.map(prayerCard).join('') || '<p class="empty">이곳에 남긴 기록이 아직 없어요.</p>')+'</div>';
 }
 function prayerCard(item) {

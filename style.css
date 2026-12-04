@@ -2868,11 +2868,11 @@ bdi[lang="grc"] {
 .hebrew-scheme button { min-height:38px; border-radius:9px; padding:4px 9px; font-size:.78rem; }
 .calendar-month .day {
   min-width:0; grid-template-columns:minmax(0,1fr); grid-template-rows:20px minmax(0,1fr) 12px;
-  place-content:stretch; align-items:center; padding:5px 0; gap:2px;
+  place-content:stretch; align-items:center; padding:5px clamp(2px,1vw,7px); gap:2px; text-align:start;
 }
 .calendar-month .calendar.with-hebrew .day { min-height:60px; grid-template-rows:20px 12px minmax(0,1fr) 12px; }
 .calendar.with-hebrew:has(.hebrew-omer-day) .day { min-height:70px; }
-.calendar-day-heading { grid-row:1; display:flex; justify-content:center; align-items:center; gap:2px; white-space:nowrap; }
+.calendar-day-heading { grid-row:1; display:flex; justify-content:flex-start; align-items:center; gap:2px; white-space:nowrap; }
 .calendar-day-number { flex:none; color:var(--ink); font-size:1rem; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; }
 .calendar-day-heading .calendar-festival-icon { width:clamp(8px,2.7vw,14px); height:clamp(8px,2.7vw,14px); flex:0 1 auto; min-width:0; stroke-width:2.1; }
 .calendar-festival-icon.festival-indigo { color:#405f9d; }
@@ -2896,7 +2896,7 @@ bdi[lang="grc"] {
 :root[data-appearance=dark] .festival-magenta { color:#eea7db; }
 :root[data-appearance=dark] .festival-gold { color:#ffcc67; }
 .hebrew-cell-date { grid-row:2; color:var(--muted); font-size:10px !important; line-height:1.2; white-space:nowrap; font-weight:400; overflow:hidden; text-overflow:ellipsis; }
-.calendar .day .hebrew-omer-day { grid-row:3; justify-self:center; align-self:start; color:var(--muted); font-size:clamp(8px,2.4vw,10px); white-space:nowrap; }
+.calendar .day .hebrew-omer-day { grid-row:3; justify-self:start; align-self:start; color:var(--muted); font-size:clamp(8px,2.4vw,10px); white-space:nowrap; }
 .calendar-month .calendar-day-marks { grid-row:3; }
 .calendar-month .with-hebrew .calendar-day-marks { grid-row:4; }
 .hebrew-day-detail { display:grid; gap:9px; margin-bottom:10px; }
@@ -6336,3 +6336,22 @@ button[data-record-icon][hidden] { display: none; }
 :is(.prayer-record, .thought-card) :is(.record-text, .thought-copy > p, .note-discussion-preview > p) {
   white-space: pre-wrap;
 }
+
+.hebrew-festival-art { display:block; width:min(100%,480px); height:auto; aspect-ratio:3 / 2; margin:8px 0; border-radius:12px; background:var(--light); }
+
+button.btn.primary.record-create-button {
+  --create-ink:#795229;
+  display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:5px 10px 5px 5px;
+  border:1px solid color-mix(in srgb,var(--create-ink) 26%,var(--line)); border-radius:12px;
+  background:color-mix(in srgb,var(--create-ink) 8%,var(--card)); color:var(--ink);
+  box-shadow:none; white-space:nowrap; font-size:.8125rem; font-weight:650;
+}
+:root[data-appearance=dark] button.btn.primary.record-create-button { --create-ink:#efc58d; }
+.record-create-glyph {
+  display:grid; place-items:center; flex:none; width:25px; height:25px; border-radius:7px;
+  background:color-mix(in srgb,var(--create-ink) 17%,var(--card)); color:var(--create-ink);
+}
+.record-create-glyph svg { width:15px; height:15px; }
+
+.hebrew-festival-art:not(.is-ready) { visibility:hidden; }
+.hebrew-festival-art[hidden] { display:none; }
