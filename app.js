@@ -1,14 +1,14 @@
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=461';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat} from './reflection-editor.js?v=483';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
-import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=482';
+import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=483';
 import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=464';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=479';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=483';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -1254,19 +1254,23 @@ function todayRecords(day,calendar=false){
  const categories=[['묵상','comment'],['토라포션','book'],['생각','thoughtBulb'],['기도','prayer'],['기타','recordExtras']];
  const categoryOf=type=>({'묵상 노트':'묵상','토라포션':'토라포션','생각 노트':'생각','기도 노트':'기도'}[type]||'기타');
  const allRows=[...groups].flatMap(([type,{symbol,items}])=>items.map(item=>({...item,type,symbol,category:categoryOf(type)})));
- const types=categories.filter(([type])=>allRows.some(item=>item.category===type));
+ const chapters=calendar?[...checkedChaptersOn(day)]:[];
+ const types=categories.filter(([type])=>(type==='묵상'&&chapters.length)||allRows.some(item=>item.category===type));
  if(!types.some(([type])=>type===recordView.filter)){recordView.filter=types[0]?.[0]||'묵상';recordView.page=0;}
+ const chapterChecks=chapters.length&&recordView.filter==='묵상'
+  ?calendarDetail('check','묵상 체크',chapters.length+'장','<div class="calendar-chapter-grid">'+chapters.map(key=>'<button type="button" class="calendar-chapter-pill" data-open-chapter="'+key+'"><span class="chapter-check-mark">'+icon('book')+'</span><strong>'+esc(chapterLabel(key))+'</strong>'+icon('right')+'</button>').join('')+'</div>')
+  :'';
  const rows=allRows.filter(item=>item.category===recordView.filter);
  const pages=Math.max(1,Math.ceil(rows.length/5));recordView.page=Math.min(recordView.page,pages-1);
  return '<section class="today-records today-records-refined" data-daily-record-view="'+(calendar?'calendar':'today')+'"'+(calendar?' aria-label="선택한 날짜의 기록"':'')+'>'+
-   (calendar?'<hr class="calendar-record-divider">':'<header class="row"><h2>오늘의 기록</h2><span>'+total+'건</span></header>')+(total?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(recordView.filter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(recordView.page*5,recordView.page*5+5).map(item=>{
+   (calendar?'<hr class="calendar-record-divider">':'<header class="row"><h2>오늘의 기록</h2><span>'+total+'건</span></header>')+(types.length?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(recordView.filter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(recordView.page*5,recordView.page*5+5).map(item=>{
    const rich = noteRichBody(item.body,item.format);
    return '<article class="today-record-entry" data-record-category="'+item.category+'"><button type="button" class="today-record-item" '+item.attributes+'>'+
      '<span class="today-record-heading"><strong><span class="today-record-symbol">'+icon(item.symbol)+'</span><span>'+esc(item.title)+'</span></strong>'+
      '<span class="today-record-label" data-record-category="'+item.category+'" data-record-type="'+item.type+'">'+
      (item.appearance?'<i class="today-marker-swatch" style="--record-marker:'+item.appearance.color+'"></i>':'')+item.type+'</span></span>'+icon('right')+'</button>'+
      '<div class="today-record-body'+(item.type==='구절 메모'?' today-record-memo':'')+'">'+(rich||todayRecordContent(item))+'</div>'+item.extra+
-     '<footer class="today-record-actions">'+calendarItemActions(item.editAttributes,item.deleteAttributes)+'</footer></article>';}).join('')+'</div>'+(pages>1?'<footer class="today-record-pages"><button type="button" data-today-record-page="'+(recordView.page-1)+'" aria-label="이전 기록" '+(!recordView.page?'disabled':'')+'>'+icon('left')+'</button><span>'+(recordView.page+1)+' / '+pages+'</span><button type="button" data-today-record-page="'+(recordView.page+1)+'" aria-label="다음 기록" '+(recordView.page===pages-1?'disabled':'')+'>'+icon('right')+'</button></footer>':'')+'</div>':'<p class="today-records-empty">'+(calendar?'이날 남긴 기록이 없어요.':'오늘 남긴 기록이 없어요.')+'</p>')+'</section>';
+     '<footer class="today-record-actions">'+calendarItemActions(item.editAttributes,item.deleteAttributes)+'</footer></article>';}).join('')+'</div>'+chapterChecks+(pages>1?'<footer class="today-record-pages"><button type="button" data-today-record-page="'+(recordView.page-1)+'" aria-label="이전 기록" '+(!recordView.page?'disabled':'')+'>'+icon('left')+'</button><span>'+(recordView.page+1)+' / '+pages+'</span><button type="button" data-today-record-page="'+(recordView.page+1)+'" aria-label="다음 기록" '+(recordView.page===pages-1?'disabled':'')+'>'+icon('right')+'</button></footer>':'')+'</div>':'<p class="today-records-empty">'+(calendar?'이날 남긴 기록이 없어요.':'오늘 남긴 기록이 없어요.')+'</p>')+'</section>';
 }
 function todayScreen() {
   const today = dateKey(), reader = state.reader;
@@ -2652,7 +2656,7 @@ function verseActions() {
     '<button class="btn primary" data-action="attach">묵상에 담기</button></div>'+
     '<div class="verse-actions-row study-shortcuts"><button type="button" class="btn" data-study-preview="commentary">'+icon('studyComment')+'주석 보기</button>'+
     '<button type="button" class="btn" data-study-preview="original">'+icon('studyAnalysis')+'원전분해 보기</button>'+
-    '<button type="button" class="btn" data-action="add-selected-year">새해 말씀에 담기</button></div></div>';
+    '<button type="button" class="btn" data-action="add-verse-illustration">삽화 추가</button></div></div>';
 }
 function stepCalendarMonth(delta) {
   if(view!=='calendar')return;
@@ -2705,8 +2709,7 @@ function calendarScreen() {
       (hasTorah?'<i class="calendar-mark calendar-mark-torah"></i>':torahPending?'<i class="calendar-mark calendar-mark-torah calendar-mark-pending"></i>':'')+'</span></button>';
   }
   const shortcuts=[['hebrew-guide','book','유대력'],['torah-schedule','calendar','토라 일정'],['newyear','yearVerse','새해 말씀']];
-  return '<header class="page-heading calendar-page-heading"><h1>묵상 달력</h1></header>'+
-    '<nav class="calendar-shortcuts" aria-label="캘린더 바로가기">'+shortcuts.map(([route,glyph,label])=>
+  return '<nav class="calendar-shortcuts" aria-label="캘린더 바로가기">'+shortcuts.map(([route,glyph,label])=>
       '<button type="button" class="btn calendar-shortcut" data-nav="'+route+'"><span class="calendar-shortcut-icon">'+icon(glyph)+'</span><span>'+label+'</span></button>'
     ).join('')+'</nav>'+
     '<div class="calendar-layout"><section class="card calendar-month"><header class="row calendar-month-header">'+
@@ -2744,12 +2747,9 @@ function calendarPrayer(prayer) {
     calendarItemActions('data-prayer="'+prayer.id+'"','data-delete-prayer="'+prayer.id+'"')+'</article>';
 }
 function calendarDaySummary(day) {
-  const chapters=[...checkedChaptersOn(day)];
   const journals=journalsOn(day).some(([,entry])=>hasJournalContent(entry));
-  return '<section class="calendar-summaries day-summary" data-date="'+day+'" aria-labelledby="day-summary-heading">'+
-    '<header class="day-summary-title"><span class="day-detail-icon">'+icon('calendar')+'</span><div><p class="eyebrow">선택한 날짜</p><h2 id="day-summary-heading"><time datetime="'+day+'">'+longDate(day)+'</time></h2></div></header>'+
+  return '<section class="calendar-summaries day-summary" data-date="'+day+'" aria-label="'+longDate(day)+' 기록">'+
     torahCalendarCard(day)+todayRecords(day,true)+
-    (chapters.length?calendarDetail('check','묵상 체크',chapters.length+'장','<div class="calendar-chapter-grid">'+chapters.map(key=>'<button type="button" class="calendar-chapter-pill" data-open-chapter="'+key+'"><span class="chapter-check-mark">'+icon('book')+'</span><strong>'+esc(chapterLabel(key))+'</strong>'+icon('right')+'</button>').join('')+'</div>'):'')+
     (!journals?'<button type="button" class="btn calendar-add-journal" data-nav="journal/'+day+'">'+icon('edit')+' 묵상 노트 쓰기</button>':'')+'</section>';
 }
 const recordFilters = {all:'전체',highlight:'형광펜',note:'메모',journal:'묵상 기록'};
@@ -4258,9 +4258,13 @@ const actions = {
   'open-today-thoughts'() { todayThoughtsOpen=!todayThoughtsOpen;render();if(todayThoughtsOpen)document.getElementById('today-thoughts')?.scrollIntoView({behavior:'smooth',block:'start'}); },
   'add-thought'() { showThoughtEditor(); },
   'add-year'() { showYearEditor(); },
-  'add-selected-year'() { if (chosen.size) showYearEditor(undefined,[...chosen]); },
+  'add-verse-illustration'() {
+    const refs=[...chosen];
+    if(!refs.length)return;
+    openVerseMemo([{key:refs[0],verses:refs.map(verseNumber)}]);
+    main.querySelector('form[name="verse-note-editor"] [data-reflection-photo-picker]')?.click();
+  },
   'add-year-reference'() { addYearReference(modal.querySelector('form[name="year-editor"]')); },
-  'save-year'() { saveYear(); },
   'delete-item'() { removeItem(); },
   'save-comment'() { saveComment(); },
   'reset-display'() { state.display = {}; save(); render(); },
@@ -4916,10 +4920,14 @@ function updateWritingViewport(){
     androidKeyboard && !!field?.matches('.keyboard-sensitive-editor .reflection-editor-body[contenteditable="true"]'));
   const inset=active?Math.max(0,innerHeight-(viewport?.height||innerHeight)-(viewport?.offsetTop||0)):0;
   document.documentElement.style.setProperty('--keyboard-inset',inset+'px');
+  if(modal.open&&modal.querySelector('form[name="year-editor"]')){
+    modal.style.setProperty('--year-visible-height',(viewport?.height||innerHeight)+'px');
+    modal.style.setProperty('--year-visible-top',(viewport?.offsetTop||0)+'px');
+  }
   if(active)scheduleWritingCaret(field);
 }
 function keepWritingCaretVisible(field){
-  if(document.activeElement!==field||!isWritingField(field))return;
+  if(document.activeElement!==field||!isWritingField(field)||field.form?.name==='year-editor')return;
   const line=parseFloat(getComputedStyle(field).lineHeight)||20;
   let top=field.getBoundingClientRect().top;
   if(field.tagName==='TEXTAREA'){
@@ -4958,6 +4966,7 @@ document.addEventListener('compositionend',event=>{if(event.target.tagName==='TE
 document.addEventListener('focusin',updateWritingViewport);
 document.addEventListener('focusout',()=>setTimeout(updateWritingViewport,0));
 window.visualViewport?.addEventListener('resize',updateWritingViewport);
+window.visualViewport?.addEventListener('scroll',()=>{if(document.activeElement?.form?.name==='year-editor')updateWritingViewport();});
 // Visual viewport scroll is also caused by our own caret correction; do not restart it.
 document.addEventListener('selectionchange',()=>{const field=document.activeElement;if(isWritingField(field))scheduleWritingCaret(field);});
 document.addEventListener('input',event=>{if(isWritingField(event.target)&&event.target.tagName!=='TEXTAREA')updateWritingViewport();});
@@ -4985,7 +4994,7 @@ modal.addEventListener('keydown',event=>{
   const field = event.target;
   if (event.key!=='Enter' || event.isComposing || field.name!=='reference' || field.form?.name!=='year-editor') return;
   event.preventDefault();
-  addYearReference(field.form);
+  field.form.requestSubmit();
 });
 let journalSaveTimer;
 main.addEventListener('input',event => {
@@ -5197,6 +5206,7 @@ document.addEventListener('keydown',event=>{
 modal.addEventListener('submit',event => {
   const form = event.target;
   if (event.submitter?.value==='cancel') return;
+  if(form.name==='year-editor'){event.preventDefault();return saveYear(form);}
   if(form.name==='calendar-date-search'){
     event.preventDefault();const raw=form.elements.day.value.trim();
     const parts=raw.match(/^(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*[.일]?$/)||raw.match(/^(\d{4})(\d{2})(\d{2})$/);
@@ -6044,7 +6054,7 @@ function finishDraft(form,snapshot) {
 }
 function editorActions(kind,item) {
   return '<div class="row">'+(item?'<button type="button" class="btn destructive" data-delete="'+kind+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>':'')+
-    '<button class="btn primary" type="button" data-action="save-'+kind+'" data-record-icon aria-label="저장" title="저장">'+icon('check')+'</button></div>';
+    '<button class="btn primary" '+(kind==='year'?'type="submit"':'type="button" data-action="save-'+kind+'"')+' data-record-icon aria-label="저장" title="저장">'+icon('check')+'</button></div>';
 }
 function thoughtText(item) {
   return [item.title,item.body,item.answer].filter(Boolean).join('\n\n');
@@ -6254,7 +6264,7 @@ function showYearEditor(item,refs = []) {
     editorField('연도','year',item?.year ?? new Date().getFullYear(),'number','min="1900" max="9999" required')+
     editorDateField(day)+'</div>'+
     '<div class="year-ref-fields"><div class="year-ref-input">'+
-    editorField('말씀 구절','reference','','text','maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="예: 시편 65:13"')+
+    editorField('말씀 구절','reference','','text','maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="예: 시편 65:13"')+
     '<button type="button" class="btn" data-action="add-year-reference">불러오기</button></div>'+
     '<p class="muted year-ref-status" data-year-ref-status role="status"></p>'+
     '<div class="year-ref-list" data-year-ref-preview>'+yearReferencePreview(item)+'</div></div>'+
@@ -6262,8 +6272,9 @@ function showYearEditor(item,refs = []) {
     '<footer class="year-editor-actions">'+editorActions('year',item)+'</footer>','year-editor');
   modal.querySelectorAll('form[name="year-editor"] textarea').forEach(resizeWriting);
 }
-function saveYear() {
-  const form = modal.querySelector('form');
+async function saveYear(form) {
+  const button=form.querySelector('button[type="submit"]');
+  if(button.disabled)return;
   if (!form.reportValidity()) return;
   if (form.elements.reference.value.trim() && !addYearReference(form)) return;
   const values = new FormData(form);
@@ -6271,17 +6282,18 @@ function saveYear() {
   if (!yearRefs.length && (!existing || existing.refs.length)) return notify('말씀 구절을 한 개 이상 골라 주세요.');
   const title = yearRefs.length?
     (existing?.refs.length && existing.title!==reference(existing.refs[0])?existing.title:reference(yearRefs[0])):existing.title;
-  writeItem('newYear',{id:editId ?? newId(),year:Number(values.get('year')),title,note:values.get('note').trim(),refs:yearRefs,day:validDay(values.get('day'))?values.get('day'):undefined});
-  chosen.clear();
-  if (view==='bible') navigate('newyear');
-  else render();
-}
-function writeItem(list,item) {
-  const index = state[list].findIndex(existing=>existing.id===item.id);
-  if (index===-1) state[list].unshift(item);
-  else state[list][index] = item;
+  const item={id:editId ?? newId(),year:Number(values.get('year')),title,note:values.get('note').trim(),refs:[...yearRefs],day:validDay(values.get('day'))?values.get('day'):undefined};
+  const previous=state.newYear;
+  state.newYear=existing?previous.map(entry=>entry.id===item.id?item:entry):[item,...previous];
+  button.disabled=true;
+  if(!await save()){
+    state.newYear=previous;
+    button.disabled=false;
+    return;
+  }
+  if(!form.isConnected)return;
   modal.close();
-  save();
+  render();
 }
 function validComment(item) {
   return isObject(item) && validId(item.id) && typeof item.body==='string' &&

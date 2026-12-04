@@ -74,7 +74,7 @@ export function hebrewOptions() {
  return '<div class="hebrew-options" role="group" aria-label="달력 표시 설정">'+toggle+scheme+'</div>';
 }
 const festivalIcons={
- shabbat:['안식일','indigo','M7 14v5m10-5v5M4 20h6m4 0h6M7 4c-1 2-3 3.5-3 5a3 3 0 0 0 6 0c0-1.5-2-2.5-3-5Zm10 0c-1 2-3 3.5-3 5a3 3 0 0 0 6 0c0-1.5-2-2.5-3-5Z'],
+ shabbat:['안식일','indigo','M12 5v16m-5 1h10M2 6v4a10 8 0 0 0 20 0V6M5.3 6v4a6.7 5 0 0 0 13.4 0V6M8.7 6v4a3.3 2.2 0 0 0 6.6 0V6'],
  pesach:['유월절','rose','M7 8a5 5 0 0 1 10 0c3-1 5 .5 4 3-1 2-3 2-4 1v2a5 5 0 0 1-10 0v-2c-1 1-3 1-4-1-1-2.5 1-4 4-3Zm3 6h.01m4 0h.01m-3 3 1 1 1-1'],
  matzah:['무교절','umber','M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 5h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01'],
  firstfruits:['초실절','olive','M12 21V4M8 19l-4-8m12 8 4-8M5 19h14M12 9C8 9 8 5 8 5s4 0 4 4Zm0 4c4 0 4-4 4-4s-4 0-4 4Z'],
@@ -128,7 +128,7 @@ export function hebrewDayDetail(day) {
  const illustrations=new Map();
  for(const id of festivals){
   const info=events.find(item=>titles[id]?.test(item.title));
-  if(info)illustrations.set(info,'<img class="hebrew-festival-art" src="./festival-art/'+id+'.jpg" width="498" height="332" alt="" decoding="async">');
+  if(info)illustrations.set(info,'<img class="hebrew-festival-art" src="./festival-art/'+(id==='shabbat'?'shabbat-v483':id)+'.jpg" width="498" height="332" alt="" decoding="async">');
  }
  return '<section class="card hebrew-day-detail"><header class="row"><h2>'+h.month+' '+h.day+'일</h2><span class="reading-badge">'+h.year+'년</span></header>'+
  '<p class="muted">'+(israel?'이스라엘':'해외 유대 공동체')+' 기준 · 해당 양력일 낮의 히브리 날짜</p>'+

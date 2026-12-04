@@ -1000,12 +1000,13 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const photo = make('input',{type:'file',accept:'image/*',multiple:'',hidden:''});
   shell.append(photo);
   let pendingPhotoRange;
-  tool('이미지 첨부',toolbarIcon(photoOutline),() => {
+  const photoPicker=tool('이미지 첨부',toolbarIcon(photoOutline),() => {
     closePanel();
     pendingPhotoRange = (toolRange||range)?.cloneRange();
     toolRange = undefined;
     photo.click();
   },'reflection-tool-section reflection-icon-tool');
+  photoPicker.dataset.reflectionPhotoPicker='';
   photo.addEventListener('change',() => {
     const files = Array.from(photo.files);
     photo.value = '';
@@ -1030,9 +1031,9 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
 
       const destination = editor.contains(targetRow) ? targetRow : null;
       const memo = 'memoPhotos' in field.dataset;
-      const together = destination ? items.splice(0,memo?items.length:Math.max(0,3 - destination.childElementCount)) : [];
+      const together = destination ? items.splice(0,Math.max(0,3 - destination.childElementCount)) : [];
       const rows = document.createDocumentFragment();
-      const groupSize = memo ? Math.max(1,items.length) : !destination && items.length <= 3 ? 3 : 1;
+      const groupSize = memo ? 3 : !destination && items.length <= 3 ? 3 : 1;
       while (items.length) {
         const row = make('div',{class:'reflection-image-row'});
         row.append(...items.splice(0,groupSize));
@@ -1085,10 +1086,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
         'aria-label':'이미지 삭제: '+image.alt,title:'이미지 삭제'
       });
       item.append(remove);
-      if (!('memoPhotos' in field.dataset)) {
-        item.append(make('button',{class:'reflection-photo-settings',type:'button',contenteditable:'false',
-          'aria-label':'사진 크기와 배치',title:'사진 크기와 배치'}));
-      }
+      item.append(make('button',{class:'reflection-photo-settings',type:'button',contenteditable:'false',
+        'aria-label':'사진 배치',title:'사진 배치'}));
     }
     decorateLinkCards(editor,true);
     ensurePhotoTypingLine();
@@ -1098,7 +1097,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     const from = image.closest('.reflection-image-row');
     const destination = photoItem(target);
     const row = destination.parentElement;
-    if (!separate && !('memoPhotos' in field.dataset) && from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
+    if (!separate && from !== row && row.childElementCount >= 3) return notify('한 줄에는 이미지를 최대 3장까지 넣을 수 있어요.');
     const item = photoItem(image), source = item.parentElement;
     if (separate) {
       const newRow = make('div',{class:'reflection-image-row'});
@@ -1193,7 +1192,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       return choice;
     });
     const previous = adjacentPhoto(row,-1), next = adjacentPhoto(row,1);
-    const controls = [make('span',{class:'reflection-tool-label'},'이미지 크기'),...sizeOptions];
+    const controls = 'memoPhotos' in field.dataset?[make('span',{class:'reflection-tool-label'},'이미지 배치')]:[make('span',{class:'reflection-tool-label'},'이미지 크기'),...sizeOptions];
     if (previous) controls.push(action('이전 이미지와 나란히',() => { movePhoto(image,previous,true); closePanel(); }));
     if (next) controls.push(action('다음 이미지와 나란히',() => { movePhoto(image,next,false); closePanel(); }));
     if (row.childElementCount > 1) controls.push(action('별도 줄로',() => {

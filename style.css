@@ -6347,10 +6347,6 @@ button.btn.primary.record-create-button {
 .hebrew-festival-art:not(.is-ready) { visibility:hidden; }
 .hebrew-festival-art[hidden] { display:none; }
 
-.calendar-view .calendar-page-heading {
-  margin-bottom:11px; padding-bottom:10px; border-bottom:1px solid var(--line);
-}
-.calendar-page-heading h1 { margin:0; }
 .calendar-shortcuts {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
 }
@@ -6469,3 +6465,36 @@ button.btn.primary.record-create-button {
 .screen-awake-row #screen-awake-toggle:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3px; }
 .screen-awake-row:has(input:disabled) { cursor:default; }
 .screen-awake-row #screen-awake-toggle:disabled { opacity:.48; cursor:default; }
+
+
+/* Match full-width illustrations and the editor's one-to-three photo rows. */
+:is(.verse-memo-editor,.verse-memo-preview,.today-record-memo,.calendar-memo-body) .reflection-image-row {
+  display:grid; grid-auto-flow:row; grid-template-columns:minmax(0,1fr);
+  max-width:none; padding:0;
+}
+:is(.verse-memo-editor,.verse-memo-preview,.today-record-memo,.calendar-memo-body) .reflection-image-row:has(> .reflection-photo:nth-child(2)) {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+:is(.verse-memo-editor,.verse-memo-preview,.today-record-memo,.calendar-memo-body) .reflection-image-row:has(> .reflection-photo:nth-child(3)) {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+:is(.verse-memo-editor,.verse-memo-preview,.today-record-memo,.calendar-memo-body) .reflection-image-row > .reflection-photo { width:100%; }
+:is(.verse-memo-editor,.verse-memo-preview,.today-record-memo,.calendar-memo-body) .reflection-image-row > .reflection-photo > img {
+  display:block; width:100%; height:auto; aspect-ratio:auto;
+}
+:is(.verse-memo-editor,.verse-memo-preview,.today-record-memo,.calendar-memo-body) .reflection-image-row:has(> .reflection-photo:nth-child(2)) > .reflection-photo > img {
+  aspect-ratio:4 / 3; object-fit:cover;
+}
+.calendar-view .calendar-shortcuts { margin-block-start:0; }
+.calendar-view .calendar-chapter-detail { margin-top:8px; }
+.library-page-heading .eyebrow { margin-bottom:4px; }
+
+html.writing-focused:has(dialog[open] form[name="year-editor"]) body { padding-block-end:0!important; }
+html.writing-focused:has(dialog[open] form[name="year-editor"]) main { padding-block-end:105px!important; }
+html.writing-focused dialog[open]:has(form[name="year-editor"]) {
+  position:fixed; inset:var(--year-visible-top,0px) 0 auto; margin:8px auto 0;
+  height:max-content; max-height:calc(var(--year-visible-height,100dvh) - 16px);
+  overflow-y:auto; scroll-padding-block:8px!important;
+}
+html.writing-focused dialog form[name="year-editor"]::after { content:none; }
+html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margin-block:8px; }

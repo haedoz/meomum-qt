@@ -9,7 +9,7 @@ export function libraryScreen() {
   ['bible-map','map','성경 지도','성경 속 장소와 인물의 여정을 살펴보세요.'],
   ['seven-study','studyMode','일곱 족속과 일곱 영','족속별 이야기와 일곱 영을 비교해 보세요.']
  ];
- return '<header class="page-heading library-page-heading"><h1>자료실</h1></header>'+
+ return '<header class="page-heading library-page-heading"><p class="eyebrow">STUDY LIBRARY</p><h1>자료실</h1></header>'+
   '<div class="study-library-grid">'+resources.map(([route,symbol,title,description])=>
    '<button type="button" class="study-library-card" data-nav="'+route+'">'+
    '<span class="study-library-art" data-icon="'+symbol+'" aria-hidden="true"></span>'+
