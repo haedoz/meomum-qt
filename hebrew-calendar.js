@@ -43,7 +43,13 @@ function eventsFor(day) {
  if(!cache.has(key)) {
   const entries=HebrewCalendar.calendar({year,isHebrewYear:false,il:israel,omer:true,sedrot:true});
   const map=new Map();
-  for(const event of entries) {const date=dateKey(event.getDate().greg());const list=map.get(date) ?? [];list.push(event);map.set(date,list);}
+  for(const event of entries) {
+   if(event.getDesc()==='Rosh Hashana LaBehemot')continue;
+   const date=dateKey(event.getDate().greg());
+   const list=map.get(date) ?? [];
+   list.push(event);
+   map.set(date,list);
+  }
   cache.set(key,map);
  }
  return cache.get(key).get(day) ?? [];
