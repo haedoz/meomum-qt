@@ -400,12 +400,6 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   const dock = make('div',{class:'reflection-toolbar-dock'});
   const dockSlot = make('div',{class:'reflection-toolbar-slot'});
   dock.append(toolbar);
-  const attachmentsOnly = Boolean(field.closest('.thought-editor'));
-  if (field.closest('.prayer-editor')) dockSlot.hidden = true;
-  if (attachmentsOnly) {
-    dockSlot.classList.add('reflection-toolbar-attachments');
-    toolbar.setAttribute('aria-label','첨부 도구');
-  }
   dockSlot.append(dock);
   shell.prepend(dockSlot);
   const androidTouch = /Android/i.test(navigator.userAgent);
@@ -870,51 +864,96 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   }
   shell.addEventListener('keydown',closePanelWithEscape);
 
-  if (!attachmentsOnly) {
-    menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],value => toggleValue('formatBlock',value,'p'));
-    function removeQuoteStyle(selection,quote) {
-      if (!selection.rangeCount) return;
-      const selected = selection.getRangeAt(0);
-      let {startContainer,endContainer,startOffset,endOffset} = selected;
-      const body = make('div');
-      body.append(...quote.childNodes);
-      quote.replaceWith(body);
-      if (startContainer === quote) startContainer = body;
-      if (endContainer === quote) endContainer = body;
-      if (editor.contains(startContainer) && editor.contains(endContainer)) {
-        const remaining = document.createRange();
-        remaining.setStart(startContainer,Math.min(startOffset,startContainer.length ?? startContainer.childNodes.length));
-        remaining.setEnd(endContainer,Math.min(endOffset,endContainer.length ?? endContainer.childNodes.length));
-        selection.removeAllRanges();
-        selection.addRange(remaining);
+  function selectionEndpoints(range) {
+    const {startContainer,endContainer,startOffset,endOffset,collapsed}=range;
+    return {startContainer,endContainer,startOffset,endOffset,collapsed};
+  }
+
+  function restoreBlockSelection(selected, replacements, fallback) {
+    const selection=window.getSelection();
+    const start=replacements.get(selected.startContainer)||selected.startContainer;
+    const end=replacements.get(selected.endContainer)||selected.endContainer;
+    const position=document.createRange();
+    if(start!==editor&&end!==editor&&editor.contains(start)&&editor.contains(end)){
+      position.setStart(start,Math.min(selected.startOffset,start.length??start.childNodes.length));
+      position.setEnd(end,Math.min(selected.endOffset,end.length??end.childNodes.length));
+    }else if(fallback){
+      position.selectNodeContents(fallback);
+      if(selected.collapsed)position.collapse(true);
+    }else return;
+    selection.removeAllRanges();
+    selection.addRange(position);
+  }
+
+  function setParagraphType(type) {
+    restore();
+    const selected=window.getSelection().getRangeAt(0).cloneRange();
+    const quote=[...editor.querySelectorAll('blockquote')].find(block=>block.contains(selected.commonAncestorContainer));
+    if(!quote){toggleValue('formatBlock',type,'p');return;}
+    const endpoints=selectionEndpoints(selected);
+    if(![...quote.children].some(node=>node.matches('div,p,h2,h3'))){
+      const paragraph=make(type);
+      paragraph.append(...quote.childNodes);
+      quote.append(paragraph);
+      restoreBlockSelection(endpoints,new Map([[quote,paragraph]]),paragraph);
+    }else{
+      const replacements=new Map();
+      const blocks=[...quote.children].filter(block=>block.matches('div,p,h2,h3')&&selected.intersectsNode(block));
+      for(const block of blocks){
+        const paragraph=make(type);
+        paragraph.append(...block.childNodes);
+        block.replaceWith(paragraph);
+        replacements.set(block,paragraph);
       }
-      sync();
-      revealFormattedSelection();
+      restoreBlockSelection(endpoints,replacements,quote);
     }
-    menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark']],value => {
-      restore();
-      const selection = window.getSelection();
-      const current = selection.anchorNode;
-      const quote = (current?.nodeType === Node.ELEMENT_NODE ? current : current?.parentElement)?.closest('blockquote');
-      if (quote && editor.contains(quote) && quote.contains(selection.focusNode)) quote.dataset.quoteStyle = value;
-      else {
-        const existing = new Set(editor.querySelectorAll('blockquote'));
-        document.execCommand('formatBlock',false,'blockquote');
-        for (const block of editor.querySelectorAll('blockquote')) {
-          if (!existing.has(block)) block.dataset.quoteStyle = value;
+    sync();
+    revealFormattedSelection();
+  }
+
+  function applyQuoteStyle(style) {
+    restore();
+    const selected=window.getSelection().getRangeAt(0).cloneRange();
+    const quote=[...editor.querySelectorAll('blockquote')].find(block=>block.contains(selected.commonAncestorContainer));
+    const endpoints=selectionEndpoints(selected);
+    if(quote){
+      if(style==='none'){
+        const nodes=[...quote.childNodes];
+        const wrapper=make('div');
+        if(quote.querySelector('div,p,h2,h3'))quote.replaceWith(...nodes);
+        else{wrapper.append(...nodes);quote.replaceWith(wrapper);}
+        restoreBlockSelection(endpoints,new Map([[quote,wrapper]]),wrapper.isConnected?wrapper:nodes.find(node=>node.nodeType===Node.ELEMENT_NODE));
+      }else quote.dataset.quoteStyle=style;
+    }else if(style!=='none'){
+      const nodes=[...editor.childNodes].filter(node=>selected.intersectsNode(node));
+      let block;
+      let first;
+      for(const node of nodes){
+        if(node.matches?.('blockquote,.reflection-image-row,hr')){
+          if(node.matches('blockquote'))node.dataset.quoteStyle=style;
+          block=undefined;
+          continue;
         }
+        if(!block){
+          block=make('blockquote',{'data-quote-style':style});
+          node.before(block);
+          first ||= block;
+        }
+        block.append(node);
       }
-      sync();
-      revealFormattedSelection();
-    },'',() => {
-      const node = (toolRange||range)?.commonAncestorContainer;
-      const quote = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('blockquote');
-      if (!quote || !editor.contains(quote)) return false;
-      closePanel();
-      restore();
-      removeQuoteStyle(window.getSelection(),quote);
-      return true;
-    });
+      if(!nodes.length){
+        document.execCommand('formatBlock',false,'blockquote');
+        const base=window.getSelection().anchorNode;
+        (base?.parentElement?.closest('blockquote'))?.setAttribute('data-quote-style',style);
+      }else restoreBlockSelection(endpoints,new Map(),first||nodes[0]);
+    }
+    sync();
+    revealFormattedSelection();
+  }
+
+  {
+    menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],setParagraphType);
+    menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark'],['none','인용 해제']],applyQuoteStyle);
     tool('굵게','B',() => { closePanel(); command('bold'); },'reflection-tool-symbol reflection-tool-bold reflection-tool-section');
     tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline');
     tool('구분선','—',() => { closePanel(); insertAttachment(make('hr')); },'reflection-tool-symbol');
@@ -966,7 +1005,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     pendingPhotoRange = (toolRange||range)?.cloneRange();
     toolRange = undefined;
     photo.click();
-  },attachmentsOnly ? 'reflection-icon-tool' : 'reflection-tool-section reflection-icon-tool');
+  },'reflection-tool-section reflection-icon-tool');
   photo.addEventListener('change',() => {
     const files = Array.from(photo.files);
     photo.value = '';
