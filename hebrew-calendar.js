@@ -61,11 +61,11 @@ function hanukkahLighting(desc) {
   const helper=index===4;
   const order=8-index+(index<4?0:1);
   if(!helper && order>night)return '';
-  return '<span class="hanukkah-flame" style="--wick-x:'+x+'%;--wick-y:'+y+'%;--flicker-delay:-'+(index*0.71).toFixed(2)+'s;--flicker-duration:'+(9.7+index*0.43).toFixed(2)+'s"></span>';
+  return '<span class="hanukkah-flame" style="--wick-x:'+x+'%;--wick-y:'+y+'%"></span>';
  }).join('');
  const caption=night+'일차 · '+night+'개 + 샤마시'+(finalDay?' (전날 밤 점등)':'');
  return '<figure class="hanukkah-lighting"><div class="hanukkah-menorah" role="img" aria-label="기름 등잔 9개 중 점등 '+(night+1)+'개. 가운데는 샤마시.">'+
-  '<img src="./hanukkah-sanctuary.jpg" width="1200" height="800" alt=""><div class="hanukkah-flames" aria-hidden="true">'+lights+'</div></div>'+
+  '<img src="./hanukkah-sanctuary-compact.jpg" width="900" height="600" alt=""><div class="hanukkah-flames" aria-hidden="true">'+lights+'</div></div>'+
   '<figcaption>'+caption+'</figcaption></figure>';
 }
 export function hebrewOptions() {

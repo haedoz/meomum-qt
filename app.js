@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=472';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=473';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -3487,6 +3487,16 @@ function render(studyFromSelection = false) {
   cancelVerseArrival();
   verseMemosByAddress=indexVerseMemos();
   main.innerHTML=screens[view](memoKey || prayerId || editorId);
+  const hanukkahImage=main.querySelector('.hanukkah-menorah > img');
+  if(hanukkahImage){
+    const illustration=hanukkahImage.parentElement;
+    hanukkahImage.decode().then(()=>{
+      illustration.classList.add('is-ready');
+    }).catch(()=>{
+      if(hanukkahImage.complete&&hanukkahImage.naturalWidth)illustration.classList.add('is-ready');
+      else illustration.hidden=true;
+    });
+  }
   const memoForm=main.querySelector('form[data-verse-memo-key]');
   if(memoForm){
     const groups=verseMemoGroups(memoKey);

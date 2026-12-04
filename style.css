@@ -2905,8 +2905,9 @@ bdi[lang="grc"] {
 .hebrew-day-detail article > p:not(.muted), .hebrew-day-detail details { font:400 var(--reading-size,15px)/var(--reading-leading,1.25) var(--sans); letter-spacing:var(--reading-tracking); overflow-wrap:anywhere; }
 .hebrew-day-detail .muted { font-size:.76rem; }
 .hanukkah-lighting { width:min(100%,480px); margin:8px 0; }
-.hanukkah-menorah { position:relative; isolation:isolate; border-radius:12px; overflow:hidden; background:#151a27; }
+.hanukkah-menorah { position:relative; isolation:isolate; aspect-ratio:3 / 2; border-radius:12px; overflow:hidden; background:var(--light); }
 .hanukkah-menorah img { display:block; width:100%; height:auto; }
+.hanukkah-menorah:not(.is-ready) > :is(img,.hanukkah-flames) { visibility:hidden; }
 .hanukkah-flames { position:absolute; inset:0; contain:paint; pointer-events:none; }
 .hanukkah-flame {
   position:absolute; left:var(--wick-x); top:var(--wick-y);
@@ -2917,27 +2918,11 @@ bdi[lang="grc"] {
   content:""; position:absolute; inset:0;
   border-radius:76% 24% 54% 46% / 79% 59% 41% 21%;
   background:radial-gradient(ellipse at 50% 85%,#fffbe0 0 18%,#ffde7d 42%,#f38a24 71%,#d44c17 100%);
-  transform-origin:50% 100%;
-  animation:hanukkah-flicker var(--flicker-duration) var(--flicker-delay) ease-in-out infinite;
 }
 .hanukkah-flame::after {
   content:""; position:absolute; bottom:0; left:30%; width:40%; height:20%;
   border-radius:50%; background:#fff5c4;
   box-shadow:0 0 7px 1px #ffb85780;
-}
-@keyframes hanukkah-flicker {
-  0%,100% { transform:skewX(0deg) scaleY(1); }
-  9% { transform:skewX(-3deg) scaleY(.97); }
-  21% { transform:skewX(4deg) scaleY(1.045); }
-  29% { transform:skewX(1deg) scaleY(1.02); }
-  47% { transform:skewX(-5deg) scaleY(.975); }
-  58% { transform:skewX(-1deg) scaleY(1.035); }
-  74% { transform:skewX(3deg) scaleY(.985); }
-  82% { transform:skewX(1deg) scaleY(1.02); }
-  93% { transform:skewX(-2deg) scaleY(.99); }
-}
-@media (prefers-reduced-motion:reduce) {
-  .hanukkah-flame::before { animation:none; }
 }
 .hanukkah-lighting figcaption { margin-top:5px; text-align:center; font-size:.75rem; font-weight:650; color:var(--muted); }
 .hebrew-day-detail details { font-size:.78rem; color:var(--muted); }
