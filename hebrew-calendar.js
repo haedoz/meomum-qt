@@ -72,20 +72,56 @@ export function hebrewOptions() {
  return '<section class="hebrew-options"><button type="button" class="btn hebrew-toggle-compact" data-hebrew-toggle="true" aria-pressed="'+enabled+'" aria-label="히브리력 '+(enabled?'표시 중':'숨김')+'"><i aria-hidden="true"></i>히브리력</button>'+
  (enabled?'<details class="hebrew-scheme-menu"><summary aria-label="절기 기준 선택">'+'<span class="hebrew-scheme-label">'+(israel?'이스라엘':'해외 공동체')+'</span> <svg class="hebrew-scheme-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary><div class="hebrew-scheme-options"><button type="button" data-hebrew-scheme="israel" aria-pressed="'+israel+'">이스라엘</button><button type="button" data-hebrew-scheme="diaspora" aria-pressed="'+!israel+'">해외 유대 공동체</button></div></details>':'')+'<button type="button" class="btn hebrew-guide-button" data-nav="hebrew-guide">유대력 <span>민간·성서</span><span aria-hidden="true">›</span></button><button type="button" class="btn torah-schedule-link" data-nav="torah-schedule">토라 일정 <span aria-hidden="true">›</span></button></section>';
 }
-export function hebrewDayCell(day) {
- if(!enabled)return '';
+const festivalIcons={
+ shabbat:['안식일','blue','M7 14v5m10-5v5M4 20h6m4 0h6M7 4c-1 2-3 3.5-3 5a3 3 0 0 0 6 0c0-1.5-2-2.5-3-5Zm10 0c-1 2-3 3.5-3 5a3 3 0 0 0 6 0c0-1.5-2-2.5-3-5Z'],
+ pesach:['유월절','clay','M7 8a5 5 0 0 1 10 0c3-1 5 .5 4 3-1 2-3 2-4 1v2a5 5 0 0 1-10 0v-2c-1 1-3 1-4-1-1-2.5 1-4 4-3Zm3 6h.01m4 0h.01m-3 3 1 1 1-1'],
+ matzah:['무교절','clay','M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 5h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01'],
+ firstfruits:['초실절','gold','M12 21V4M8 19l-4-8m12 8 4-8M5 19h14M12 9C8 9 8 5 8 5s4 0 4 4Zm0 4c4 0 4-4 4-4s-4 0-4 4Z'],
+ shavuot:['오순절·칠칠절','blue','M12 7a4.5 4.5 0 0 0-9 0v13h18V7a4.5 4.5 0 0 0-9 0Zm0 0v13M6 10h3m-3 4h3m6-4h3m-3 4h3'],
+ trumpets:['나팔절','clay','M3 14c5 3 9 1 11-5l1-4 6 4c-1 7-6 12-12 12-3 0-5-2-6-4l-1-2Zm12-9c-1 2 4 6 6 4'],
+ atonement:['속죄일','plum','M3 4h18M5 4v15l4 1 3-2 3 2 4-1V4M9 8v7m6-7v7'],
+ sukkot:['초막절','olive','M3 9h18M5 9v12m14-12v12M2 9l5-5h10l5 5M8 9l3-5m5 5-3-5'],
+ purim:['부림절','plum','m3 7 5 4 4-6 4 6 5-4-2 11H5L3 7Zm2 14h14'],
+ hanukkah:['수전절','gold','M12 2c2 5 8 8 8 13a8 8 0 1 1-16 0c0-3 2-5 4-7 0 3 1 4 2 4 2-2 3-6 2-10Z']
+};
+const isShabbat=day=>new Date(day+'T12:00:00').getDay()===6;
+const isMatzahDay=h=>h.month==='니산'&&h.day>=15&&h.day<=21;
+export function hebrewDayCell(day,number) {
+ const dayNumber='<span class="calendar-day-number">'+number+'</span>';
+ if(!enabled)return {markup:'<span class="calendar-day-heading">'+dayNumber+'</span>',label:''};
  const h=hebrewDate(day),events=eventsFor(day);
  const omer=events.map(omerDay).find(Boolean);
- return '<small class="hebrew-cell-date">'+(h.day===1?h.month+' ':'')+h.day+'</small>'+
-  (events.some(event=>!omerDay(event))?'<span class="hebrew-holiday-dot" aria-label="절기 있음"></span>':'')+
+ const names=events.map(event=>event.getDesc()).join('|');
+ const festivals=[
+  h.month==='니산'&&h.day===14&&'pesach',
+  isMatzahDay(h)&&'matzah',
+  omer===1&&'firstfruits',
+  /(?:^|\|)Shavuot/.test(names)&&'shavuot',
+  /(?:^|\|)Rosh Hashana (?:I{1,2}|[0-9]{4})/.test(names)&&'trumpets',
+  /(?:^|\|)Yom Kippur(?:\||$)/.test(names)&&'atonement',
+  /(?:^|\|)Sukkot/.test(names)&&'sukkot',
+  /(?:^|\|)(?:Shushan )?Purim(?:\||$)/.test(names)&&'purim',
+  /(?:^|\|)Chanukah:/.test(names)&&'hanukkah',
+  isShabbat(day)&&'shabbat'
+ ].filter(Boolean);
+ const icons=festivals.map(id=>{
+  const [label,color,path]=festivalIcons[id];
+  return '<svg class="calendar-festival-icon festival-'+color+'" viewBox="0 0 24 24" aria-hidden="true"><title>'+label+'</title><path d="'+path+'"/></svg>';
+ }).join('');
+ const markup='<span class="calendar-day-heading">'+dayNumber+icons+'</span>'+
+  '<small class="hebrew-cell-date">'+(h.day===1?h.month+' ':'')+h.day+'</small>'+
   (omer?'<small class="hebrew-omer-day">오메르 '+omer+'</small>':'');
+ const label=festivals.map(id=>festivalIcons[id][0]).concat(omer?['오메르 '+omer+'일차']:[]).join(', ');
+ return {markup,label};
 }
 export function hebrewDayDetail(day) {
  if(!enabled)return '';
  const h=hebrewDate(day),events=eventsFor(day).map(eventInfo);
+ if(isMatzahDay(h))events.push({title:'무교절',detail:'누룩을 넣지 않은 빵을 먹으며 출애굽을 기억하는 절기입니다.',ref:'LEV/23/6'});
+ if(isShabbat(day)&&!events.some(info=>info.title.startsWith('안식일')))events.push({title:'안식일',detail:'한 주의 일곱째 날에 쉬는 날입니다.',ref:'EXO/20/8'});
  return '<section class="card hebrew-day-detail"><header class="row"><h2>'+h.month+' '+h.day+'일</h2><span class="reading-badge">'+h.year+'년</span></header>'+
  '<p class="muted">'+(israel?'이스라엘':'해외 유대 공동체')+' 기준 · 해당 양력일 낮의 히브리 날짜</p>'+
- (events.length?events.map(info=>'<article><h3>'+safe(info.title)+(info.eve?' 전날':'')+'</h3>'+(hanukkahLighting(info.english)||'<p class="muted">'+safe(info.english)+'</p>')+'<p>'+safe(info.detail)+'</p>'+(info.ref?'<button type="button" class="note-link" data-atlas-ref="'+info.ref+'">'+safe(reference(info.ref))+' 읽기 →</button>':'')+'</article>').join(''):'<p>이날은 등록된 절기나 특별 기념일이 없어요.</p>')+
+ (events.length?events.map(info=>'<article><h3>'+safe(info.title)+(info.eve?' 전날':'')+'</h3>'+(info.english?(hanukkahLighting(info.english)||'<p class="muted">'+safe(info.english)+'</p>'):'')+'<p>'+safe(info.detail)+'</p>'+(info.ref?'<button type="button" class="note-link" data-atlas-ref="'+info.ref+'">'+safe(reference(info.ref))+' 읽기 →</button>':'')+'</article>').join(''):'<p>이날은 등록된 절기나 특별 기념일이 없어요.</p>')+
  '</section>';
 }
 export function hebrewAction(target) {

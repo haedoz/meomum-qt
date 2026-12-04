@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=470';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=471';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -2679,11 +2679,12 @@ function calendarScreen() {
     const prayerCount = items.length-thoughtCount;
     const hasMarks = marksByDay.has(key);
     if (hasReading || hasTorah) recordedDays++;
-    const label = longDate(key)+(journal?.done?' QT 완료':hasJournal?' 묵상 노트 있음':'')+
+    const hebrewCell = hebrewDayCell(key,day);
+    const label = longDate(key)+(hebrewCell.label?' · '+hebrewCell.label:'')+(journal?.done?' QT 완료':hasJournal?' 묵상 노트 있음':'')+
       (hasDailyNote?' 말씀 묵상 있음':'')+(hasTorah?' 토라포션 기록 있음':'')+(hasReading?' 성경 읽기 기록 있음':'')+(prayerCount?' 기도 '+prayerCount+'건':'')+
       (thoughtCount?' 생각 노트 '+thoughtCount+'건':'')+(hasMarks?' 구절 메모 또는 표시 있음':'');
     days += '<button class="day" data-day="'+key+'" aria-pressed="'+(key===selectedDay)+'" '+
-      (hasReading?'data-qt-record ':'')+(key===today?'aria-current="date" ':'')+'aria-label="'+label+'"><span>'+day+'</span>'+hebrewDayCell(key)+
+      (hasReading?'data-qt-record ':'')+(key===today?'aria-current="date" ':'')+'aria-label="'+label+'">'+hebrewCell.markup+
       '<span class="calendar-day-marks" aria-hidden="true">'+(hasReading?'<i class="calendar-mark calendar-mark-reading"></i>':'')+
       (hasTorah?'<i class="calendar-mark calendar-mark-torah"></i>':'')+'</span></button>';
   }
