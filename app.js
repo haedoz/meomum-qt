@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=469';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=470';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -2671,22 +2671,21 @@ function calendarScreen() {
   for (let day=1; day<=end; day++) {
     const key = monthPrefix+String(day).padStart(2,'0'), journal = state.journal[key];
     const hasJournal = journalsOn(key).some(([,entry])=>hasJournalContent(entry));
-    const hasDailyNote = Boolean(state.dailyNotes[key]) || torahNoteExists(key);
-    const hasReading = Boolean(state.chapterLog[key]?.length);
-    const hasQT = hasJournal || hasDailyNote || hasReading;
+    const hasDailyNote = Boolean(state.dailyNotes[key]);
+    const hasReading = checkedChaptersOn(key).size>0;
+    const hasTorah = torahNoteExists(key);
     const items = prayersByDay.get(key) ?? [];
     const thoughtCount = items.filter(item=>item.kind==='thought').length;
     const prayerCount = items.length-thoughtCount;
     const hasMarks = marksByDay.has(key);
-    const hasOther = Boolean(items.length || hasMarks);
-    if (hasQT || hasOther) recordedDays++;
+    if (hasReading || hasTorah) recordedDays++;
     const label = longDate(key)+(journal?.done?' QT 완료':hasJournal?' 묵상 노트 있음':'')+
-      (hasDailyNote?' 말씀 묵상 있음':'')+(hasReading?' 성경 읽기 기록 있음':'')+(prayerCount?' 기도 '+prayerCount+'건':'')+
+      (hasDailyNote?' 말씀 묵상 있음':'')+(hasTorah?' 토라포션 기록 있음':'')+(hasReading?' 성경 읽기 기록 있음':'')+(prayerCount?' 기도 '+prayerCount+'건':'')+
       (thoughtCount?' 생각 노트 '+thoughtCount+'건':'')+(hasMarks?' 구절 메모 또는 표시 있음':'');
     days += '<button class="day" data-day="'+key+'" aria-pressed="'+(key===selectedDay)+'" '+
-      (hasQT?'data-qt-record ':'')+(key===today?'aria-current="date" ':'')+'aria-label="'+label+'"><span>'+day+'</span>'+hebrewDayCell(key)+
-      '<span class="calendar-day-marks" aria-hidden="true">'+(hasQT?'<i class="calendar-mark calendar-mark-reading"></i>':'')+
-      (hasOther?'<i class="calendar-mark calendar-mark-other"></i>':'')+'</span></button>';
+      (hasReading?'data-qt-record ':'')+(key===today?'aria-current="date" ':'')+'aria-label="'+label+'"><span>'+day+'</span>'+hebrewDayCell(key)+
+      '<span class="calendar-day-marks" aria-hidden="true">'+(hasReading?'<i class="calendar-mark calendar-mark-reading"></i>':'')+
+      (hasTorah?'<i class="calendar-mark calendar-mark-torah"></i>':'')+'</span></button>';
   }
   return '<header class="page-heading calendar-page-heading"><p class="eyebrow">QT CALENDAR</p>'+
     '<div class="row calendar-page-title"><h1>묵상 달력</h1>'+
@@ -2698,7 +2697,7 @@ function calendarScreen() {
     '<button class="btn" data-action="calendar-today">오늘</button>'+'<button class="btn calendar-date-search" data-action="calendar-date-search" aria-label="날짜 검색">'+icon('search')+'</button>'+
     '<button class="btn" data-month="1" aria-label="다음 달">'+icon('right')+'</button></div></header>'+
     '<div class="calendar'+(hebrewEnabled()?' with-hebrew':'')+'">'+days+'</div><footer class="calendar-legend"><span><i class="calendar-mark calendar-mark-reading"></i> 묵상·읽기</span>'+
-    '<span><i class="calendar-mark calendar-mark-other"></i> 기타 기록</span><span>기록 '+recordedDays+'일</span></footer></section>'+
+    '<span><i class="calendar-mark calendar-mark-torah"></i> 토라포션</span><span>기록 '+recordedDays+'일</span></footer></section>'+
     '<div>'+hebrewDayDetail(selectedDay)+calendarDaySummary(selectedDay)+
     (undated.length?'<details class="undated-prayers"><summary>날짜 미기록 기도·생각 '+undated.length+'건</summary>'+
       undated.map(prayer=>calendarPrayer(prayer)).join('')+'</details>':'')+'</div></div>';
@@ -3419,12 +3418,7 @@ function render(studyFromSelection = false) {
       const syncPos = (leavingReadingTab || studyFromSelection) ? currentPos : undefined;
 
       if (next === 'bible') {
-        if (syncPos) {
-          syncBiblePosition(syncPos);
-        } else if (!jumpTo) {
-          const ref = bibleResumeRef();
-          if (ref) jumpTo = 'v-' + verseNumber(ref);
-        }
+        if (syncPos) syncBiblePosition(syncPos);
       } else if (next === 'commentary' || next === 'original') {
         const selection = studySelection[next];
         if (syncPos) {

@@ -36,14 +36,17 @@ export function hebrewDate(day) {
 function eventsFor(day) {
  const year=Number(day.slice(0,4)),key=year+'/'+israel;
  if(!cache.has(key)) {
-  const entries=HebrewCalendar.calendar({year,isHebrewYear:false,il:israel,noModern:true});
+  const entries=HebrewCalendar.calendar({year,isHebrewYear:false,il:israel,noModern:true,omer:true});
   const map=new Map();
   for(const event of entries) {const date=dateKey(event.getDate().greg());const list=map.get(date) ?? [];list.push(event);map.set(date,list);}
   cache.set(key,map);
  }
  return cache.get(key).get(day) ?? [];
 }
+const omerDay=event=>Number(event.getDesc().match(/^Omer ([1-9]|[1-4][0-9])$/)?.[1])||0;
 function eventInfo(event) {
+ const omer=omerDay(event);
+ if(omer)return {title:(omer===1?'초실절 · ':'')+'오메르 '+omer+'일차',detail:'초실을 드리는 날부터 칠칠절까지 일곱 주를 세는 기간입니다.',ref:'LEV/23/15',english:'Omer '+omer,eve:false};
  const desc=event.getDesc(),entry=holidays.find(([pattern])=>pattern.test(desc));
  return {title:entry?.[1] ?? desc,detail:entry?.[2] ?? '유대력의 전통 기념일입니다.',ref:entry?.[3] ?? '',english:desc,eve:desc.startsWith('Erev ')};
 }
@@ -72,7 +75,10 @@ export function hebrewOptions() {
 export function hebrewDayCell(day) {
  if(!enabled)return '';
  const h=hebrewDate(day),events=eventsFor(day);
- return '<small class="hebrew-cell-date">'+(h.day===1?h.month+' ':'')+h.day+'</small>'+(events.length?'<span class="hebrew-holiday-dot" aria-label="절기 있음"></span>':'');
+ const omer=events.map(omerDay).find(Boolean);
+ return '<small class="hebrew-cell-date">'+(h.day===1?h.month+' ':'')+h.day+'</small>'+
+  (events.some(event=>!omerDay(event))?'<span class="hebrew-holiday-dot" aria-label="절기 있음"></span>':'')+
+  (omer?'<small class="hebrew-omer-day">오메르 '+omer+'</small>':'');
 }
 export function hebrewDayDetail(day) {
  if(!enabled)return '';
