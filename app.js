@@ -8,7 +8,7 @@ import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
 import {hebrewGuideScreen,hebrewGuideAction,prepareHebrewGuide} from './hebrew-guide.js?v=10';
 import {atlasScreen,mountAtlas,atlasAction} from './bible-atlas.js?v=9';
-import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=471';
+import {hebrewOptions,hebrewDayCell,hebrewDayDetail,hebrewAction,hebrewEnabled} from './hebrew-calendar.js?v=472';
 import { books, chapterCounts } from './books.js';
 import { dailyVerseRefs } from './daily-verse-refs.js?v=1';
 import { bdbSizeSupported, editionKind, editionName, readBdb } from './bdb.js?v=39';
@@ -2690,7 +2690,7 @@ function calendarScreen() {
   }
   return '<header class="page-heading calendar-page-heading"><p class="eyebrow">QT CALENDAR</p>'+
     '<div class="row calendar-page-title"><h1>묵상 달력</h1>'+
-    '<button type="button" class="btn calendar-newyear-link" data-nav="newyear">'+icon('yearVerse')+'<span>새해 말씀</span></button></div>'+
+    '<button type="button" class="btn calendar-newyear-link" data-nav="newyear"><span class="calendar-newyear-glyph">'+icon('yearVerse')+'</span><span>새해 말씀</span>'+icon('right')+'</button></div>'+
     '<p class="lead">날짜를 고르고 항목을 눌러 그날의 기록을 펼쳐 보세요.</p></header>'+
     hebrewOptions()+'<div class="calendar-layout"><section class="card calendar-month"><header class="row calendar-month-header">'+
     '<div><p class="muted">'+year+'년</p><h2>'+num+'월</h2></div><div class="calendar-month-actions">'+
