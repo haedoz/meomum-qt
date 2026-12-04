@@ -1362,7 +1362,7 @@ function selectedVerseMemo(key) {
 function inlineVerseMemo(key,verse,num){
   const memos=verseMemosFor(key);
   const illustration=state.verseIllustrations[verseAddress(key)];
-  const art=illustration?'<figure class="verse-illustration"><img src="'+esc(illustration.src)+'" alt="구절 삽화" loading="lazy"><figcaption><span>삽화</span><button type="button" class="btn" data-nav="verse-illustration/'+esc(key)+'" aria-label="삽화 수정" data-record-icon>'+icon('edit')+'</button></figcaption></figure>':'';
+  const art=illustration?'<figure class="verse-illustration"><img src="'+esc(illustration.src)+'" alt="구절 삽화" loading="lazy"><button type="button" class="btn verse-illustration-edit" data-nav="verse-illustration/'+esc(key)+'" aria-label="삽화 수정" data-record-icon>'+icon('edit')+'</button></figure>':'';
   if(!memos.length)return verse+art;
   const id='verse-memo-panel-'+encodeURIComponent(key);
   const open=expandedVerseMemos.has(verseAddress(key));
@@ -3842,11 +3842,11 @@ function previousVerseMemoList(key,page=0) {
 }
 function verseIllustrationScreen(key) {
   const saved=state.verseIllustrations[verseAddress(key)];
-  return '<section class="card verse-illustration-editor"><h1>구절 삽화</h1>'+
-    '<p class="muted">'+esc(reference(key))+' · '+esc(editionLabel(readRef(key).edition))+'</p>'+
-    '<blockquote>'+esc(verseText(key))+'</blockquote>'+
-    '<img class="verse-illustration-preview" alt="삽화 미리보기"'+(saved?' src="'+esc(saved.src)+'"':' hidden')+'>'+
-    '<label class="verse-illustration-picker"><span>'+ (saved?'다른 사진 선택':'사진 선택')+'</span><input type="file" accept="image/*" data-illustration-file></label>'+
+  return '<section class="verse-illustration-editor"><h1>구절 삽화</h1>'+
+    '<div class="verse-illustration-context"><p><strong>'+esc(reference(key))+'</strong><span>'+esc(editionLabel(readRef(key).edition))+'</span></p>'+
+    '<blockquote>'+esc(verseText(key))+'</blockquote></div>'+
+    '<div class="verse-illustration-media"><img class="verse-illustration-preview" alt="삽화 미리보기"'+(saved?' src="'+esc(saved.src)+'"':' hidden')+'>'+
+    '<label class="verse-illustration-picker"><span class="illustration-choose">사진 선택</span><span class="illustration-replace">사진 변경</span><input type="file" accept="image/*" data-illustration-file></label></div>'+
     '<p class="muted" data-illustration-status role="status"></p>'+
     '<footer class="row verse-illustration-actions">'+
     (saved?'<button type="button" class="btn destructive" data-delete-illustration="'+esc(key)+'" aria-label="삽화 삭제" data-record-icon>'+icon('trash')+'</button>':'')+
