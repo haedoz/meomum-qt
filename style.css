@@ -2320,7 +2320,7 @@ form[name="year-editor"] :is(input,textarea):focus {
 .calendar-month-actions .btn { padding: 0 8px; }
 .calendar-month-actions .btn[data-month] { min-width: 44px; padding: 0; }
 .calendar-month-actions svg { width: 16px; height: 16px; }
-.calendar-month .calendar { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.calendar-month .calendar { touch-action:pan-y pinch-zoom; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .calendar-month .day { gap: 3px; border: 1px solid transparent; color: var(--ink); background: transparent; }
 .calendar-month .day[aria-current="date"] { border-color: var(--line); color: var(--accent-ink); }
 .calendar-month .day[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }

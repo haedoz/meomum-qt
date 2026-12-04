@@ -243,6 +243,7 @@ const personalSearchFilters = {type:'all',year:'all'};
 let personalSearchSubmitted = false;
 const selectedSearchVerses = new Set();
 let readerSwipe, ignoreReaderSwipeClickUntil = 0;
+let calendarSwipe, ignoreCalendarSwipeClickUntil = 0;
 const localLanguages = {};
 const localBibleHeadings = {};
 let importMessage = '', importingEditions = false, deletingEdition = false, chapterCheckBusy = false, pickingBibleFiles = false;
@@ -2653,6 +2654,15 @@ function verseActions() {
     '<button type="button" class="btn" data-study-preview="original">'+icon('studyAnalysis')+'원전분해 보기</button>'+
     '<button type="button" class="btn" data-action="add-selected-year">새해 말씀에 담기</button></div></div>';
 }
+function stepCalendarMonth(delta) {
+  if(view!=='calendar')return;
+  const nextMonth=new Date(month+'-01T12:00:00');
+  nextMonth.setMonth(nextMonth.getMonth()+delta);
+  if(nextMonth.getFullYear()<1||nextMonth.getFullYear()>9999)return;
+  selectedDay=dateKey(nextMonth);
+  month=selectedDay.slice(0,7);
+  render();
+}
 function calendarScreen() {
   const [year,num] = month.split('-').map(Number), today = dateKey();
   const start = new Date(month+'-01T12:00:00'), last = new Date(start);last.setMonth(last.getMonth()+1,0);const end=last.getDate();
@@ -2676,9 +2686,10 @@ function calendarScreen() {
     const hasJournal = journalsOn(key).some(([,entry])=>hasJournalContent(entry));
     const hasDailyNote = Boolean(state.dailyNotes[key]);
     const hasReading = checkedChaptersOn(key).size>0;
-    const readingPending = !hasReading && key<=today;
     const hasTorah = torahNoteExists(key);
-    const torahPending = !hasTorah && key<=today;
+    const showChecks=hasReading||hasTorah;
+    const readingPending=showChecks&&!hasReading&&key<=today;
+    const torahPending=showChecks&&!hasTorah&&key<=today;
     const items = prayersByDay.get(key) ?? [];
     const thoughtCount = items.filter(item=>item.kind==='thought').length;
     const prayerCount = items.length-thoughtCount;
@@ -4489,6 +4500,7 @@ document.addEventListener('click',async event => {
   if (!readerSearchInput.hidden && !readerSearchForm.contains(event.target) && !modal.contains(event.target)) closeReaderSearch();
   const button = event.target.closest('button');
   if (!button) return;
+  if (event.detail&&Date.now()<ignoreCalendarSwipeClickUntil&&button.closest('.calendar-month'))return;
   if (event.detail && Date.now()<ignoreReaderSwipeClickUntil && button.closest('.bible-passage')) {
     ignoreReaderSwipeClickUntil = 0;
     return;
@@ -4760,12 +4772,7 @@ document.addEventListener('click',async event => {
     if (event.detail===0) main.querySelector('[data-day="'+selectedDay+'"]')?.focus({preventScroll:true});
     return;
   }
-  if (target.month) {
-    const [year,num] = month.split('-').map(Number);
-    const nextMonth=new Date(month+'-01T12:00:00');nextMonth.setMonth(nextMonth.getMonth()+Number(target.month));if(nextMonth.getFullYear()<1||nextMonth.getFullYear()>9999)return;
-    selectedDay = dateKey(nextMonth);
-    month = selectedDay.slice(0,7);
-  }
+  if (target.month==='-1'||target.month==='1')return stepCalendarMonth(Number(target.month));
   if ('recordPage' in target) {
     const page = Number(target.recordPage);
     if (!Number.isInteger(page) || page<0) return;
@@ -4814,14 +4821,23 @@ document.addEventListener('click',async event => {
   }
   if (target.remove) return confirmJournalVerseRemoval(target.remove,target.date);
   if (target.confirmJournalRemove) return removeJournalVerse(target.confirmJournalRemove,target.date,target.noteId||'');
-  if (target.month || target.filter || target.done) render();
+  if (target.filter || target.done) render();
 });
 function cancelMarkerHold() {
   clearTimeout(markerHold);
   markerPointer = undefined;
 }
 main.addEventListener('pointerdown',event => {
-  if (event.isPrimary) ignoreReaderSwipeClickUntil = 0;
+  if (event.isPrimary){
+    ignoreReaderSwipeClickUntil=0;
+    ignoreCalendarSwipeClickUntil=0;
+  }
+  if(event.pointerType==='touch'){
+    calendarSwipe=undefined;
+    if(view==='calendar'&&event.isPrimary&&event.clientX>22&&event.clientX<window.innerWidth-22&&event.target.closest('.calendar-month .calendar')){
+      calendarSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    }
+  }
   if (event.pointerType==='touch') {
     readerSwipe = undefined;
     if (view==='bible' && event.isPrimary && event.clientX>22 && event.clientX<window.innerWidth-22 &&
@@ -4843,6 +4859,16 @@ main.addEventListener('pointermove',event => {
 });
 document.addEventListener('pointerup',event=>{
   cancelMarkerHold();
+  if(calendarSwipe?.id===event.pointerId){
+    const {x,y}=calendarSwipe;
+    calendarSwipe=undefined;
+    const horizontal=event.clientX-x,vertical=event.clientY-y;
+    if(Math.abs(horizontal)>=48&&Math.abs(horizontal)>=Math.abs(vertical)*1.4){
+      ignoreCalendarSwipeClickUntil=Date.now()+350;
+      stepCalendarMonth(horizontal<0?1:-1);
+    }
+    return;
+  }
   if (!readerSwipe || readerSwipe.id!==event.pointerId) return;
   const {x,y} = readerSwipe;
   readerSwipe = undefined;
@@ -4854,6 +4880,7 @@ document.addEventListener('pointerup',event=>{
 document.addEventListener('pointercancel',event=>{
   cancelMarkerHold();
   if (readerSwipe?.id===event.pointerId) readerSwipe = undefined;
+  if(calendarSwipe?.id===event.pointerId)calendarSwipe=undefined;
 });
 main.addEventListener('contextmenu',event => {
   if (event.target.closest('[data-action="quick-marker"]')) event.preventDefault();
@@ -5124,6 +5151,7 @@ document.addEventListener('touchstart',event=>{
   overlayTouchY = event.touches[0]?.clientY;
   if (event.touches.length < 2) return;
   readerSwipe = undefined;
+  calendarSwipe=undefined;
   const passage = event.touches[0].target.closest?.(readingScaleSelector);
   if (event.touches.length===2 &&
       passage && passage.contains(event.touches[1].target)) {
@@ -5481,6 +5509,50 @@ function readingPreview() {
       '</div>'+
     '</div></section>';
 }
+const screenAwakeKey='logbible-screen-awake';
+let screenAwakeEnabled=localStorage.getItem(screenAwakeKey)==='true';
+let screenWakeLock,screenWakeRequestPending;
+function screenAwakeStatus() {
+  if(!navigator.wakeLock)return '이 브라우저에서는 화면 꺼짐 방지를 지원하지 않아요.';
+  if(!screenAwakeEnabled)return '로그바이블을 보고 있는 동안 기기가 화면을 자동으로 끄지 않도록 해요.';
+  if(screenWakeRequestPending)return '화면 꺼짐 방지를 요청하고 있어요.';
+  return screenWakeLock&&!screenWakeLock.released?'화면 꺼짐 방지가 켜져 있어요.':'지금은 기기에서 화면 꺼짐 방지를 사용할 수 없어요.';
+}
+function updateScreenAwakeStatus() {
+  const status=document.getElementById('screen-awake-status');
+  if(status)status.textContent=screenAwakeStatus();
+}
+async function syncScreenAwake() {
+  if(!screenAwakeEnabled||document.hidden){
+    const lock=screenWakeLock;
+    screenWakeLock=undefined;
+    if(lock&&!lock.released)await lock.release().catch(()=>{});
+    updateScreenAwakeStatus();
+    return;
+  }
+  if(!navigator.wakeLock||screenWakeRequestPending||(screenWakeLock&&!screenWakeLock.released))return;
+  screenWakeRequestPending=true;
+  updateScreenAwakeStatus();
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(!screenAwakeEnabled||document.hidden)await lock.release();
+    else{
+      screenWakeLock=lock;
+      lock.addEventListener('release',updateScreenAwakeStatus,{once:true});
+    }
+  }catch{}finally{
+    screenWakeRequestPending=false;
+    updateScreenAwakeStatus();
+  }
+}
+document.addEventListener('visibilitychange',syncScreenAwake);
+window.addEventListener('pageshow',syncScreenAwake);
+main.addEventListener('change',event=>{
+  if(event.target.id!=='screen-awake-toggle')return;
+  screenAwakeEnabled=event.target.checked;
+  localStorage.setItem(screenAwakeKey,String(screenAwakeEnabled));
+  syncScreenAwake();
+});
 function displaySettings() {
   const swatches = Object.entries(palettes).map(([id,label])=>
     '<label class="palette-option"><input type="radio" name="palette" value="'+id+'" '+(state.palette===id?'checked':'')+'>'+
@@ -5522,6 +5594,7 @@ function displaySettings() {
     '<fieldset class="palette-field"><legend>색상 테마</legend><div class="palette-grid">'+swatches+'</div></fieldset>'+
     '<label class="field">화면 모드<select id="appearance">'+options(Object.entries(themes),state.theme)+'</select></label></section>'+
 
+    '<section class="card stack"><label class="gh-switch"><input type="checkbox" id="screen-awake-toggle" aria-describedby="screen-awake-status"'+(screenAwakeEnabled?' checked':'')+(navigator.wakeLock?'':' disabled')+'><span>화면 꺼짐 방지</span></label><p class="muted" id="screen-awake-status" role="status">'+screenAwakeStatus()+'</p></section>'+
     '<div class="section-head"><h2>성경 및 언어별 글꼴</h2></div><section class="card stack reading-settings">'+
 
     '<div class="font-group-block">'+
@@ -6372,6 +6445,7 @@ try {
   document.documentElement.removeAttribute('data-starting');
 }
 startAppUpdates();
+syncScreenAwake();
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
