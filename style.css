@@ -6508,9 +6508,17 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .verse-illustration-preview[hidden] { display:none; }
 .verse-illustration > .verse-illustration-edit {
   position:absolute; inset:auto 8px 8px auto; display:grid; place-items:center; width:40px; height:40px; padding:0;
-  border:1px solid #ffffff45; border-radius:11px; background:#191c22; color:#fff; box-shadow:0 1px 5px #0005;
+  border:1px solid #ffffffaa; border-radius:50%; background:#ffffffe0; color:#29313b;
+  box-shadow:0 2px 8px #10182030;
 }
-.verse-illustration-edit svg { width:16px; height:16px; }
+@supports ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))) {
+  .verse-illustration > .verse-illustration-edit {
+    background:#ffffffbf;
+    backdrop-filter:blur(10px) saturate(140%);
+    -webkit-backdrop-filter:blur(10px) saturate(140%);
+  }
+}
+.verse-illustration-edit svg { width:17px; height:17px; stroke-width:2; }
 .verse-illustration-editor { display:grid; gap:12px; margin-inline:auto; max-width:660px; }
 .verse-illustration-editor h1 { margin:0; font-size:1.25rem; }
 .verse-illustration-context {
