@@ -6347,21 +6347,26 @@ button.btn.primary.record-create-button {
 .hebrew-festival-art:not(.is-ready) { visibility:hidden; }
 .hebrew-festival-art[hidden] { display:none; }
 
-.calendar-view .calendar-page-heading { margin-bottom:10px; padding-bottom:0; border:0; }
+.calendar-view .calendar-page-heading {
+  margin-bottom:11px; padding-bottom:10px; border-bottom:1px solid var(--line);
+}
 .calendar-page-heading h1 { margin:0; }
 .calendar-shortcuts {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; padding:4px;
+  border:1px solid var(--line); border-radius:24px;
+  background:color-mix(in srgb,var(--card) 78%,var(--soft));
 }
 .calendar-shortcuts .calendar-shortcut {
-  justify-content:flex-start; gap:6px; min-width:0; min-height:44px; padding:5px 6px;
-  border-radius:12px; background:var(--card); color:var(--ink);
-  font-size:clamp(11px,2.8vw,13px); white-space:nowrap;
+  justify-content:center; gap:5px; min-width:0; min-height:39px; padding:4px;
+  border:1px solid transparent; border-radius:999px;
+  background:color-mix(in srgb,var(--accent-soft) 54%,var(--card)); color:var(--ink);
+  font-size:clamp(10px,2.9vw,13px); font-weight:650; white-space:nowrap;
 }
 .calendar-shortcut-icon {
-  display:grid; place-items:center; flex:none; width:23px; height:23px; border-radius:7px;
+  display:grid; place-items:center; flex:none; width:21px; height:21px; border-radius:50%;
   background:var(--accent-soft); color:var(--accent-ink);
 }
-.calendar-shortcut-icon svg { width:14px; height:14px; }
+.calendar-shortcut-icon svg { width:13px; height:13px; }
 .calendar-shortcuts + .calendar-layout { margin-block-start:12px; }
 .calendar-view .calendar-month-header { gap:6px; padding-block-end:10px; }
 .calendar-view .calendar-month-actions { gap:6px; --button-height:34px; }
@@ -6393,3 +6398,55 @@ button.btn.primary.record-create-button {
 .calendar-view .calendar-month .calendar { row-gap:4px; }
 .calendar-view .calendar-month .dow { color:var(--muted); }
 .calendar-view .calendar-month .day[aria-pressed=true] { background:var(--accent-soft); }
+
+/* Rounded action groups follow the same spacing and palette as Today record tabs. */
+.today-view .today-compose .today-summary-grid,
+.stats-shortcuts {
+  gap:5px; padding:4px; border:1px solid var(--line); border-radius:24px;
+  background:color-mix(in srgb,var(--card) 78%,var(--soft));
+}
+.today-view .today-compose .today-summary-item {
+  min-height:44px!important; height:auto!important; padding:4px 3px!important;
+  border:1px solid transparent!important; border-radius:999px!important;
+  background:color-mix(in srgb,var(--accent-soft) 54%,var(--card))!important; box-shadow:none!important;
+}
+.today-view .today-compose .today-summary-item > span:first-child {
+  gap:4px!important; font-size:clamp(10px,2.85vw,13px)!important; font-weight:650!important; white-space:nowrap;
+}
+.today-view .today-compose .today-summary-item > span:first-child > svg {
+  color:var(--accent-ink); width:15px!important; height:15px!important; flex-basis:15px!important;
+}
+.records-view .stats-shortcuts .record-shortcut {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  min-height:44px; padding:5px 3px; border:1px solid transparent; border-radius:999px;
+  background:color-mix(in srgb,var(--accent-soft) 54%,var(--card));
+  box-shadow:none;
+}
+.records-view .stats-shortcuts .record-shortcut svg {
+  color:var(--accent-ink); width:15px; height:15px; flex:none; margin:0;
+}
+.records-view .stats-shortcuts .record-shortcut strong { font-size:clamp(10px,2.85vw,13px); white-space:nowrap; }
+.chapter-stats-periods { border-radius:999px; }
+.chapter-stats-periods button { border-radius:999px; }
+.records-view .chapter-stats {
+  background:color-mix(in srgb,var(--accent-soft) 18%,var(--card));
+  border-radius:20px;
+}
+.atlas-view .study-library-grid { gap:9px; margin-top:12px; }
+.atlas-view .study-library-card {
+  display:grid; grid-template-columns:42px minmax(0,1fr); column-gap:11px; row-gap:4px;
+  padding:14px; border-radius:20px;
+  background:color-mix(in srgb,var(--accent-soft) 20%,var(--card));
+  box-shadow:none;
+}
+.atlas-view .study-library-card > :not(.study-library-art) { grid-column:2; }
+.atlas-view .study-library-art {
+  grid-column:1; grid-row:1 / span 2; margin:0; width:42px; height:42px; border-radius:14px;
+  background:var(--accent-soft); color:var(--accent-ink);
+}
+.atlas-view .study-library-card h2 { margin:0; font-size:1rem; line-height:1.35; }
+.atlas-view .study-library-card p { margin:2px 0 0; line-height:1.5; }
+.atlas-view .study-library-open {
+  justify-self:start; display:inline-flex; align-items:center; gap:6px; margin:4px 0 0;
+  padding:4px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent-ink);
+}
