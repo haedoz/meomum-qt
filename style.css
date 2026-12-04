@@ -6246,3 +6246,22 @@ button[data-record-icon][hidden] { display: none; }
   outline: 1px solid color-mix(in srgb, var(--accent-ink) 42%, var(--card));
   outline-offset: 2px;
 }
+
+/* Align reading copy across note cards and study materials. */
+:is(.prayer-record, .thought-card) :is(.record-text, .thought-copy > p, .note-discussion-preview > p),
+:is(.study-library-view, .atlas-view) :is(
+  .study-prose :is(p, li, blockquote),
+  .study-contrast-table p,
+  .spirit-reference-table [role=cell],
+  .atlas-detail p,
+  .atlas-reading-guide p,
+  .atlas-passage p
+) {
+  text-align: justify;
+  text-align-last: start;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+:is(.prayer-record, .thought-card) :is(.record-text, .thought-copy > p, .note-discussion-preview > p) {
+  white-space: pre-wrap;
+}
