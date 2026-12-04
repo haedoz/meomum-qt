@@ -47,19 +47,22 @@ function eventInfo(event) {
  const desc=event.getDesc(),entry=holidays.find(([pattern])=>pattern.test(desc));
  return {title:entry?.[1] ?? desc,detail:entry?.[2] ?? '유대력의 전통 기념일입니다.',ref:entry?.[3] ?? '',english:desc,eve:desc.startsWith('Erev ')};
 }
+// Wick positions in the illustration, as percentages from the top left.
+const hanukkahWicks=[[21.7,18],[29.7,18],[37.5,18.1],[45.8,18],[52.4,13.1],[61,18.2],[69,18],[76.8,18.1],[84.5,18]];
 function hanukkahLighting(desc) {
  const candles=desc.match(/^Chanukah: ([1-8]) Candles?$/);
  const finalDay=desc==='Chanukah: 8th Day';
  const night=finalDay?8:Number(candles?.[1]);
  if(!night)return '';
- const lights=Array.from({length:9},(_,index)=>{
+ const lights=hanukkahWicks.map(([x,y],index)=>{
   const helper=index===4;
-  const lit=helper || 8-index+(index<4?0:1)<=night;
-  return '<span class="hanukkah-candle'+(helper?' is-shamash':'')+(lit?' is-lit':'')+'"></span>';
+  const order=8-index+(index<4?0:1);
+  if(!helper && order>night)return '';
+  return '<span class="hanukkah-flame" style="--wick-x:'+x+'%;--wick-y:'+y+'%;--flicker-delay:-'+(index*0.29).toFixed(2)+'s"></span>';
  }).join('');
  const caption=night+'일차 · '+night+'개 + 샤마시'+(finalDay?' (전날 밤 점등)':'');
- return '<figure class="hanukkah-lighting"><div class="hanukkah-menorah" role="img" aria-label="촛대 9개 중 점등 '+(night+1)+'개. 가운데는 보조 초 샤마시.">'+
-  '<div class="hanukkah-candles" aria-hidden="true">'+lights+'</div><div class="hanukkah-stand" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'+
+ return '<figure class="hanukkah-lighting"><div class="hanukkah-menorah" role="img" aria-label="기름 등잔 9개 중 점등 '+(night+1)+'개. 가운데는 샤마시.">'+
+  '<img src="./hanukkah-sanctuary.jpg" width="1200" height="800" alt="" decoding="async" loading="lazy"><div class="hanukkah-flames" aria-hidden="true">'+lights+'</div></div>'+
   '<figcaption>'+caption+'</figcaption></figure>';
 }
 export function hebrewOptions() {

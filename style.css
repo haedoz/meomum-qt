@@ -2861,36 +2861,33 @@ bdi[lang="grc"] {
 .hebrew-day-detail article { padding-top:9px; border-top:1px solid var(--line); }
 .hebrew-day-detail article > p:not(.muted), .hebrew-day-detail details { font:400 var(--reading-size,15px)/var(--reading-leading,1.25) var(--sans); letter-spacing:var(--reading-tracking); overflow-wrap:anywhere; }
 .hebrew-day-detail .muted { font-size:.76rem; }
-.hanukkah-lighting {
-  --hanukkah-brass:#9a682f;
-  margin:8px 0;
-  padding:12px;
-  border-radius:12px;
-  text-align:center;
-  color:#775022;
-  background:radial-gradient(ellipse at 50% 35%,#fff9eb,#f4e9d7);
+.hanukkah-lighting { width:min(100%,480px); margin:8px 0; }
+.hanukkah-menorah { position:relative; border-radius:12px; overflow:hidden; background:#151a27; }
+.hanukkah-menorah img { display:block; width:100%; height:auto; }
+.hanukkah-flames { position:absolute; inset:0; pointer-events:none; }
+.hanukkah-flame {
+  position:absolute; left:var(--wick-x); top:var(--wick-y);
+  width:2.1%; height:8.6%;
+  transform:translate(-50%,-100%);
 }
-.hanukkah-menorah { position:relative; width:min(100%,180px); height:82px; margin-inline:auto; direction:ltr; color:var(--hanukkah-brass); }
-.hanukkah-candles { position:absolute; inset:25px 0 auto; display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); justify-items:center; }
-.hanukkah-candle { position:relative; width:7px; height:18px; border-radius:3px 3px 1px 1px; background:#bfa27b; }
-.hanukkah-candle.is-lit { background:#f1c978; }
-.hanukkah-candle.is-shamash { height:25px; margin-top:-7px; }
-.hanukkah-candle.is-lit::before {
-  content:""; position:absolute; bottom:calc(100% + 3px); left:50%; width:8px; height:12px;
-  transform:translateX(-50%); border-radius:85% 28% 70% 55%;
-  background:linear-gradient(20deg,#ffdf78,#d76b25); box-shadow:0 0 7px #e99b5180;
+.hanukkah-flame::before {
+  content:""; position:absolute; inset:0;
+  border-radius:78% 22% 58% 42% / 76% 50% 50% 24%;
+  background:radial-gradient(ellipse at 50% 80%,#fffbe0 0 17%,#ffdc79 41%,#ee821d 72%,#c54413 100%);
+  box-shadow:0 0 8px 2px #ff9f3a69;
+  transform-origin:50% 100%;
+  animation:hanukkah-flicker 2.9s var(--flicker-delay) ease-in-out infinite;
 }
-.hanukkah-stand { position:absolute; inset:42px 0 0; }
-.hanukkah-stand::before, .hanukkah-stand::after { content:""; position:absolute; left:50%; transform:translateX(-50%); background:currentColor; border-radius:3px; }
-.hanukkah-stand::before { inset-block:0 1px; width:3px; }
-.hanukkah-stand::after { bottom:0; width:34px; height:4px; }
-.hanukkah-stand i { position:absolute; top:0; left:50%; transform:translateX(-50%); border:2px solid currentColor; border-top:0; border-radius:0 0 50% 50%; }
-.hanukkah-stand i:nth-child(1) { width:89%; height:30px; }
-.hanukkah-stand i:nth-child(2) { width:67%; height:24px; }
-.hanukkah-stand i:nth-child(3) { width:45%; height:18px; }
-.hanukkah-stand i:nth-child(4) { width:23%; height:12px; }
-.hanukkah-lighting figcaption { margin-top:4px; font-size:.75rem; font-weight:650; }
-:root[data-appearance="dark"] .hanukkah-lighting { --hanukkah-brass:#c89759; color:#efd4a7; background:radial-gradient(ellipse at 50% 35%,#443422,#30281f); }
+@keyframes hanukkah-flicker {
+  0%,100% { transform:rotate(-5deg) scale(1,.96); }
+  28% { transform:rotate(6deg) scale(.9,1.07); }
+  48% { transform:rotate(1deg) scale(1.03,.91); opacity:.86; }
+  72% { transform:rotate(-7deg) scale(.93,1.04); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hanukkah-flame::before { animation:none; }
+}
+.hanukkah-lighting figcaption { margin-top:5px; text-align:center; font-size:.75rem; font-weight:650; color:var(--muted); }
 .hebrew-day-detail details { font-size:.78rem; color:var(--muted); }
 .hebrew-day-detail summary, .atlas-notes summary, .atlas-stop-list summary { min-height:44px; align-content:center; cursor:pointer; }
 .atlas-groups { display:flex; flex-wrap:wrap; gap:4px; padding:5px; border:1px solid var(--line); background:var(--card); border-radius:14px; }
