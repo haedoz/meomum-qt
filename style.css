@@ -6419,8 +6419,6 @@ button.btn.primary.record-create-button {
 .chapter-stats-periods { border-radius:999px; }
 .chapter-stats-periods button { border-radius:999px; }
 .records-view .chapter-stats { border-radius:20px; }
-.atlas-view .library-page-heading { margin:0 0 13px; padding:0 0 10px; border-bottom:1px solid var(--line); }
-.library-page-heading h1 { margin:0; }
 .atlas-view .study-library-grid { gap:12px; margin-top:0; }
 .atlas-view .study-library-card {
   display:grid; grid-template-columns:44px minmax(0,1fr) 15px; gap:11px; align-items:center;
@@ -6487,7 +6485,6 @@ button.btn.primary.record-create-button {
 }
 .calendar-view .calendar-shortcuts { margin-block-start:0; }
 .calendar-view .calendar-chapter-detail { margin-top:8px; }
-.library-page-heading .eyebrow { margin-bottom:4px; }
 
 html.writing-focused:has(dialog[open] form[name="year-editor"]) body { padding-block-end:0!important; }
 html.writing-focused:has(dialog[open] form[name="year-editor"]) main { padding-block-end:105px!important; }
@@ -6502,7 +6499,6 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .calendar-view .hebrew-day-detail { margin-block-end:6px; }
 .calendar-view .day-summary { margin-block-start:6px; }
 .calendar-view .day-summary > .torah-calendar-card { margin-block-start:0; }
-.library-page-heading .lead { margin-top:5px; }
 .verse-illustration { position:relative; margin:8px 0 14px; padding:0; }
 .verse-illustration > img,.verse-illustration-preview { display:block; width:100%; height:auto; border-radius:14px; }
 .verse-illustration-preview[hidden] { display:none; }
