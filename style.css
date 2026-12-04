@@ -2875,7 +2875,7 @@ bdi[lang="grc"] {
   border-radius:76% 24% 54% 46% / 79% 59% 41% 21%;
   background:radial-gradient(ellipse at 50% 85%,#fffbe0 0 18%,#ffde7d 42%,#f38a24 71%,#d44c17 100%);
   transform-origin:50% 100%;
-  animation:hanukkah-flicker 2.9s var(--flicker-delay) ease-in-out infinite;
+  animation:hanukkah-flicker var(--flicker-duration) var(--flicker-delay) ease-in-out infinite;
 }
 .hanukkah-flame::after {
   content:""; position:absolute; bottom:0; left:30%; width:40%; height:20%;
@@ -2883,10 +2883,15 @@ bdi[lang="grc"] {
   box-shadow:0 0 7px 1px #ffb85780;
 }
 @keyframes hanukkah-flicker {
-  0%,100% { transform:skewX(-4deg) scaleY(.96); }
-  28% { transform:skewX(6deg) scaleY(1.07); }
-  48% { transform:skewX(1deg) scaleY(.94); }
-  72% { transform:skewX(-6deg) scaleY(1.04); }
+  0%,100% { transform:skewX(0deg) scaleY(1); }
+  9% { transform:skewX(-3deg) scaleY(.97); }
+  21% { transform:skewX(4deg) scaleY(1.045); }
+  29% { transform:skewX(1deg) scaleY(1.02); }
+  47% { transform:skewX(-5deg) scaleY(.975); }
+  58% { transform:skewX(-1deg) scaleY(1.035); }
+  74% { transform:skewX(3deg) scaleY(.985); }
+  82% { transform:skewX(1deg) scaleY(1.02); }
+  93% { transform:skewX(-2deg) scaleY(.99); }
 }
 @media (prefers-reduced-motion:reduce) {
   .hanukkah-flame::before { animation:none; }
