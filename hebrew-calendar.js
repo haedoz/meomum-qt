@@ -133,7 +133,8 @@ export function hebrewDayCell(day,number) {
   const [label,color,path]=festivalIcons[id];
   return '<svg class="calendar-festival-icon festival-'+color+'" viewBox="0 0 24 24" aria-hidden="true"><title>'+label+'</title><path d="'+path+'"/></svg>';
  }).join('');
- const markup='<span class="calendar-day-heading">'+dayNumber+icons+'</span>'+
+ const markup='<span class="calendar-day-heading">'+dayNumber+'</span>'+
+  (icons?'<span class="calendar-day-festivals" aria-hidden="true">'+icons+'</span>':'')+
   '<small class="hebrew-cell-date">'+(h.day===1?h.month+' ':'')+h.day+'</small>'+
   (omer?'<small class="hebrew-omer-day">오메르 '+omer+'</small>':'');
  const label=festivals.map(id=>festivalIcons[id][0]).concat(omer?['오메르 '+omer+'일차']:[]).join(', ');
