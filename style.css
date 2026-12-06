@@ -5011,12 +5011,19 @@ dialog .reflection-toolbar-slot { top: 0; }
   text-align: start;
 }
 .reading-split-columns :is(.bible-passage,.torah-passage,.split-passage) { padding-inline: 6px !important; }
-:is(.bible-passage .verse > .verse-content,.today-view .today-verse-card .today-quote blockquote) {
-  text-align: start;
-}
 .bible-passage .verse > .verse-content {
+  text-align: justify;
+  text-align-last: start;
   word-break: normal;
   overflow-wrap: anywhere;
+}
+.today-view .today-verse-card .today-quote blockquote {
+  text-align: justify;
+  text-align-last: start;
+  word-break: normal;
+}
+:is(.bible-passage .verse > .verse-content,.today-view .today-verse-card .today-quote blockquote):lang(ko) {
+  text-justify: inter-character;
 }
 .verse-memo-line { position: relative; }
 .bible-passage .verse-memo-line > .verse { width: 100%; padding-inline: 0; }
