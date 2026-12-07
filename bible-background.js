@@ -12,17 +12,30 @@ const reading = [
   ['바리새인과 사두개인', '당시 유대 사회에는 율법과 신앙을 이해하는 여러 흐름이 있었어요. 사도행전은 두 집단이 부활을 어떻게 다르게 보았는지 보여줍니다.', '사도행전 23:6–8', 'ACT/23/6']
 ];
 
+const periodNames = ['헬라 문화', '프톨레마이오스', '셀레우코스', '마카비·하스몬', '로마·헤롯'];
+
 export function bibleBackgroundScreen() {
   return `<header class="page-heading"><p class="eyebrow">BIBLE BACKGROUND</p><h1>성경 배경지식</h1>
     <p class="lead">성경을 읽을 때 마주치는 시대와 사람, 관습을 살펴보세요.</p></header>
     <section class="card bible-background-panel" aria-labelledby="intertestamental-title">
+      <figure class="bible-background-cover">
+        <img src="./bible-background-jerusalem.jpg" alt="언덕 너머로 보이는 예루살렘 성벽과 성전 삽화">
+        <figcaption>제2성전기 예루살렘을 상상해 그린 삽화</figcaption>
+      </figure>
       <h2 id="intertestamental-title">신구약 중간기</h2>
-      <p>헬라 왕국에서 로마로 이어지는 유다의 역사를 따라가며, 복음서에 나오는 성전과 절기의 배경을 읽어 보세요.</p>
-      <div class="bible-background-timeline">${periods.map(([date,title,body],index)=>`
-        <details class="bible-background-event"${index===0?' open':''}>
-          <summary><span><small>${date}</small><strong>${title}</strong></span></summary>
-          <p>${body}</p>
-        </details>`).join('')}</div>
+      <p>헬라 왕국에서 로마로 이어지는 유다의 역사를 따라가 보세요.</p>
+      <fieldset class="bible-background-timeline">
+        <legend>시대별 연표</legend>
+        <div class="bible-background-periods">${periods.map(([date],index)=>`
+          <label class="bible-background-period">
+            <input type="radio" name="background-period" value="${index}"${index===0?' checked':''}>
+            <span><strong>${periodNames[index]}</strong><small>${date}</small></span>
+          </label>`).join('')}</div>
+        ${periods.map(([,title,body],index)=>`
+          <article class="bible-background-event" data-period="${index}">
+            <h3>${title}</h3><p>${body}</p>
+          </article>`).join('')}
+      </fieldset>
       <footer class="bible-background-sources">참고 자료
         <a href="https://cojs.org/political_and_social_structures_in_hellenistic_judea_-332-63_bce/" target="_blank" rel="noopener noreferrer">헬라 시대 유다</a>
         <a href="https://api.pageplace.de/preview/DT0400.9781000107524_A40550006/preview-9781000107524_A40550006.pdf#page=22" target="_blank" rel="noopener noreferrer">역사 연표</a>

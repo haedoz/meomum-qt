@@ -6589,12 +6589,35 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .bible-background-panel { display:grid; gap:12px; padding:clamp(16px,3vw,26px); margin-bottom:14px; }
 .bible-background-panel :is(h2,h3,p) { margin:0; }
 .bible-background-panel p { color:var(--muted); line-height:1.65; }
-.bible-background-timeline { display:grid; gap:8px; }
-.bible-background-event { border:1px solid var(--line); border-radius:12px; background:var(--soft); }
-.bible-background-event summary { padding:12px 14px; cursor:pointer; color:var(--accent-ink); }
-.bible-background-event summary span { display:inline-grid; vertical-align:middle; gap:3px; }
-.bible-background-event small { color:var(--muted); font-variant-numeric:tabular-nums; }
-.bible-background-event p { padding:0 14px 14px; }
+.bible-background-cover { margin:0 0 4px; }
+.bible-background-cover img { display:block; width:100%; height:clamp(155px,32vw,325px); object-fit:cover; object-position:center 52%; border-radius:12px; }
+.bible-background-cover figcaption { margin-top:6px; font-size:.75rem; color:var(--muted); }
+.bible-background-timeline { min-inline-size:0; padding:0; margin:6px 0 0; border:0; display:grid; gap:10px; }
+.bible-background-timeline legend { padding:0 0 8px; color:var(--muted); font-size:.85rem; font-weight:650; }
+.bible-background-periods { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+.bible-background-period { position:relative; cursor:pointer; --period:#365977; }
+.bible-background-period:nth-child(2) { --period:#256965; }
+.bible-background-period:nth-child(3) { --period:#8a493a; }
+.bible-background-period:nth-child(4) { --period:#815818; }
+.bible-background-period:nth-child(5) { --period:#674877; }
+.bible-background-period input { position:absolute; width:1px; height:1px; opacity:0; }
+.bible-background-period span { display:grid; align-content:center; gap:4px; min-height:65px; padding:8px; border-radius:10px; background:var(--period); color:white; line-height:1.2; }
+.bible-background-period strong { font-size:.82rem; }
+.bible-background-period small { font-size:.72rem; }
+.bible-background-period :checked + span { box-shadow:inset 0 -4px 0 #fff9; }
+.bible-background-period :focus-visible + span { outline:2px solid var(--accent-ink); outline-offset:2px; }
+.bible-background-event { display:none; gap:6px; padding:14px 16px; border-radius:12px; background:var(--soft); }
+.bible-background-timeline:has(input[value="0"]:checked) [data-period="0"],
+.bible-background-timeline:has(input[value="1"]:checked) [data-period="1"],
+.bible-background-timeline:has(input[value="2"]:checked) [data-period="2"],
+.bible-background-timeline:has(input[value="3"]:checked) [data-period="3"],
+.bible-background-timeline:has(input[value="4"]:checked) [data-period="4"] { display:grid; }
+@media(max-width:570px) {
+  .bible-background-periods { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .bible-background-period { grid-column:span 2; }
+  .bible-background-period:nth-child(n+4) { grid-column:span 3; }
+  .bible-background-period span { min-height:52px; }
+}
 .bible-background-sources { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--muted); font-size:.8rem; }
 .bible-background-sources a { color:var(--accent-ink); text-decoration:underline; }
 .bible-background-reading { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:10px; }
