@@ -6585,3 +6585,18 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   font-size:.72em;
   font-variant-numeric:tabular-nums;
 }
+
+.bible-background-panel { display:grid; gap:12px; padding:clamp(16px,3vw,26px); margin-bottom:14px; }
+.bible-background-panel :is(h2,h3,p) { margin:0; }
+.bible-background-panel p { color:var(--muted); line-height:1.65; }
+.bible-background-timeline { display:grid; gap:8px; }
+.bible-background-event { border:1px solid var(--line); border-radius:12px; background:var(--soft); }
+.bible-background-event summary { padding:12px 14px; cursor:pointer; color:var(--accent-ink); }
+.bible-background-event summary span { display:inline-grid; vertical-align:middle; gap:3px; }
+.bible-background-event small { color:var(--muted); font-variant-numeric:tabular-nums; }
+.bible-background-event p { padding:0 14px 14px; }
+.bible-background-sources { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--muted); font-size:.8rem; }
+.bible-background-sources a { color:var(--accent-ink); text-decoration:underline; }
+.bible-background-reading { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:10px; }
+.bible-background-reading article { display:grid; align-content:start; gap:8px; padding:14px; border:1px solid var(--line); border-radius:12px; }
+.bible-background-reading .btn { justify-self:start; margin-top:4px; }

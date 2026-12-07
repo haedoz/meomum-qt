@@ -2,7 +2,8 @@ import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=484';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
-import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=490';
+import {bibleBackgroundScreen} from './bible-background.js';
+import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=499';
 import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=464';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
@@ -614,7 +615,7 @@ function navigate(screen, context, studyFromSelection = false) {
 function goBack() {
   rememberPagePosition();returningThroughHistory=true;
   if (history.state?.qtPrevious) return history.back();
-  const fallback = {'bible-map':'atlas','seven-study':'atlas','torah-schedule':'calendar','hebrew-guide':'calendar','today-reading':'today','verse-memo':'bible','verse-illustration':'bible',thoughts:'records',journals:'records',bundles:'records',journal:'calendar',atlas:'records',calendar:'records',prayers:'records',newyear:'calendar','torah-notes':'records',torah:'calendar',prayer:'prayers','prayer-edit':'prayers',reading:'records','book-checks':'records',search:'bible',commentary:'bible',original:'bible'};
+  const fallback = {'bible-map':'atlas','seven-study':'atlas','bible-background':'atlas','torah-schedule':'calendar','hebrew-guide':'calendar','today-reading':'today','verse-memo':'bible','verse-illustration':'bible',thoughts:'records',journals:'records',bundles:'records',journal:'calendar',atlas:'records',calendar:'records',prayers:'records',newyear:'calendar','torah-notes':'records',torah:'calendar',prayer:'prayers','prayer-edit':'prayers',reading:'records','book-checks':'records',search:'bible',commentary:'bible',original:'bible'};
   const target = view==='prayer-edit' && main.querySelector('[data-thought-editor]')?'thoughts':fallback[view] ?? 'today';
   history.replaceState(null,'','#'+target);
   render();
@@ -3413,7 +3414,7 @@ function bundlesScreen() {
 function render(studyFromSelection = false) {
   clearTorahTapFeedback();
   flushReadingBookmark();
-  const screens = {'verse-memo':verseMemoScreen,'verse-illustration':verseIllustrationScreen,'torah-schedule':torahScheduleScreen,torah:torahScreen,'torah-notes':torahNotesScreen,'hebrew-guide':hebrewGuideScreen,atlas:libraryScreen,'seven-study':sevenStudyScreen,'bible-map':()=>atlasScreen(address=>{const edition=[state.reader.edition,...Object.keys(editions)].find(id=>verseText(id+'/'+address));return edition?verseText(edition+'/'+address):'';}),today:todayScreen,'today-reading':todayReadingScreen,bible:readerScreen,calendar:calendarScreen,thoughts:thoughtsScreen,journals:journalsScreen,records:recordsScreen,bundles:bundlesScreen,settings:settingsScreen,prayers:prayersScreen,newyear:newYearScreen,journal:journalScreen,prayer:prayerScreen,reading:readingScreen,'book-checks':recordsScreen,commentary:()=>studyScreen('commentary'),original:()=>studyScreen('original'),'prayer-edit':prayerEditorScreen};
+  const screens = {'verse-memo':verseMemoScreen,'verse-illustration':verseIllustrationScreen,'torah-schedule':torahScheduleScreen,torah:torahScreen,'torah-notes':torahNotesScreen,'hebrew-guide':hebrewGuideScreen,atlas:libraryScreen,'bible-background':bibleBackgroundScreen,'seven-study':sevenStudyScreen,'bible-map':()=>atlasScreen(address=>{const edition=[state.reader.edition,...Object.keys(editions)].find(id=>verseText(id+'/'+address));return edition?verseText(edition+'/'+address):'';}),today:todayScreen,'today-reading':todayReadingScreen,bible:readerScreen,calendar:calendarScreen,thoughts:thoughtsScreen,journals:journalsScreen,records:recordsScreen,bundles:bundlesScreen,settings:settingsScreen,prayers:prayersScreen,newyear:newYearScreen,journal:journalScreen,prayer:prayerScreen,reading:readingScreen,'book-checks':recordsScreen,commentary:()=>studyScreen('commentary'),original:()=>studyScreen('original'),'prayer-edit':prayerEditorScreen};
   if(location.hash==='#spirit-study'){studyLibraryAction({studySection:'spirits'});history.replaceState(history.state,'','#seven-study');}
   const hash = location.hash==='#search'?'bible':(location.hash.slice(1) || state.menuOrder[0]);
   const illustrationKey=hash.startsWith('verse-illustration/')&&validRef(hash.slice(19))?hash.slice(19):'';
@@ -3495,7 +3496,7 @@ function render(studyFromSelection = false) {
   main.classList.toggle('today-view',view==='today');
   main.classList.toggle('records-view',view==='records');
   main.classList.toggle('calendar-view',view==='calendar');
-  main.classList.toggle('atlas-view',['atlas','bible-map','seven-study'].includes(view));
+  main.classList.toggle('atlas-view',['atlas','bible-map','seven-study','bible-background'].includes(view));
   main.classList.toggle('study-library-view',['seven-study'].includes(view));
   main.classList.toggle('settings-view',view==='settings');
   main.classList.toggle('notebook-view',['journals','newyear','journal','prayers','prayer','prayer-edit','thoughts','reading','book-checks'].includes(view));
@@ -3589,7 +3590,7 @@ function render(studyFromSelection = false) {
   renderSplitReader();
   resizeEditorWriting();
   updateVerseScrollRoom();
-  const navView = ['bible-map','seven-study'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule','newyear'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
+  const navView = ['bible-map','seven-study','bible-background'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule','newyear'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
   state.menuOrder.forEach((route,index)=>{
     const button = menuItems.get(route);
     if (menuBar.children[index]!==button) menuBar.insertBefore(button,menuBar.children[index]);
