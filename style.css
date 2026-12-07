@@ -6550,3 +6550,38 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .torah-range-links { display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
 .torah-range-link { color:var(--accent-ink); text-align:start; min-height:32px; }
 .torah-range-link svg { width:13px; height:13px; flex:none; }
+
+.original-overview {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));
+  gap:1px;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--line);
+}
+.original-overview-word {
+  display:grid;
+  align-content:start;
+  justify-items:center;
+  gap:4px;
+  min-width:0;
+  padding:10px 6px;
+  background:var(--card);
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.original-overview-word bdi {
+  color:var(--accent-ink);
+  font-weight:700;
+  font-size:1.15em;
+}
+.original-overview-word .original-gloss { font-size:.88em; }
+.original-overview-code {
+  padding:1px 6px;
+  border-radius:6px;
+  background:var(--accent-soft);
+  color:var(--accent-ink);
+  font-size:.72em;
+  font-variant-numeric:tabular-nums;
+}

@@ -2207,6 +2207,14 @@ function originalVerseReading(body,verse,source,chapter) {
   const original = text?
     '<h4 class="original-caption">'+(imported?source.label+' 원문':'원전분해 원문 표기')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
+  const overview = words.filter(({form})=>form).map(({form,lemma,gloss})=>{
+    const code = lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
+    return '<div class="original-overview-word">'+
+      '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
+      (gloss?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(gloss)+'</span>':'')+
+      (code?'<small class="original-overview-code" dir="ltr">'+esc(code.replace(/^W|\s/gi,'').toUpperCase())+'</small>':'')+
+      '</div>';
+  }).join('');
   const breakdown = words.map(({line,form,lemma,grammar,gloss})=>{
     if (line) return '<p>'+originalCodes(line)+'</p>';
     return '<div class="original-word"><div class="original-word-head">'+
@@ -2215,7 +2223,9 @@ function originalVerseReading(body,verse,source,chapter) {
       (grammar?'<div class="muted original-grammar" lang="ko">'+esc(grammar)+'</div>':'')+
       (lemma?'<div class="original-lemma">'+originalCodes(lemma)+'</div>':'')+'</div>';
   }).join('');
-  return '<div class="original-body">'+original+(breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
+  return '<div class="original-body">'+
+    (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
+    original+(breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
 }
 let dictionaryTrail=[];
 function restoreDictionaryParent(){
