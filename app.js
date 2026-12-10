@@ -1209,11 +1209,15 @@ function todayPlan(day=dateKey()) {
 function todayPlanBrowser(day,next){
   const book=todayPlanBook || next[0]?.split('/')[0] || state.reader.book || 'GEN';
   const {counts}=readingProgress(canonChapters(),day.slice(0,4));
-  const due=new Set(next),checkedToday=checkedChaptersOn(day);
+  const checkedToday=checkedChaptersOn(day);
   const switcher='<div class="today-plan-view-switch">'+[['books','성경별'],['due','오늘 분량']].map(([mode,label])=>'<button type="button" data-today-plan-mode="'+mode+'" aria-pressed="'+(todayPlanMode===mode)+'">'+label+'</button>').join('')+'</div>';
   if(todayPlanMode==='due')return switcher;
   const picker=todayBookPicker?'<div class="today-book-picker"><div class="today-book-scopes">'+[['old','구약'],['new','신약']].map(([id,label])=>'<button type="button" data-today-book-scope="'+id+'" aria-pressed="'+(todayBookScope===id)+'">'+label+'</button>').join('')+'</div><div class="today-book-grid">'+books.filter(([id])=>testamentByBook[id]===todayBookScope).map(([id,title])=>'<button type="button" data-today-plan-book="'+id+'" aria-pressed="'+(id===book)+'">'+title+'</button>').join('')+'</div></div>':'';
-  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">'+day.slice(0,4)+'년 묵상 체크 · 장을 누르면 본문으로 이동해요.</p><div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{const key=book+'/'+chapter;return '<button type="button" class="today-chapter-tile '+(counts.has(key)?'done':'')+(due.has(key)?' due':'')+'" data-open-chapter="'+key+'" aria-label="'+esc(chapterLabel(key))+(due.has(key)?' 오늘 분량':'')+(checkedToday.has(key)?' 오늘 완료':'')+'"><strong>'+chapter+'장</strong><span>'+(checkedToday.has(key)?'오늘 완료':due.has(key)?'오늘 분량':counts.has(key)?'✓ '+counts.get(key)+'회':'—')+'</span></button>';}).join('')+'</div>';
+  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">'+day.slice(0,4)+'년 읽기 기록 · 장을 누르면 오늘 읽기로 체크해요.</p><div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{
+    const key=book+'/'+chapter, today=checkedToday.has(key);
+    const status=today?'오늘 읽음':counts.has(key)?'이전에 읽음':'미독';
+    return '<button type="button" class="today-chapter-tile '+(today?'read-today':counts.has(key)?'done':'')+'" data-check-chapter="'+key+'" aria-pressed="'+today+'" aria-label="'+esc(chapterLabel(key))+' '+status+'"><strong>'+chapter+'장</strong></button>';
+  }).join('')+'</div>';
 }
 function todayPlanCard(day){
   const {assigned,done,next,plannedDone,extra}=todayPlan(day),fromJournal=new Set();const target=assigned.length||state.readingGoal;
@@ -2198,7 +2202,7 @@ function originalPassageSource(book,chapter) {
   const label = hebrew?'BHSStp':'LXXStp';
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
-  return {label,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
+  return {book,label,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
@@ -2213,7 +2217,7 @@ function originalVerseReading(body,verse,source,chapter) {
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
       (gloss?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(gloss)+'</span>':'')+
-      (code?'<small class="original-overview-code" dir="ltr">'+esc(code.replace(/^W|\s/gi,'').toUpperCase())+'</small>':'')+
+      (code?strongCodeButton(code):'')+
       '</div>';
   }).join('');
   const breakdown = words.map(({line,form,lemma,grammar,gloss})=>{
@@ -2224,7 +2228,9 @@ function originalVerseReading(body,verse,source,chapter) {
       (grammar?'<div class="muted original-grammar" lang="ko">'+esc(grammar)+'</div>':'')+
       (lemma?'<div class="original-lemma">'+originalCodes(lemma)+'</div>':'')+'</div>';
   }).join('');
-  return '<div class="original-body">'+
+  const literal=source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
+    ? '<h4 class="original-caption">히브리어 직역</h4><p>하늘과 땅과 그 모든 군대가 완성되었다.</p>' : '';
+  return '<div class="original-body">'+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
     original+(breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
 }
@@ -2239,7 +2245,7 @@ function restoreDictionaryParent(){
 document.addEventListener('click',event=>{if(event.target.closest('[data-dictionary-back]'))restoreDictionaryParent();});
 function showOriginalMeaning(button) {
   const code = button.dataset.strongCode;
-  const word = button.closest('.original-word');
+  const word = button.closest('.original-word, .original-overview-word');
   const form = word?.querySelector('bdi')?.textContent;
   const gloss = word?.querySelector('.original-gloss')?.textContent;
   const lemma = word?.querySelector('.original-lemma')?.textContent.trim();
