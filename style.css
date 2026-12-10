@@ -6640,3 +6640,29 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 
 .original-body .original-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:transparent;border:0;border-radius:0}
 .original-body .original-overview-word{background:var(--card);border:1px solid var(--line);border-radius:7px}
+
+/* Daily reading: compact switch, chapter markers and reading list. */
+.today-plan-card .today-plan-view-switch{width:fit-content;max-width:100%;gap:2px;padding:3px;border-radius:100px;background:var(--soft);margin:16px 0}
+.today-plan-card .today-plan-view-switch button{flex:none;min-width:78px;min-height:32px;border-radius:100px;padding:4px 14px}
+.today-plan-card .today-plan-view-switch button[aria-pressed=true]{background:var(--card);color:var(--accent-ink);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 12%,transparent)}
+.today-plan-card .today-plan-chapters{gap:5px;grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+.today-plan-card .today-plan-chapters .today-chapter-tile{min-height:64px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.today-plan-card .today-chapter-tile.done{background:var(--accent-soft);color:var(--accent-ink)}
+.today-plan-card .today-plan-chapters .today-chapter-tile.read-today{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent-ink) 40%,var(--line))}
+.today-plan-card .today-plan-chapters .today-chapter-tile.done{background:color-mix(in srgb,var(--accent-soft) 65%,var(--card))}
+.today-chapter-open{min-height:32px;padding:5px 2px 0}
+.today-chapter-checkbox{flex-basis:32px;min-height:32px}
+.today-plan-card .today-chapter-checkbox>span{width:17px;height:17px;border-radius:50%;border-width:1px;border-color:color-mix(in srgb,var(--muted) 64%,var(--line))}
+.today-plan-card .today-chapter-checkbox[aria-checked=true]>span{border-color:var(--accent-ink)}
+.today-chapter-checkbox svg{width:13px;height:13px}
+.today-view .today-plan-card .today-plan-grid{display:flex;flex-direction:column;gap:4px}
+.today-view .today-plan-grid .today-plan-row{flex-direction:row;align-items:center;min-height:52px;padding:4px 8px;gap:8px;border-radius:12px;background:var(--soft)}
+.today-view .today-plan-grid .today-plan-open{flex-direction:row;text-align:start;gap:10px}
+.today-view .today-plan-grid .today-plan-open>span:first-child{display:grid;flex:none;color:var(--accent-ink)}
+.today-view .today-plan-grid .today-plan-open>span:nth-child(2){flex:1;width:auto}
+.today-view .today-plan-grid .today-plan-open small{display:none}
+.today-view .today-plan-grid .today-plan-check{width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none}
+.today-view .today-plan-grid .today-plan-check span{display:none}
+.today-view .today-plan-grid .today-plan-check svg{width:20px;height:20px;flex-basis:20px;border-radius:50%;border-color:var(--muted);background:var(--card)}
+.today-view .today-plan-grid .today-plan-check[aria-pressed=true] svg{border-color:var(--accent-ink);background:var(--accent-ink);color:var(--card)}
+.today-view .today-plan-card .today-plan-grid>.today-add-reading-tile{width:fit-content!important;height:auto!important;min-height:36px!important;align-self:flex-start!important;flex-direction:row;border:0;background:transparent;color:var(--accent-ink);gap:6px;padding:4px 8px!important}
