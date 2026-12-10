@@ -6641,28 +6641,104 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .original-body .original-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:transparent;border:0;border-radius:0}
 .original-body .original-overview-word{background:var(--card);border:1px solid var(--line);border-radius:7px}
 
-/* Daily reading: compact switch, chapter markers and reading list. */
-.today-plan-card .today-plan-view-switch{width:fit-content;max-width:100%;gap:2px;padding:3px;border-radius:100px;background:var(--soft);margin:16px 0}
-.today-plan-card .today-plan-view-switch button{flex:none;min-width:78px;min-height:32px;border-radius:100px;padding:4px 14px}
-.today-plan-card .today-plan-view-switch button[aria-pressed=true]{background:var(--card);color:var(--accent-ink);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 12%,transparent)}
-.today-plan-card .today-plan-chapters{gap:5px;grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
-.today-plan-card .today-plan-chapters .today-chapter-tile{min-height:64px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
-.today-plan-card .today-chapter-tile.done{background:var(--accent-soft);color:var(--accent-ink)}
-.today-plan-card .today-plan-chapters .today-chapter-tile.read-today{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent-ink) 40%,var(--line))}
-.today-plan-card .today-plan-chapters .today-chapter-tile.done{background:color-mix(in srgb,var(--accent-soft) 65%,var(--card))}
-.today-chapter-open{min-height:32px;padding:5px 2px 0}
-.today-chapter-checkbox{flex-basis:32px;min-height:32px}
-.today-plan-card .today-chapter-checkbox>span{width:17px;height:17px;border-radius:50%;border-width:1px;border-color:color-mix(in srgb,var(--muted) 64%,var(--line))}
-.today-plan-card .today-chapter-checkbox[aria-checked=true]>span{border-color:var(--accent-ink)}
-.today-chapter-checkbox svg{width:13px;height:13px}
-.today-view .today-plan-card .today-plan-grid{display:flex;flex-direction:column;gap:4px}
-.today-view .today-plan-grid .today-plan-row{flex-direction:row;align-items:center;min-height:52px;padding:4px 8px;gap:8px;border-radius:12px;background:var(--soft)}
-.today-view .today-plan-grid .today-plan-open{flex-direction:row;text-align:start;gap:10px}
-.today-view .today-plan-grid .today-plan-open>span:first-child{display:grid;flex:none;color:var(--accent-ink)}
-.today-view .today-plan-grid .today-plan-open>span:nth-child(2){flex:1;width:auto}
-.today-view .today-plan-grid .today-plan-open small{display:none}
-.today-view .today-plan-grid .today-plan-check{width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none}
-.today-view .today-plan-grid .today-plan-check span{display:none}
-.today-view .today-plan-grid .today-plan-check svg{width:20px;height:20px;flex-basis:20px;border-radius:50%;border-color:var(--muted);background:var(--card)}
-.today-view .today-plan-grid .today-plan-check[aria-pressed=true] svg{border-color:var(--accent-ink);background:var(--accent-ink);color:var(--card)}
-.today-view .today-plan-card .today-plan-grid>.today-add-reading-tile{width:fit-content!important;height:auto!important;min-height:36px!important;align-self:flex-start!important;flex-direction:row;border:0;background:transparent;color:var(--accent-ink);gap:6px;padding:4px 8px!important}
+/* Daily reading — compact chapter grid and individual reading cards. */
+.today-plan-card .today-plan-view-switch {
+  width:fit-content;max-width:100%;gap:4px;padding:3px;margin:15px 0 12px;
+  border-radius:10px;background:var(--soft);
+}
+.today-plan-card .today-plan-view-switch button {
+  flex:none;min-width:84px;min-height:32px;padding:4px 14px;border-radius:8px;
+}
+.today-plan-card .today-plan-view-switch button[aria-pressed=true] {
+  background:var(--card);color:var(--accent-ink);box-shadow:0 1px 3px #0000000b;
+}
+.today-plan-card .today-plan-chapters {
+  grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:5px;
+}
+.today-plan-card .today-plan-chapters .today-chapter-tile {
+  min-height:0;height:52px;gap:0;padding:3px 0;border-radius:9px;
+  background:var(--soft);border:1px solid transparent;
+}
+.today-plan-card .today-chapter-open {
+  flex:none;min-height:0;height:23px;padding:0;line-height:1;
+}
+.today-plan-card .today-chapter-open strong {font-size:12px;font-weight:600}
+.today-plan-card .today-chapter-checkbox {
+  flex:none;min-height:0;height:21px;padding:0;
+}
+.today-plan-card .today-chapter-checkbox>span {
+  width:14px;height:14px;border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--muted) 45%,var(--line));background:transparent;
+}
+.today-plan-card .today-chapter-checkbox[aria-checked=true]>span {
+  background:var(--accent-ink);border-color:var(--accent-ink);color:var(--card);
+}
+.today-plan-card .today-chapter-checkbox svg {width:11px;height:11px}
+.today-plan-card .today-plan-chapters .today-chapter-tile.done {
+  background:color-mix(in srgb,var(--accent-soft) 75%,var(--card));color:var(--accent-ink);
+}
+.today-plan-card .today-plan-chapters .today-chapter-tile.read-today {
+  background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent-ink) 28%,var(--line));color:var(--accent-ink);
+}
+.today-view .today-plan-card .today-plan-grid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px;align-items:stretch;
+}
+.today-view .today-plan-card .today-plan-grid>.today-plan-row {
+  position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+  height:auto;min-height:94px;padding:10px 10px 8px;gap:0;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);
+}
+.today-view .today-plan-card .today-plan-grid>.today-plan-row.is-complete {
+  background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent-ink) 24%,var(--line));
+}
+.today-view .today-plan-card .today-plan-grid .today-plan-open {
+  flex:none;min-height:48px;gap:5px;align-items:flex-start;text-align:left;padding:0;
+}
+.today-view .today-plan-card .today-plan-grid .today-plan-open>span:first-child {
+  display:grid;width:21px;height:21px;color:var(--accent-ink);
+}
+.today-view .today-plan-card .today-plan-grid .today-plan-open>span:first-child svg {width:17px;height:17px}
+.today-view .today-plan-card .today-plan-grid .today-plan-open strong {font-size:13px;font-weight:600}
+.today-view .today-plan-card .today-plan-grid .today-plan-open small {display:none}
+.today-view .today-plan-card .today-plan-grid .today-plan-check {
+  align-self:flex-end;width:32px;height:30px;min-height:30px;padding:0;
+  background:transparent;border:0;box-shadow:none;
+}
+.today-view .today-plan-card .today-plan-grid .today-plan-check span {display:none}
+.today-view .today-plan-card .today-plan-grid .today-plan-check svg {
+  width:19px;height:19px;flex-basis:19px;border-radius:50%;padding:3px;
+  border-color:color-mix(in srgb,var(--muted) 45%,var(--line));background:transparent;
+}
+.today-view .today-plan-card .today-plan-grid .today-plan-check[aria-pressed=true] svg {
+  background:var(--accent-ink);border-color:var(--accent-ink);color:var(--card);
+}
+.today-view .today-plan-card .today-plan-grid>.today-add-reading-tile {
+  width:100%!important;height:auto!important;min-height:94px!important;
+  border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--muted);
+  padding:8px!important;gap:4px;
+}
+.today-plan-card .today-plan-progress {
+  appearance:none;-webkit-appearance:none;display:block;height:9px;
+  margin:9px 0 6px;border-radius:999px;background:var(--soft);box-shadow:none;
+}
+.today-plan-card .today-plan-progress::-webkit-progress-bar {background:var(--soft);border-radius:999px}
+.today-plan-card .today-plan-progress::-webkit-progress-value {
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent-ink) 58%,var(--accent-soft)),var(--accent-ink));
+  border-radius:999px;transition:width .25s ease;
+}
+.today-plan-card .today-plan-progress::-moz-progress-bar {
+  background:var(--accent-ink);border-radius:999px;
+}
+.today-plan-card .today-reading-progress-meta {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:11px;color:var(--muted);
+}
+.today-plan-card .today-reading-progress-meta strong {
+  font-size:12px;font-weight:650;color:var(--accent-ink);font-variant-numeric:tabular-nums;
+}
+@media(min-width:720px) {
+  .today-view .today-plan-card .today-plan-grid {grid-template-columns:repeat(auto-fill,minmax(132px,156px))}
+}
+@media(prefers-reduced-motion:reduce) {
+  .today-plan-card .today-plan-progress::-webkit-progress-value {transition:none}
+}
