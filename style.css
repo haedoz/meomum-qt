@@ -6625,3 +6625,5 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .bible-background-reading .btn { justify-self:start; margin-top:4px; }
 
 .today-plan-chapters .today-chapter-tile.read-today{background:#355d53;color:white;border-color:#355d53}
+
+.original-literal-verse{padding:10px 12px;margin:0 0 10px;background:var(--light);border-radius:9px;line-height:1.65;white-space:pre-wrap}

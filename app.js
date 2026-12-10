@@ -938,7 +938,7 @@ function showSelectedStudy(mode,includeScripture=view!=='torah',selection=chosen
   const sections=refs.map(key=>{
     const {book,chapter,verse}=readRef(key),body=source?.verses[book]?.[chapter]?.[verse]||'';
     let content;
-    if(original){const raw=originalPassageSource(book,chapter);content=body||raw.chapters?.[chapter]?.[verse]?originalVerseReading(body,verse,raw,chapter):'<p class="study-popup-empty">이 구절의 원전분해 자료가 없어요.</p>';}
+    if(original){const raw=originalPassageSource(book,chapter);content=body||raw.chapters?.[chapter]?.[verse]||raw.literalChapters?.[chapter]?.[verse]?originalVerseReading(body,verse,raw,chapter):'<p class="study-popup-empty">이 구절의 원전분해 자료가 없어요.</p>';}
     else content=body?'<div class="commentary-copy">'+commentaryParagraphs(body).join('')+'</div>':'<p class="study-popup-empty">이 구절의 주석 자료가 없어요.</p>';
     return '<section class="study-popup-verse"><header>'+icon(original?'studyAnalysis':'studyComment')+'<span>'+esc(reference(key))+'</span></header>'+(includeScripture?'<p class="study-popup-scripture">'+esc(verseText(key))+'</p>':'')+'<div class="study-popup-detail">'+content+'</div></section>';
   }).join('');
@@ -948,7 +948,7 @@ function showTorahVerse(key,mode='original'){
   if(!validRef(key))return;
   const {book,chapter,verse,edition}=readRef(key),source=originalPassageSource(book,chapter);
   const body=studySource('original')?.verses[book]?.[chapter]?.[verse]||'';
-  const hasOriginal=Boolean(body||source.chapters?.[chapter]?.[verse]);
+  const hasOriginal=Boolean(body||source.chapters?.[chapter]?.[verse]||source.literalChapters?.[chapter]?.[verse]);
   const mark=activeVerseMarkers().get(verseAddress(key))?.mark,appearance=verseMark(mark);
   const colors=[...new Set((state.quickMarkers||['#e6bc43','#7cb668','#dc7d9c']).filter(validColor))];
   const palette='<section class="torah-popup-marker"><span>'+icon('marker')+' 형광펜</span><div>'+colors.map((color,index)=>'<button type="button" class="torah-highlight-color" data-torah-mark-ref="'+key+'" data-torah-mark-color="'+color+'" style="--marker-color:'+color+'" aria-label="형광펜 색상 '+(index+1)+' 적용" aria-pressed="'+(appearance?.style==='fill'&&appearance.color===color)+'">'+icon('check')+'</button>').join('')+'<button type="button" class="text-action torah-highlight-erase" data-torah-mark-ref="'+key+'" data-torah-mark-erase="true" '+(!appearance?'disabled':'')+'>지우기</button></div></section>';
@@ -2197,12 +2197,22 @@ function originalVerseLines(body) {
   });
 }
 
+// A literal translation is a locally imported verse-aligned Bible, not a
+// concatenation of the glosses in the morphological analysis.
+function literalBibleEdition() {
+  const candidates = Object.keys(editions).filter(id=>
+    localLanguages[id]==='ko' && /직역/.test(editionName(editions[id])));
+  return candidates.find(id=>id===state.reader.edition) ??
+    candidates.find(id=>editionName(editions[id])==='히브리어헬라어직역') ??
+    candidates.find(id=>editionName(editions[id])==='한국어직역') ?? candidates[0];
+}
 function originalPassageSource(book,chapter) {
   const hebrew = testamentByBook[book]==='old';
   const label = hebrew?'BHSStp':'LXXStp';
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
-  return {book,label,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
+  const literalEdition=literalBibleEdition();
+  return {book,label,literalLabel:editions[literalEdition],literalChapters:data[literalEdition]?.[book],language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
@@ -2228,8 +2238,11 @@ function originalVerseReading(body,verse,source,chapter) {
       (grammar?'<div class="muted original-grammar" lang="ko">'+esc(grammar)+'</div>':'')+
       (lemma?'<div class="original-lemma">'+originalCodes(lemma)+'</div>':'')+'</div>';
   }).join('');
-  const literal=source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
-    ? '<h4 class="original-caption">히브리어 직역</h4><p>하늘과 땅과 그 모든 군대가 완성되었다.</p>' : '';
+  const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
+  const literal = literalText
+    ? '<h4 class="original-caption">'+esc(source.literalLabel)+'</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>'
+    : source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
+      ? '<h4 class="original-caption">직역 예시</h4><p class="original-literal-verse" lang="ko" dir="ltr">하늘과 땅과 그 모든 군대가 완성되었다.</p>' : '';
   return '<div class="original-body">'+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
     original+(breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
@@ -2307,14 +2320,15 @@ function studySource(mode) {
 function studyBookChapters(mode,book) {
   const analysis = studySource(mode)?.verses[book];
   if (mode!=='original') return analysis;
-  const original = originalPassageSource(book).chapters;
-  return original?{...original,...analysis}:analysis;
+  const source = originalPassageSource(book);
+  const chapters = {...source.literalChapters,...source.chapters,...analysis};
+  return Object.keys(chapters).length?chapters:undefined;
 }
 function studyChapterVerses(mode,book,chapter) {
   const analysis = studySource(mode)?.verses[book]?.[chapter] ?? {};
   if (mode!=='original') return analysis;
-  const original = originalPassageSource(book,chapter).chapters?.[chapter];
-  return {...original,...analysis};
+  const source = originalPassageSource(book,chapter);
+  return {...source.literalChapters?.[chapter],...source.chapters?.[chapter],...analysis};
 }
 function studyScreen(mode) {
   const original = mode==='original';
@@ -2336,12 +2350,13 @@ function studyScreen(mode) {
       bookPickerField(book,'')+readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동')+'</div>'+
     (original && !source?'<div class="original-source-note"><p>단어별 풀이를 보려면 원전분해.sdb 파일을 추가해 주세요.</p>'+
       '<button type="button" class="text-action" data-nav="settings" data-import-link>원어 파일 가져오기 '+icon('arrow')+'</button></div>':'')+
+    (original && !literalBibleEdition()?'<div class="original-source-note"><p>문장 직역을 함께 읽으려면 직역 성경 파일(.bdb)을 추가해 주세요.</p><button type="button" class="text-action" data-nav="settings" data-import-link>직역 성경 가져오기 '+icon('arrow')+'</button></div>':'')+
     '<article class="card commentary-page">'+studyPassage(mode,book,chapter,entries)+'</article>';
 }
 function studyPassage(mode,book,chapter,entries,side,allowed) {
   const original = mode==='original';
   const source = original?originalPassageSource(book,chapter):undefined;
-  const verseNumbers = [...new Set([entries,source?.chapters?.[chapter]].flatMap(chapterVerses=>
+  const verseNumbers = [...new Set([entries,source?.chapters?.[chapter],source?.literalChapters?.[chapter]].flatMap(chapterVerses=>
     Object.entries(chapterVerses ?? {}).filter(([verse,text])=>Number(verse)>0 && text && (!allowed||allowed.has(verse))).map(([verse])=>verse)))].sort((a,b)=>a-b);
   return ''+
     (verseNumbers.map(verse=>'<section class="commentary-verse"'+
