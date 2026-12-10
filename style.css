@@ -6637,3 +6637,6 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .today-chapter-open:focus-visible,.today-chapter-checkbox:focus-visible{outline-offset:-3px;outline-color:var(--accent-ink,var(--green))}
 
 .original-literal-verse{padding:10px 12px;margin:0 0 10px;background:var(--light);border-radius:9px;line-height:1.65;white-space:pre-wrap}
+
+.original-body .original-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:transparent;border:0;border-radius:0}
+.original-body .original-overview-word{background:var(--card);border:1px solid var(--line);border-radius:7px}

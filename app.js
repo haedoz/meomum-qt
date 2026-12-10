@@ -2228,9 +2228,11 @@ function originalVerseReading(body,verse,source,chapter) {
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
   const overview = words.filter(({form})=>form).map(({form,lemma,gloss})=>{
     const code = lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
+    const glossHere = source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
+      ? ({H3615:'완성되었다',H8064:'하늘들',H776:'그리고 땅',H3605:'그리고 모든',H6635:'그들의 군대'}[code?.replace(/^W/i,'')] ?? gloss) : gloss;
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
-      (gloss?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(gloss)+'</span>':'')+
+      (glossHere?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(glossHere)+'</span>':'')+
       (code?strongCodeButton(code):'')+
       '</div>';
   }).join('');
@@ -2246,10 +2248,11 @@ function originalVerseReading(body,verse,source,chapter) {
   const literal = literalText
     ? '<h4 class="original-caption">'+esc(source.literalLabel)+'</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>'
     : source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
-      ? '<h4 class="original-caption">직역 예시</h4><p class="original-literal-verse" lang="ko" dir="ltr">하늘과 땅과 그 모든 군대가 완성되었다.</p>' : '';
-  return '<div class="original-body">'+literal+
+      ? '<h4 class="original-caption">직역 예시</h4><p class="original-literal-verse" lang="ko" dir="ltr">하늘과 땅과 그 모든 군대가 완성되었다.</p>' : Number(verse)>0 && Number(verse)<=500
+        ? '<section data-owb-book="'+esc(source.book)+'" data-owb-chapter="'+Number(chapter)+'" data-owb-verse="'+Number(verse)+'"><h4 class="original-caption">직역 · Open Word Bible (초벌)</h4><p>본문을 불러오는 중…</p></section>' : '';
+  return '<div class="original-body">'+original+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
-    original+(breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
+    (breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
 }
 let dictionaryTrail=[];
 function restoreDictionaryParent(){
