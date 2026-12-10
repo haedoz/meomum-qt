@@ -2484,14 +2484,12 @@ function bookChecksSection() {
   const year=selectedTrackerYear();
   const yearLabel=year?year+'년':'전체 연도';
   const {counts}=readingProgress([],year);
-  const bookLabel=trackerBook?titles[trackerBook]:'전체 성경';
+  const yearTiles=[...trackerYears().map(value=>[value,value+'년']),['','전체']].map(([value,label])=>
+    '<button type="button" class="stats-year-tile" data-tracker-year="'+esc(value)+'" aria-pressed="'+(value===year)+'">'+
+    '<span>'+icon('calendar')+'</span><strong>'+esc(label)+'</strong></button>').join('');
   return '<section class="stats-book-checks" aria-labelledby="stats-book-checks-title">'+
     '<h2 id="stats-book-checks-title">성경별 체크</h2>'+
-    '<div class="stats-book-filters">'+
-    [['year','calendar','연도',yearLabel],['book','book','성경',bookLabel]].map(([kind,glyph,label,value])=>
-      '<button type="button" class="stats-book-filter" data-action="pick-tracker-'+kind+'" aria-haspopup="dialog">'+
-      '<span class="stats-book-filter-icon">'+icon(glyph)+'</span><span class="stats-book-filter-value"><small>'+label+'</small><strong>'+esc(value)+'</strong></span>'+icon('down')+'</button>'
-    ).join('')+'</div>'+
+    '<div class="stats-year-tiles" role="group" aria-label="연도 선택">'+yearTiles+'</div>'+
     (trackerBook?bookChecksDetail(trackerBook,yearLabel,counts):bookChecksOverview(yearLabel,counts))+'</section>';
 }
 function bookChecksProgress(label,yearLabel,visited,total) {
@@ -3225,19 +3223,26 @@ function chapterStatistics() {
     }
   }
   const total=counts.reduce((sum,day)=>sum+day.count,0);
-  const max=Math.max(1,...counts.map(({count})=>count));
+  const max=Math.max(4,Math.ceil(Math.max(0,...counts.map(({count})=>count))/4)*4);
   const cells=counts.map(({label,date,count,current})=>{
     const description=date+' '+count+'장';
-    const ratio=count/max;
     const dayAttributes=current?' aria-current="date"':'';
-    if(week)return '<li class="chapter-stat-bar" aria-label="'+description+'"'+dayAttributes+'><div class="chapter-stat-bar-track"><div class="chapter-stat-bar-fill" style="--level:'+ratio+'"><span>'+count+'</span></div></div><span>'+label+'</span></li>';
-    if(month)return '<li class="chapter-stat-day" style="--level:'+ratio+'" aria-label="'+description+'"'+dayAttributes+'><span>'+label+'</span><small>'+count+'</small></li>';
-    return '<li class="chapter-stat-month" aria-label="'+description+'"><span>'+label+'</span><span class="chapter-stat-dot-track" style="--level:'+ratio+'"><i></i></span><strong>'+count+'</strong></li>';
+    if(week)return '<li class="chapter-stat-bar" aria-label="'+description+'"'+dayAttributes+'><div class="chapter-stat-bar-track"><div class="chapter-stat-bar-fill" style="--level:'+(count/max)+'"><span>'+count+'</span></div></div><span>'+label+'</span></li>';
+    const level=count===0?0:count===1?1:count===2?2:count<=4?3:4;
+    return '<li class="chapter-stat-day heat-'+level+'" aria-label="'+description+'"'+dayAttributes+'><span>'+label+'</span><small>'+(count?count+'장':'')+'</small></li>';
   }).join('');
+  const points=counts.map(({count},i)=>[22+i* (556/11),146-count/max*128]);
+  const coords=points.map(([x,y])=>x+','+y).join(' ');
+  const yearChart='<div class="chapter-year-chart"><svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="'+counts.map(({label,count})=>label+' '+count+'장').join(', ')+'">'+
+    [0,1,2,3,4].map(i=>'<line x1="22" x2="578" y1="'+(146-i*32)+'" y2="'+(146-i*32)+'" class="chapter-chart-grid"/>').join('')+
+    '<polygon points="22,146 '+coords+' 578,146" class="chapter-chart-area"/><polyline points="'+coords+'" class="chapter-chart-line"/>'+
+    points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3.5" class="chapter-chart-point"><title>'+counts[i].label+' '+counts[i].count+'장</title></circle>').join('')+
+    '</svg><div class="chapter-year-labels">'+counts.map(({label,count})=>'<div><strong>'+count+'</strong><span>'+label+'</span></div>').join('')+'</div></div>';
   const chart=week?'<ul class="chapter-stats-week" aria-label="요일별 체크 장 수">'+cells+'</ul>':
     month?'<div class="chapter-stats-weekdays" aria-hidden="true">'+chapterStatsDays.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
-      '<ul class="chapter-stats-month" aria-label="날짜별 체크 장 수" style="--start-column:'+(start.getDay()+1)+'">'+cells+'</ul>':
-      '<ul class="chapter-stats-year" aria-label="월별 체크 장 수">'+cells+'</ul>';
+      '<ul class="chapter-stats-month" aria-label="날짜별 체크 장 수" style="--start-column:'+(start.getDay()+1)+'">'+cells+'</ul>'+
+      '<div class="chapter-heat-legend" aria-label="읽은 장 수 색상 기준">'+['0','1','2','3–4','5+'].map((label,i)=>'<span><i class="heat-'+i+'"></i>'+label+'</span>').join('')+'<small>장</small></div>':
+      yearChart;
   return '<section class="chapter-stats-section" aria-labelledby="chapter-stats-title"><header class="row chapter-stats-top"><h2 id="chapter-stats-title">성경 통독 통계</h2>'+
     '<div class="chapter-stats-periods" role="group" aria-label="통계 기간">'+Object.entries(chapterStatsPeriods).map(([key,label])=>
       '<button type="button" data-chapter-stats-period="'+key+'" aria-pressed="'+(key===chapterStatsPeriod)+'">'+label+'</button>').join('')+'</div></header>'+
@@ -4508,7 +4513,7 @@ function chooseTrackerValue(kind,value) {
   if (kind==='book') return showBookChecksDetail(value);
   trackerYear = value;
   render();
-  main.querySelector('[data-action="pick-tracker-year"]')?.focus({preventScroll:true});
+  main.querySelector('.stats-year-tile[aria-pressed=true]')?.focus({preventScroll:true});
 }
 function showBookChecksDetail(book) {
   if (!Object.hasOwn(titles,book)) return;

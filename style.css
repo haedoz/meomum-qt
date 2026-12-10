@@ -6742,3 +6742,37 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 @media(prefers-reduced-motion:reduce) {
   .today-plan-card .today-plan-progress::-webkit-progress-value {transition:none}
 }
+
+/* Statistics use the active palette and a compact, shared chart surface. */
+.chapter-stats-section .chapter-stats{background:var(--card);box-shadow:none;border:1px solid var(--line);padding:clamp(14px,2.5vw,24px)}
+.chapter-stats-range{margin-bottom:15px;padding:0 0 12px;border-color:var(--line)}
+.chapter-stats-range strong{font-size:clamp(1.6rem,4vw,2.2rem)}
+.chapter-stats-week{background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%);border-radius:12px;padding:8px 6px 0!important}
+.chapter-stat-bar-track{background:none;border:0;height:clamp(100px,15vw,155px);padding-top:18px}
+.chapter-stat-bar-fill{width:min(48%,34px);border-radius:6px 6px 3px 3px;background:var(--accent-ink);box-shadow:none}
+.chapter-stat-bar>span{background:var(--card);padding:4px 0}
+.chapter-stats-month .chapter-stat-day{min-height:44px;gap:3px;border-radius:8px;font-weight:600}
+.chapter-stat-day small{color:inherit;opacity:.82}
+.chapter-stats .heat-0{background:var(--soft)}
+.chapter-stats .heat-1{background:color-mix(in srgb,var(--accent-ink) 18%,var(--card))}
+.chapter-stats .heat-2{background:color-mix(in srgb,var(--accent-ink) 36%,var(--card))}
+.chapter-stats .heat-3{background:color-mix(in srgb,var(--accent-ink) 65%,var(--card));color:var(--card)}
+.chapter-stats .heat-4{background:var(--accent-ink);color:var(--card)}
+.chapter-heat-legend{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px;color:var(--muted);font-size:10px}
+.chapter-heat-legend span{display:flex;align-items:center;gap:3px}
+.chapter-heat-legend i{display:block;width:12px;height:12px;border-radius:3px}
+.chapter-year-chart svg{display:block;width:100%;height:clamp(125px,20vw,205px);overflow:visible}
+.chapter-chart-grid{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.chapter-chart-area{fill:var(--accent-soft);stroke:none;opacity:.65}
+.chapter-chart-line{fill:none;stroke:var(--accent-ink);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.chapter-chart-point{fill:var(--accent-ink);stroke:var(--card);stroke-width:1;vector-effect:non-scaling-stroke}
+.chapter-year-labels{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-top:4px;text-align:center}
+.chapter-year-labels>div{display:grid;gap:3px;justify-items:center;font-size:10px;color:var(--muted)}
+.chapter-year-labels strong{font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats-year-tiles{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.stats-year-tile{display:grid;justify-items:center;gap:4px;min-width:66px;padding:8px 10px;border:1px solid var(--line);background:var(--card);border-radius:12px}
+.stats-year-tile>span{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--soft);color:var(--muted)}
+.stats-year-tile svg{width:15px;height:15px}
+.stats-year-tile strong{font-size:12px;font-weight:600}
+.stats-year-tile[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent-ink);color:var(--accent-ink)}
+.stats-year-tile[aria-pressed=true]>span{background:var(--accent-ink);color:var(--card)}
