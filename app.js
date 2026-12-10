@@ -1213,10 +1213,14 @@ function todayPlanBrowser(day,next){
   const switcher='<div class="today-plan-view-switch">'+[['books','성경별'],['due','오늘 분량']].map(([mode,label])=>'<button type="button" data-today-plan-mode="'+mode+'" aria-pressed="'+(todayPlanMode===mode)+'">'+label+'</button>').join('')+'</div>';
   if(todayPlanMode==='due')return switcher;
   const picker=todayBookPicker?'<div class="today-book-picker"><div class="today-book-scopes">'+[['old','구약'],['new','신약']].map(([id,label])=>'<button type="button" data-today-book-scope="'+id+'" aria-pressed="'+(todayBookScope===id)+'">'+label+'</button>').join('')+'</div><div class="today-book-grid">'+books.filter(([id])=>testamentByBook[id]===todayBookScope).map(([id,title])=>'<button type="button" data-today-plan-book="'+id+'" aria-pressed="'+(id===book)+'">'+title+'</button>').join('')+'</div></div>':'';
-  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">'+day.slice(0,4)+'년 읽기 기록 · 장을 누르면 오늘 읽기로 체크해요.</p><div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{
+  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">'+day.slice(0,4)+'년 읽기 기록 · 장 번호는 본문 이동, 체크박스는 오늘 읽기 기록이에요.</p><div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{
     const key=book+'/'+chapter, today=checkedToday.has(key);
     const status=today?'오늘 읽음':counts.has(key)?'이전에 읽음':'미독';
-    return '<button type="button" class="today-chapter-tile '+(today?'read-today':counts.has(key)?'done':'')+'" data-check-chapter="'+key+'" aria-pressed="'+today+'" aria-label="'+esc(chapterLabel(key))+' '+status+'"><strong>'+chapter+'장</strong></button>';
+    const name=esc(chapterLabel(key));
+    return '<div class="today-chapter-tile '+(today?'read-today':counts.has(key)?'done':'')+'">'+
+      '<button type="button" class="today-chapter-open" data-open-chapter="'+key+'" aria-label="'+name+' 본문 보기 · '+status+'"><strong>'+chapter+'장</strong></button>'+
+      '<button type="button" class="today-chapter-checkbox" role="checkbox" data-check-chapter="'+key+'" aria-checked="'+today+'" aria-label="'+name+' 오늘 읽기" '+(chapterCheckBusy?'disabled':'')+'><span aria-hidden="true">'+(today?icon('check'):'')+'</span></button>'+
+      '</div>';
   }).join('')+'</div>';
 }
 function todayPlanCard(day){

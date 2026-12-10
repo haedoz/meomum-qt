@@ -6624,6 +6624,16 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .bible-background-reading article { display:grid; align-content:start; gap:8px; padding:14px; border:1px solid var(--line); border-radius:12px; }
 .bible-background-reading .btn { justify-self:start; margin-top:4px; }
 
-.today-plan-chapters .today-chapter-tile.read-today{background:#355d53;color:white;border-color:#355d53}
+/* Independent chapter navigation and daily reading checkbox. */
+.today-plan-chapters .today-chapter-tile{aspect-ratio:auto;min-height:76px;padding:0;gap:0;overflow:hidden}
+.today-plan-chapters .today-chapter-tile.done{background:var(--accent-soft,var(--light));color:var(--accent-ink,var(--green))}
+.today-plan-chapters .today-chapter-tile.read-today{background:color-mix(in srgb,var(--accent-ink,var(--green)) 19%,var(--card));border-color:color-mix(in srgb,var(--accent-ink,var(--green)) 58%,var(--line));color:var(--accent-ink,var(--green))}
+.today-chapter-open,.today-chapter-checkbox{display:flex;align-items:center;justify-content:center;width:100%;min-height:36px;padding:3px;color:inherit}
+.today-chapter-open{flex:1}
+.today-chapter-checkbox{flex:0 0 36px}
+.today-chapter-checkbox>span{width:19px;height:19px;display:grid;place-items:center;border:1.5px solid var(--muted);border-radius:5px;background:var(--card)}
+.today-chapter-checkbox[aria-checked=true]>span{background:var(--accent-ink,var(--green));border-color:var(--accent-ink,var(--green));color:var(--card)}
+.today-chapter-checkbox svg{width:16px;height:16px;stroke-width:2.3}
+.today-chapter-open:focus-visible,.today-chapter-checkbox:focus-visible{outline-offset:-3px;outline-color:var(--accent-ink,var(--green))}
 
 .original-literal-verse{padding:10px 12px;margin:0 0 10px;background:var(--light);border-radius:9px;line-height:1.65;white-space:pre-wrap}
