@@ -229,6 +229,7 @@ const testamentByBook = Object.fromEntries(books.map(([book],index)=>[book,index
 const retiredEditions = {krv:'개역한글',web:'WEB (영어)'};
 const editions = {};
 const commentaries = {}, originals = {}, dictionaries = {};
+const bundledOriginalId = "local-d1e384c654d5983a";
 const studySelection = {commentary:{},original:{}};
 let readingArrival;
 let readingBookmark = '', renderedBible = '', readingBookmarkTimer, lastBibleScrollTop;
@@ -1446,7 +1447,7 @@ function splitSourceGroups() {
   return [
     ['translation','역본',Object.keys(editions).map(id=>[id,editionLabel(id)])],
     ['commentary','주석',Object.values(commentaries).map(({id,label})=>[id,label])],
-    ['original','원전분해',Object.values(originals).map(({id,label})=>[id,label])]
+    ['original','원전분해',Object.values(originals).filter(item=>!originals[bundledOriginalId]||item.id===bundledOriginalId||editionName(item.label)!=='원전분해').map(({id,label})=>[id,label])]
   ];
 }
 function splitSource(id) {
@@ -1671,6 +1672,7 @@ function renderSplitReader(focusField,restoreFocus=true) {
     columns.insertAdjacentHTML('beforebegin',torahSplitBar(splitAddress.edition));
   }
   const previousScroll=focusField?0:(splitReader.firstElementChild?.scrollTop||0);
+  if(originals[bundledOriginalId]&&originals[splitAddress.edition]&&editionName(originals[splitAddress.edition].label)==='원전분해')splitAddress.edition=bundledOriginalId;
   const {edition,book,chapter}=splitAddress;
   const source=splitSource(edition);
   const verseRow=(book,chapter,number,body)=>'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+
@@ -2220,14 +2222,13 @@ function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
   const text = Number(verse)<=500?
-    imported || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־'):'';
+    words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־') || imported:'';
   const original = text?
     '<h4 class="original-caption">'+(source.language==='he'?'히브리어 원문':'헬라어 원문')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
   const overview = words.filter(({form})=>form).map(({form,lemma,gloss})=>{
     const code = lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
-    const glossHere = source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
-      ? ({H3615:'완성되었다',H8064:'하늘들',H776:'그리고 땅',H3605:'그리고 모든',H6635:'그들의 군대'}[code?.replace(/^W/i,'')] ?? gloss) : gloss;
+    const glossHere = gloss;
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
       (glossHere?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(glossHere)+'</span>':'')+
@@ -2245,9 +2246,7 @@ function originalVerseReading(body,verse,source,chapter) {
   const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
   const literal = literalText
     ? '<h4 class="original-caption">'+esc(source.literalLabel)+'</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>'
-    : source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
-      ? '<h4 class="original-caption">직역 예시</h4><p class="original-literal-verse" lang="ko" dir="ltr">하늘과 땅과 그 모든 군대가 완성되었다.</p>' : Number(verse)>0 && Number(verse)<=500
-        ? '<section data-owb-book="'+esc(source.book)+'" data-owb-chapter="'+Number(chapter)+'" data-owb-verse="'+Number(verse)+'"><h4 class="original-caption">직역 · Open Word Bible (초벌)</h4><p>본문을 불러오는 중…</p></section>' : '';
+    : '';
   return '<div class="original-body">'+original+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
     (breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
@@ -2319,7 +2318,7 @@ function commentaryParagraphs(body) {
     });
 }
 function studySource(mode) {
-  if (mode==='original') return Object.values(originals).find(item=>editionName(item.label)==='원전분해');
+  if (mode==='original') return originals[bundledOriginalId] ?? Object.values(originals).find(item=>editionName(item.label)==='원전분해');
   return commentaries[state.commentaryEdition] ?? mannaCommentary() ?? Object.values(commentaries)[0];
 }
 function studyBookChapters(mode,book) {
@@ -6595,6 +6594,19 @@ try {
   document.documentElement.removeAttribute('data-starting');
 }
 startAppUpdates();
+async function installBundledOriginal() {
+  if(originals[bundledOriginalId])return;
+  try {
+    const response=await fetch(new URL('./original-analysis.sdb',import.meta.url));
+    if(!response.ok)throw Error('original source unavailable');
+    const edition=await readBdb(new Uint8Array(await response.arrayBuffer()),'원전분해.sdb',chapterCounts);
+    if(edition.id!==bundledOriginalId||edition.kind!=='original')throw Error('unexpected original source');
+    if(db)try{await storeLocal('bible:'+edition.id,edition);}catch(error){console.warn('Original source cache unavailable',error);}
+    registerLocalEdition(edition);
+    if(['bible','torah','original','settings'].includes(view))renderPreservingSplitScroll();
+  }catch(error){console.warn('Original source unavailable',error);}
+}
+void installBundledOriginal();
 syncScreenAwake();
 queueMicrotask(()=>checkGhAutoSync(true));
 
