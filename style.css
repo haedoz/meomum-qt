@@ -6803,9 +6803,9 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .journal-view .journal-saved .completion-label {padding:5px 9px;border-radius:7px;background:var(--accent-soft);color:var(--green);}
 .journal-view .journal-saved .reflection-editor {min-height:0!important;}
 
-/* v513: compact, readable two-column word preview. */
+/* v514: compact word preview; retain original three-column grid. */
 .original-body .original-overview {
-  grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; border:0;
+  grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; border:0;
 }
 .original-body .original-overview-word {
   padding:12px 8px 8px; gap:5px; border-radius:12px; align-content:center;
