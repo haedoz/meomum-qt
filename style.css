@@ -6780,3 +6780,25 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .original-overview-codes{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
 .original-pdf-gloss-label{font-size:9px;color:var(--muted);font-weight:500}
 .original-overview-note{font-size:11px;margin:6px 0 10px}
+
+/* v509: three scope tabs and a compact, reading-first saved journal. */
+.book-checks-scopes {grid-template-columns:repeat(3,minmax(0,1fr));}
+.journal-view .journal-saved .reflection-editor-body[aria-readonly=true] {
+  min-height:0!important;height:auto!important;padding:3px 0 0!important;
+  line-height:1.65;overflow-wrap:anywhere;
+}
+.journal-view .journal-saved .writing-panel {gap:18px!important;}
+.journal-view .journal-saved .writing-panel>.field:has(input[data-journal-field=title]) {
+  background:none!important;border:0!important;padding:0!important;gap:5px;
+}
+.journal-view .journal-saved input[data-journal-field=title] {
+  font-size:clamp(19px,2.2vw,25px)!important;font-weight:700!important;letter-spacing:-.025em!important;padding:0!important;min-height:0!important;height:auto!important;
+}
+.journal-view .journal-saved .journal-verses-card {
+  border:0!important;border-inline-start:3px solid var(--green)!important;
+  background:color-mix(in srgb,var(--green) 5%,var(--card))!important;padding:14px!important;
+}
+.journal-view .journal-saved .journal-verses-header {border-bottom-color:color-mix(in srgb,var(--green) 15%,var(--line));}
+.journal-view .journal-saved .post-actions {margin-top:14px!important;padding-top:12px!important;border-top:1px solid var(--line);}
+.journal-view .journal-saved .completion-label {padding:5px 9px;border-radius:7px;background:var(--accent-soft);color:var(--green);}
+.journal-view .journal-saved .reflection-editor {min-height:0!important;}

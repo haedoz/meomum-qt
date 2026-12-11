@@ -1,4 +1,3 @@
-import {genesisLiteral, genesisLiteralChapters} from './genesis-literal.js?v=508';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=484';
 import {spiritStudyAction} from './spirit-study.js';
@@ -292,8 +291,8 @@ const dailyNoteLimit = 20000;
 let verseArrivalTimer, arrivedVerse, verseAlignmentEpoch=0;
 let toastTimer, jumpTo, activeRoute, prayerFilter = 'open', editId, trackerBook;
 let trackerYear;
-const trackerScopes = {old:'구약',new:'신약'};
-let trackerScope = 'old';
+const trackerScopes = {all:'전체',old:'구약',new:'신약'};
+let trackerScope = 'all';
 
 function dateKey(date = new Date()) {
   return [String(date.getFullYear()).padStart(4,'0'),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -843,7 +842,7 @@ function journalScreen() {
   let refs = '';
   if(validRefs.length)refs='<section class="journal-verses-card card"><header class="journal-verses-header row"><h3>'+icon('note')+' 묵상에 담은 말씀</h3><span class="journal-selection-count">'+validRefs.length+'구절</span></header><div class="journal-verses-list">'+journalPassageMarkup(validRefs,{removable:!locked,day,interactive:true,highlights:entry.localHighlights||{},localEntry:entry})+journalVerseTools()+'</div></section>';
   const date = new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date(day+'T12:00:00'));
-  return '<article class="post-editor journal-editor" data-journal-day="'+day+'" data-journal-id="'+(activeJournalId||'')+'">'+writingHeader('comment','묵상 노트','나의 묵상',
+  return '<article class="post-editor journal-editor'+(locked?' journal-saved':'')+'" data-journal-day="'+day+'" data-journal-id="'+(activeJournalId||'')+'">'+writingHeader('comment','묵상 노트','나의 묵상',
     '<div class="post-meta"><time datetime="'+day+'">'+esc(date)+'</time><span id="save-status" class="save">'+
     (writeError?'저장 실패':'')+'</span></div>')+
     '<div class="journal-editor-fields writing-panel">'+
@@ -2202,51 +2201,20 @@ function originalVerseLines(body) {
   });
 }
 
-// Align PDF word/phrase glosses to exact Hebrew letters; retain the existing
-// analysis where a source phrase cannot be matched without ambiguity.
-function originalHebrewKey(value) {
-  return String(value||'').normalize('NFKD').replace(/[^א-ת]/g,'');
-}
-function literalOverviewWords(words,record) {
-  const tokens=words.filter(word=>word.form);
-  if(!record?.words?.length)return tokens;
-  const keys=tokens.map(word=>originalHebrewKey(word.form));
-  const offsets=[0];
-  keys.forEach(key=>offsets.push(offsets.at(-1)+key.length));
-  const sameSequence=keys.join('')===record.sequence;
-  const matches=new Map();
-  for(const row of record.words) {
-    const candidates=[];
-    for(let start=0;start<keys.length;start++){
-      if(sameSequence&&offsets[start]!==row.start)continue;
-      let key='';
-      for(let end=start;end<keys.length;end++){
-        key+=keys[end];
-        if(key===row.key){candidates.push([start,end+1]);break;}
-        if(key.length>=row.key.length)break;
-      }
-    }
-    if(candidates.length!==1)continue;
-    const [start,end]=candidates[0];
-    if([...matches].some(([left,match])=>start<match.end&&end>left))continue;
-    matches.set(start,{end,gloss:row.gloss});
-  }
-  const result=[];
-  for(let i=0;i<tokens.length;){
-    const match=matches.get(i);
-    if(!match){result.push(tokens[i++]);continue;}
-    const group=tokens.slice(i,match.end);
-    result.push({form:group.map(word=>word.form).join(' '),lemma:group.map(word=>word.lemma||'').join(' '),gloss:match.gloss,pdfGloss:true});
-    i=match.end;
-  }
-  return result;
+function literalBibleEdition() {
+  const candidates = Object.keys(editions).filter(id=>
+    localLanguages[id]==='ko' && /직역/.test(editionName(editions[id])));
+  return candidates.find(id=>id===state.reader.edition) ??
+    candidates.find(id=>editionName(editions[id])==='히브리어헬라어직역') ??
+    candidates.find(id=>editionName(editions[id])==='한국어직역') ?? candidates[0];
 }
 function originalPassageSource(book,chapter) {
   const hebrew = testamentByBook[book]==='old';
   const label = hebrew?'BHSStp':'LXXStp';
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
-  return {book,label,literalLabel:'직역',literalChapters:book==='GEN'?genesisLiteralChapters:undefined,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
+  const literalEdition=literalBibleEdition();
+  return {book,label,literalLabel:editions[literalEdition],literalChapters:data[literalEdition]?.[book],language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
@@ -2254,21 +2222,18 @@ function originalVerseReading(body,verse,source,chapter) {
   const text = Number(verse)<=500?
     imported || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־'):'';
   const original = text?
-    '<h4 class="original-caption">'+(imported?source.label+' 원문':'원전분해 원문 표기')+'</h4>'+
+    '<h4 class="original-caption">'+(source.language==='he'?'히브리어 원문':'헬라어 원문')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
-  const pdfRecord=source.book==='GEN'?genesisLiteral[chapter]?.[verse]:undefined;
-  const overviewWords=literalOverviewWords(words,pdfRecord);
-  const overview = overviewWords.map(({form,lemma,gloss,pdfGloss})=>{
-    const codes=[...new Set([...String(lemma||'').matchAll(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/gi)].map(match=>match[1]))];
+  const overview = words.filter(({form})=>form).map(({form,lemma,gloss})=>{
+    const code = lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
+    const glossHere = source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
+      ? ({H3615:'완성되었다',H8064:'하늘들',H776:'그리고 땅',H3605:'그리고 모든',H6635:'그들의 군대'}[code?.replace(/^W/i,'')] ?? gloss) : gloss;
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
-      (gloss?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(gloss)+'</span>':'')+
-      (codes.length?'<span class="original-overview-codes" dir="ltr">'+codes.map(code=>strongCodeButton(code)).join('')+'</span>':'')+
-      (pdfGloss?'<span class="original-pdf-gloss-label">PDF</span>':'')+
+      (glossHere?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(glossHere)+'</span>':'')+
+      (code?strongCodeButton(code):'')+
       '</div>';
   }).join('');
-  const overviewNote=pdfRecord&&overviewWords.some(word=>!word.pdfGloss)
-    ? '<p class="muted original-overview-note">'+(overviewWords.some(word=>word.pdfGloss)?'PDF에서 원어와 일치하는 어휘 풀이를 적용했어요. 나머지는 기존 원전분해 자료예요.':'이 절은 PDF에서 확인된 개별 어휘 연결이 없어 기존 원전분해 자료를 표시해요.')+'</p>' : '';
   const breakdown = words.map(({line,form,lemma,grammar,gloss})=>{
     if (line) return '<p>'+originalCodes(line)+'</p>';
     return '<div class="original-word"><div class="original-word-head">'+
@@ -2279,9 +2244,12 @@ function originalVerseReading(body,verse,source,chapter) {
   }).join('');
   const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
   const literal = literalText
-    ? '<h4 class="original-caption">직역</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>' : '';
+    ? '<h4 class="original-caption">'+esc(source.literalLabel)+'</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>'
+    : source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
+      ? '<h4 class="original-caption">직역 예시</h4><p class="original-literal-verse" lang="ko" dir="ltr">하늘과 땅과 그 모든 군대가 완성되었다.</p>' : Number(verse)>0 && Number(verse)<=500
+        ? '<section data-owb-book="'+esc(source.book)+'" data-owb-chapter="'+Number(chapter)+'" data-owb-verse="'+Number(verse)+'"><h4 class="original-caption">직역 · Open Word Bible (초벌)</h4><p>본문을 불러오는 중…</p></section>' : '';
   return '<div class="original-body">'+original+literal+
-    (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>'+overviewNote:'')+
+    (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
     (breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
 }
 let dictionaryTrail=[];
@@ -2535,11 +2503,12 @@ function bookChecksOverview(yearLabel,counts) {
   const groups = trackerScope==='all'?['old','new']:[trackerScope];
   let visited = 0, total = 0;
   const list = groups.map(scope=>{
+    let groupVisited=0,groupTotal=0;
     const rows = books.filter(([book])=>testamentByBook[book]===scope).map(([book,title])=>{
       const chapterTotal = chapterCounts[book];
       const checked = chapterNumbers(book).filter(chapter=>counts.has(book+'/'+chapter)).length;
-      visited += checked;
-      total += chapterTotal;
+      visited += checked; groupVisited += checked;
+      total += chapterTotal; groupTotal += chapterTotal;
       const percent = Math.round((checked / chapterTotal) * 100);
       const isDone = checked === chapterTotal && chapterTotal > 0;
       return '<button type="button" class="book-check-tile '+(isDone?'done':'')+'" data-book-check-detail="'+book+'">'+
@@ -2550,7 +2519,7 @@ function bookChecksOverview(yearLabel,counts) {
         '<div class="book-check-mini-bar"><div class="book-check-mini-fill" style="width:'+percent+'%"></div></div>'+
         '</button>';
     });
-    return '<section class="card book-check-group"><header class="row book-check-group-header"><h3>'+trackerScopes[scope]+' <small>'+rows.length+'권</small></h3><span class="muted">'+visited+' / '+total+'장</span></header>'+
+    return '<section class="card book-check-group"><header class="row book-check-group-header"><h3>'+trackerScopes[scope]+' <small>'+rows.length+'권</small></h3><span class="muted">'+groupVisited+' / '+groupTotal+'장</span></header>'+
       '<div class="book-check-grid">'+rows.join('')+'</div></section>';
   }).join('');
   return tabs+bookChecksProgress(trackerScopes[trackerScope],yearLabel,visited,total)+list;
@@ -3828,6 +3797,17 @@ function updateMark(key,property,value) {
 function verseNumber(key) {
   return Number(key.slice(key.lastIndexOf('/')+1));
 }
+function renderPreservingSplitScroll() {
+  const selector='.reading-split-columns > .bible-passage,.reading-split-columns .split-reader-scroll';
+  const panes=[...main.querySelectorAll(selector)];
+  if(!panes.length)return render();
+  const positions=panes.map(p=>p.scrollTop);
+  const pageTop=document.scrollingElement.scrollTop;
+  render();
+  main.querySelectorAll(selector).forEach((pane,i)=>{pane.scrollTop=positions[i]??0;});
+  window.scrollTo({top:pageTop,behavior:'instant'});
+  if(view==='bible')lastBibleScrollTop=document.scrollingElement.scrollTop;
+}
 function selectVerse(key) {
   const first = chosen.values().next().value;
   const passage = key.slice(0,key.lastIndexOf('/'));
@@ -4436,7 +4416,7 @@ const actions = {
     }
   },
   attach() {beginJournalAttach();},
-  clear() { chosen.clear(); render(); },
+  clear() { chosen.clear(); renderPreservingSplitScroll(); },
   export() {
     const timestamp = new Date().toISOString();
     const editionLabels = {...state.editionLabels,...Object.fromEntries(Object.entries(editions).filter(([id])=>localEditionId(id)))};
@@ -4919,7 +4899,7 @@ document.addEventListener('click',async event => {
   if (target.verse) {
     const key = target.verse;
     selectVerse(key);
-    render();
+    renderPreservingSplitScroll();
     if (event.detail===0) document.getElementById(button.id)?.focus({preventScroll:true});
     return;
   }
