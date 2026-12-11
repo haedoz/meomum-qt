@@ -1,3 +1,4 @@
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=511';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=484';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2216,7 +2217,7 @@ function originalPassageSource(book,chapter) {
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
   const literalEdition=literalBibleEdition();
-  return {book,label,literalLabel:editions[literalEdition],literalChapters:data[literalEdition]?.[book],language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
+  return {book,label,literalLabel:genExoLiteralChapters[book]?'직역':editions[literalEdition],literalChapters:genExoLiteralChapters[book]??data[literalEdition]?.[book],language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
@@ -2226,8 +2227,10 @@ function originalVerseReading(body,verse,source,chapter) {
   const original = text?
     '<h4 class="original-caption">'+(source.language==='he'?'히브리어 원문':'헬라어 원문')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
-  const overview = words.filter(({form})=>form).map(({form,lemma,gloss})=>{
-    const code = lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
+  const suppliedPreview = genExoLiteral[source.book]?.[chapter]?.[verse]?.[1];
+  const previewWords = suppliedPreview ? suppliedPreview.map(([form,gloss,code])=>({form,gloss,code})) : words.filter(({form})=>form);
+  const overview = previewWords.map(({form,lemma,gloss,code:assignedCode})=>{
+    const code = assignedCode ?? lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
     const glossHere = gloss;
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
