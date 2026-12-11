@@ -7,7 +7,6 @@ const heading=(tag,title,sub)=>`<header class="page-heading"><p class="eyebrow">
 export function libraryScreen() {
  const resources=[
   ['bible-map','map','성경 지도','성경 속 장소와 인물의 여정을 살펴보세요.'],
-  ['bible-background','book','성경 배경지식','신구약 중간기의 사건과 복음서의 시대 배경을 살펴보세요.'],
   ['seven-study','studyMode','일곱 족속과 일곱 영','족속별 이야기와 일곱 영을 비교해 보세요.']
  ];
  return heading('STUDY LIBRARY','자료실','성경 지도와 주제별 학습 자료로 말씀의 배경을 살펴보세요.')+
