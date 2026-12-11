@@ -1,3 +1,4 @@
+import {genesisLiteral, genesisLiteralChapters} from './genesis-literal.js?v=508';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=484';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2201,22 +2202,51 @@ function originalVerseLines(body) {
   });
 }
 
-// A literal translation is a locally imported verse-aligned Bible, not a
-// concatenation of the glosses in the morphological analysis.
-function literalBibleEdition() {
-  const candidates = Object.keys(editions).filter(id=>
-    localLanguages[id]==='ko' && /직역/.test(editionName(editions[id])));
-  return candidates.find(id=>id===state.reader.edition) ??
-    candidates.find(id=>editionName(editions[id])==='히브리어헬라어직역') ??
-    candidates.find(id=>editionName(editions[id])==='한국어직역') ?? candidates[0];
+// Align PDF word/phrase glosses to exact Hebrew letters; retain the existing
+// analysis where a source phrase cannot be matched without ambiguity.
+function originalHebrewKey(value) {
+  return String(value||'').normalize('NFKD').replace(/[^א-ת]/g,'');
+}
+function literalOverviewWords(words,record) {
+  const tokens=words.filter(word=>word.form);
+  if(!record?.words?.length)return tokens;
+  const keys=tokens.map(word=>originalHebrewKey(word.form));
+  const offsets=[0];
+  keys.forEach(key=>offsets.push(offsets.at(-1)+key.length));
+  const sameSequence=keys.join('')===record.sequence;
+  const matches=new Map();
+  for(const row of record.words) {
+    const candidates=[];
+    for(let start=0;start<keys.length;start++){
+      if(sameSequence&&offsets[start]!==row.start)continue;
+      let key='';
+      for(let end=start;end<keys.length;end++){
+        key+=keys[end];
+        if(key===row.key){candidates.push([start,end+1]);break;}
+        if(key.length>=row.key.length)break;
+      }
+    }
+    if(candidates.length!==1)continue;
+    const [start,end]=candidates[0];
+    if([...matches].some(([left,match])=>start<match.end&&end>left))continue;
+    matches.set(start,{end,gloss:row.gloss});
+  }
+  const result=[];
+  for(let i=0;i<tokens.length;){
+    const match=matches.get(i);
+    if(!match){result.push(tokens[i++]);continue;}
+    const group=tokens.slice(i,match.end);
+    result.push({form:group.map(word=>word.form).join(' '),lemma:group.map(word=>word.lemma||'').join(' '),gloss:match.gloss,pdfGloss:true});
+    i=match.end;
+  }
+  return result;
 }
 function originalPassageSource(book,chapter) {
   const hebrew = testamentByBook[book]==='old';
   const label = hebrew?'BHSStp':'LXXStp';
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
-  const literalEdition=literalBibleEdition();
-  return {book,label,literalLabel:editions[literalEdition],literalChapters:data[literalEdition]?.[book],language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
+  return {book,label,literalLabel:'직역',literalChapters:book==='GEN'?genesisLiteralChapters:undefined,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
@@ -2226,16 +2256,19 @@ function originalVerseReading(body,verse,source,chapter) {
   const original = text?
     '<h4 class="original-caption">'+(imported?source.label+' 원문':'원전분해 원문 표기')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
-  const overview = words.filter(({form})=>form).map(({form,lemma,gloss})=>{
-    const code = lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
-    const glossHere = source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
-      ? ({H3615:'완성되었다',H8064:'하늘들',H776:'그리고 땅',H3605:'그리고 모든',H6635:'그들의 군대'}[code?.replace(/^W/i,'')] ?? gloss) : gloss;
+  const pdfRecord=source.book==='GEN'?genesisLiteral[chapter]?.[verse]:undefined;
+  const overviewWords=literalOverviewWords(words,pdfRecord);
+  const overview = overviewWords.map(({form,lemma,gloss,pdfGloss})=>{
+    const codes=[...new Set([...String(lemma||'').matchAll(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/gi)].map(match=>match[1]))];
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
-      (glossHere?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(glossHere)+'</span>':'')+
-      (code?strongCodeButton(code):'')+
+      (gloss?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(gloss)+'</span>':'')+
+      (codes.length?'<span class="original-overview-codes" dir="ltr">'+codes.map(code=>strongCodeButton(code)).join('')+'</span>':'')+
+      (pdfGloss?'<span class="original-pdf-gloss-label">PDF</span>':'')+
       '</div>';
   }).join('');
+  const overviewNote=pdfRecord&&overviewWords.some(word=>!word.pdfGloss)
+    ? '<p class="muted original-overview-note">'+(overviewWords.some(word=>word.pdfGloss)?'PDF에서 원어와 일치하는 어휘 풀이를 적용했어요. 나머지는 기존 원전분해 자료예요.':'이 절은 PDF에서 확인된 개별 어휘 연결이 없어 기존 원전분해 자료를 표시해요.')+'</p>' : '';
   const breakdown = words.map(({line,form,lemma,grammar,gloss})=>{
     if (line) return '<p>'+originalCodes(line)+'</p>';
     return '<div class="original-word"><div class="original-word-head">'+
@@ -2246,12 +2279,9 @@ function originalVerseReading(body,verse,source,chapter) {
   }).join('');
   const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
   const literal = literalText
-    ? '<h4 class="original-caption">'+esc(source.literalLabel)+'</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>'
-    : source.book==='GEN' && Number(chapter)===2 && Number(verse)===1
-      ? '<h4 class="original-caption">직역 예시</h4><p class="original-literal-verse" lang="ko" dir="ltr">하늘과 땅과 그 모든 군대가 완성되었다.</p>' : Number(verse)>0 && Number(verse)<=500
-        ? '<section data-owb-book="'+esc(source.book)+'" data-owb-chapter="'+Number(chapter)+'" data-owb-verse="'+Number(verse)+'"><h4 class="original-caption">직역 · Open Word Bible (초벌)</h4><p>본문을 불러오는 중…</p></section>' : '';
+    ? '<h4 class="original-caption">직역</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>' : '';
   return '<div class="original-body">'+original+literal+
-    (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
+    (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>'+overviewNote:'')+
     (breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
 }
 let dictionaryTrail=[];
@@ -2357,7 +2387,6 @@ function studyScreen(mode) {
       bookPickerField(book,'')+readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동')+'</div>'+
     (original && !source?'<div class="original-source-note"><p>단어별 풀이를 보려면 원전분해.sdb 파일을 추가해 주세요.</p>'+
       '<button type="button" class="text-action" data-nav="settings" data-import-link>원어 파일 가져오기 '+icon('arrow')+'</button></div>':'')+
-    (original && !literalBibleEdition()?'<div class="original-source-note"><p>문장 직역을 함께 읽으려면 직역 성경 파일(.bdb)을 추가해 주세요.</p><button type="button" class="text-action" data-nav="settings" data-import-link>직역 성경 가져오기 '+icon('arrow')+'</button></div>':'')+
     '<article class="card commentary-page">'+studyPassage(mode,book,chapter,entries)+'</article>';
 }
 function studyPassage(mode,book,chapter,entries,side,allowed) {

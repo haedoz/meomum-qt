@@ -6776,3 +6776,7 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .stats-year-tile strong{font-size:12px;font-weight:600}
 .stats-year-tile[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent-ink);color:var(--accent-ink)}
 .stats-year-tile[aria-pressed=true]>span{background:var(--accent-ink);color:var(--card)}
+
+.original-overview-codes{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.original-pdf-gloss-label{font-size:9px;color:var(--muted);font-weight:500}
+.original-overview-note{font-size:11px;margin:6px 0 10px}
