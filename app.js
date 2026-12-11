@@ -2260,13 +2260,25 @@ function originalVerseReading(body,verse,source,chapter) {
     '<h4 class="original-caption">'+(source.language==='he'?'히브리어 원문':'헬라어 원문')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
   const suppliedPreview = genExoLiteral[source.book]?.[chapter]?.[verse]?.[1];
-  const previewWords = suppliedPreview ? suppliedPreview.map(([form,gloss,code])=>({form,gloss,code})) : words.filter(({form})=>form);
-  const overview = previewWords.map(({form,lemma,gloss,code:assignedCode})=>{
+  const detailWords=words.filter(({form})=>form);
+  const wordKey=value=>String(value||'').normalize('NFKD').replace(/[\u0591-\u05c7\u0300-\u036f\s־׃]/gu,'');
+  const detailKeys=detailWords.map(w=>wordKey(w.form));
+  const previewKeys=suppliedPreview?.map(w=>wordKey(w[0]))||[];
+  const identical=previewKeys.length===detailKeys.length&&previewKeys.every((k,i)=>k===detailKeys[i]);
+  const previewWords = suppliedPreview ? suppliedPreview.map(([form,gloss,code],i)=>{
+    const key=previewKeys[i], matches=detailKeys.map((k,j)=>k===key?j:-1).filter(j=>j>=0);
+    const matched=identical?detailWords[i]:key&&matches.length===1&&previewKeys.filter(k=>k===key).length===1?detailWords[matches[0]]:undefined;
+    const annotations=[...String(gloss||'').matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]);
+    const grammar=[matched?.grammar,...annotations.filter(a=>!matched?.grammar?.includes(a))].filter(Boolean).join(' · ');
+    return {form,gloss:String(gloss||'').replace(/\s*\[[^\]]+\]/g,'').trim(),code,grammar};
+  }) : detailWords;
+  const overview = previewWords.map(({form,lemma,gloss,grammar,code:assignedCode})=>{
     const code = assignedCode ?? lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
     const glossHere = gloss;
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
       (glossHere?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(glossHere)+'</span>':'')+
+      (grammar?'<span class="original-overview-grammar" lang="ko" dir="ltr">'+originalCodes(grammar)+'</span>':'')+
       (code?strongCodeButton(code):'')+
       '</div>';
   }).join('');
