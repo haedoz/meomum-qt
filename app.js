@@ -1,6 +1,6 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=512';
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=515';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=484';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=515';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=512';
@@ -2270,7 +2270,7 @@ function originalVerseReading(body,verse,source,chapter) {
     const matched=identical?detailWords[i]:key&&matches.length===1&&previewKeys.filter(k=>k===key).length===1?detailWords[matches[0]]:undefined;
     const annotations=[...String(gloss||'').matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]);
     const grammar=[matched?.grammar,...annotations.filter(a=>!matched?.grammar?.includes(a))].filter(Boolean).join(' · ');
-    return {form,gloss:String(gloss||'').replace(/\s*\[[^\]]+\]/g,'').trim(),code,grammar};
+    return {form,gloss:String(gloss||'').replace(/\s*\[[^\]]+\]/g,'').trim(),code:code??matched?.lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1],grammar};
   }) : detailWords;
   const overview = previewWords.map(({form,lemma,gloss,grammar,code:assignedCode})=>{
     const code = assignedCode ?? lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];

@@ -403,18 +403,20 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   dockSlot.append(dock);
   shell.prepend(dockSlot);
   const androidTouch = /Android/i.test(navigator.userAgent);
-  let range, lastSelectedRange, toolRange, toolTouch, revealGeneration = 0, historyIndex = 0;
+  let range, lastSelectedRange, toolRange, toolTouch, formattingSelection, revealGeneration = 0, historyIndex = 0;
   const history = [editor.innerHTML];
   const remember = () => {
     const selection = window.getSelection();
     if (selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
-      range = selection.getRangeAt(0).cloneRange();
+      const live=selection.getRangeAt(0);
+      if(formattingSelection&&live.collapsed)return;
+      range = live.cloneRange();
       if (!range.collapsed) lastSelectedRange = range.cloneRange();
     }
   };
   selectionTrackers.set(editor,remember);
   const restore = () => {
-    const saved = (toolRange||range)?.cloneRange();
+    const saved = (toolRange||formattingSelection||range)?.cloneRange();
     toolRange = undefined;
     lastSelectedRange = undefined;
     if(document.activeElement!==editor)editor.focus({preventScroll:true});
@@ -433,7 +435,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     revealGeneration++;
     if(!toolRange){
       remember();
-      const candidate=androidTouch&&range?.collapsed&&lastSelectedRange?lastSelectedRange:range;
+      const candidate=formattingSelection||(androidTouch&&range?.collapsed&&lastSelectedRange?lastSelectedRange:range);
       if(candidate&&editor.contains(candidate.commonAncestorContainer))toolRange=candidate.cloneRange();
     }
     if(button&&event.button===0)event.preventDefault();
@@ -546,42 +548,110 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     field.dispatchEvent(new Event('input',{bubbles:true}));
     remember();
   };
+  // Text offsets survive browser formatting commands that replace text nodes or collapse selection.
+  function selectedOffsets() {
+    const sel=window.getSelection();
+    if(!sel?.rangeCount)return;
+    const r=sel.getRangeAt(0);
+    if(r.collapsed||!editor.contains(r.commonAncestorContainer))return;
+    const prefix=document.createRange();prefix.selectNodeContents(editor);
+    prefix.setEnd(r.startContainer,r.startOffset);
+    const start=prefix.toString().length;
+    return [start,start+r.toString().length];
+  }
+  function textSegments(offsets) {
+    const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
+    const segments=[];let at=0,node;
+    while((node=walker.nextNode())){
+      const end=at+node.length;
+      const from=Math.max(0,offsets[0]-at),to=Math.min(node.length,offsets[1]-at);
+      if(to>from)segments.push({node,from,to});
+      at=end;
+    }
+    return segments;
+  }
+  function restoreOffsets(offsets) {
+    if(!offsets)return;
+    const segments=textSegments(offsets);
+    if(!segments.length)return;
+    const first=segments[0],last=segments.at(-1),r=document.createRange();
+    r.setStart(first.node,first.from);r.setEnd(last.node,last.to);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+    formattingSelection=r.cloneRange();range=r.cloneRange();lastSelectedRange=r.cloneRange();
+  }
+  function finishFormat(offsets) {
+    restoreOffsets(offsets);
+    sync();
+    restoreOffsets(offsets);
+    revealFormattedSelection();
+  }
   const command = (name,value = null) => {
     restore();
+    const offsets=name==='insertText'?undefined:selectedOffsets();
     document.execCommand(name,false,value);
-    sync();
-    if(name!=='insertText')revealFormattedSelection();
+    if(name==='insertText'){formattingSelection=undefined;sync();}
+    else finishFormat(offsets);
   };
+  function normalizeColor(color) {
+    const sample=document.createElement('span');sample.style.color=color||'';
+    return sample.style.color;
+  }
+  function inlineHighlight(node) {
+    for(let el=node.parentElement;el&&el!==editor;el=el.parentElement){
+      const color=normalizeColor(el.style.backgroundColor);
+      if(color&&color!=='transparent'&&color!=='rgba(0, 0, 0, 0)')return el;
+    }
+  }
+  // Isolate the selected text in its inline ancestors before clearing background.
+  // Unselected siblings retain their original formatting.
+  function isolateChild(parent,child) {
+    const before=parent.cloneNode(false),after=parent.cloneNode(false);
+    while(parent.firstChild!==child)before.append(parent.firstChild);
+    while(child.nextSibling)after.append(child.nextSibling);
+    if(before.hasChildNodes())parent.before(before);
+    if(after.hasChildNodes())parent.after(after);
+  }
+  function clearHighlight(segments) {
+    for(const {node,from,to} of segments){
+      if(!node.isConnected)continue;
+      if(to<node.length)node.splitText(to);
+      const selected=from?node.splitText(from):node;
+      let child=selected;
+      for(let el=child.parentElement;el&&el!==editor;el=child.parentElement){
+        if(!inlineHighlight(selected))break;
+        if(!el.matches('span,font,b,strong,i,em,u,s,strike,mark,a'))break;
+        isolateChild(el,child);
+        if(el.style.backgroundColor)el.style.removeProperty('background-color');
+        child=el;
+      }
+    }
+  }
   function toggleValue(name,value,reset) {
     restore();
-    const current = document.queryCommandValue(name);
-    const normalize = color => {
-      const sample = document.createElement('span');
-      sample.style.color = color;
-      return sample.style.color;
-    };
-    const selection = window.getSelection();
-    const position = selection.rangeCount && selection.getRangeAt(0);
-    const node = position?.commonAncestorContainer;
-    const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
-    const highlight = name === 'hiliteColor' && element?.closest('[style*="background-color"]');
-    if (highlight && editor.contains(highlight) && normalize(highlight.style.backgroundColor) === normalize(value) &&
-        !position.collapsed && position.toString() === highlight.textContent) {
-      highlight.style.removeProperty('background-color');
-      sync();
-      revealFormattedSelection();
+    const offsets=selectedOffsets();
+    if(name==='hiliteColor'&&offsets){
+      const segments=textSegments(offsets);
+      const same=segments.length&&segments.every(({node})=>normalizeColor(inlineHighlight(node)?.style.backgroundColor)===normalizeColor(value));
+      if(same)clearHighlight(segments);
+      else {
+        // Remove previous inline highlight on the selected range before applying the new color.
+        clearHighlight(segments);
+        restoreOffsets(offsets);
+        document.execCommand(name,false,value);
+      }
+      finishFormat(offsets);
       return;
     }
-    const same = name === 'formatBlock' ? String(current).toLowerCase() === value :
-      normalize(highlight?.style?.backgroundColor || current) === normalize(value);
-    document.execCommand(name,false,same ? reset : value);
-    sync();
-    revealFormattedSelection();
+    const current=document.queryCommandValue(name);
+    const same=name==='formatBlock'?String(current).toLowerCase()===value:normalizeColor(current)===normalizeColor(value);
+    document.execCommand(name,false,same?reset:value);
+    finishFormat(offsets);
   }
   const stepHistory = direction => {
     const next = historyIndex + direction;
     if (next < 0 || next >= history.length) return;
     historyIndex = next;
+    formattingSelection=undefined;
     editor.innerHTML = history[next];
     decorateAttachments();
     editor.focus({preventScroll:true});
@@ -707,6 +777,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     }
     if (['insertParagraph','insertLineBreak'].includes(event.inputType) && event.cancelable && !composing && !event.isComposing) handleQuoteEnter(event);
   });
+  editor.addEventListener('beforeinput',()=>{formattingSelection=undefined;});
   editor.addEventListener('input',event => {
     if (restoreAfterDeletion) {
       restoreAfterDeletion = false;
@@ -740,8 +811,8 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
   toolbar.addEventListener('pointerdown',preserveToolSelection);
   toolbar.addEventListener('mousedown',preserveToolSelection);
   bindToolTouch(toolbar);
-  editor.addEventListener('pointerdown',()=>{toolRange=undefined;lastSelectedRange=undefined;revealGeneration++;});
-  editor.addEventListener('keydown',()=>{toolRange=undefined;lastSelectedRange=undefined;revealGeneration++;});
+  editor.addEventListener('pointerdown',()=>{toolRange=undefined;lastSelectedRange=undefined;formattingSelection=undefined;revealGeneration++;});
+  editor.addEventListener('keydown',()=>{toolRange=undefined;lastSelectedRange=undefined;formattingSelection=undefined;revealGeneration++;});
   function insertAttachment(attachment) {
     const last = attachment.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? attachment.lastElementChild : attachment;
     restore();
@@ -1132,6 +1203,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     range = undefined;
     toolRange = undefined;
     lastSelectedRange = undefined;
+    formattingSelection = undefined;
     revealGeneration++;
   };
   editor.addEventListener('pointerdown',event => {
