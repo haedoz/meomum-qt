@@ -1778,21 +1778,30 @@ dialog .dialog-close.btn:not(.primary) {
 }
 .study-verse-controls svg { width: 13px; height: 13px; }
 @media (max-width: 560px) {
-  .study-view .commentary-controls:has(> .study-verse-controls) {
-    grid-template-columns: minmax(0, 1fr);
+  .study-view > .reading-toolbar:has(.study-verse-controls) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
-  .study-view .commentary-controls.with-commentary-source:has(> .study-verse-controls) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .study-view > .reading-toolbar .commentary-controls:has(> .study-verse-controls),
+  .study-view > .reading-toolbar .study-verse-controls {
+    display: contents;
   }
-  .study-verse-controls {
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) 44px 44px;
+  .reading-toolbar:has(.study-verse-controls) > .reading-mode-menu,
+  .reading-toolbar :is(.commentary-controls:has(> .study-verse-controls), .study-verse-controls) > .field {
+    grid-column: span 4;
   }
-  .study-verse-controls > .btn { width: auto; min-height: 44px; }
-  .study-view .reading-toolbar .study-verse-controls .reader-picker-trigger {
+  .reading-toolbar:has(.with-commentary-source > .study-verse-controls) > .reading-mode-menu,
+  .reading-toolbar .with-commentary-source:has(> .study-verse-controls) > .field {
+    grid-column: span 3;
+  }
+  .reading-toolbar .with-commentary-source:has(> .study-verse-controls) > .field:first-child {
+    grid-column: span 2;
+  }
+  .reading-toolbar .study-verse-controls > .btn {
+    width: 100%;
     min-height: 44px;
-    font-size: 14px;
   }
+  .reading-toolbar [data-study-verse-step="-1"] { grid-column: 1 / 7; }
+  .reading-toolbar [data-study-verse-step="1"] { grid-column: 7 / -1; }
 }
 #main:is(.study-view,.verse-scroll-extended) { min-height: 0; }
 #main:is(.reader-view,.study-view)::after { content: ""; display: block; height: var(--verse-arrival-room, 0px); }
