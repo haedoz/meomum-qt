@@ -6160,6 +6160,9 @@ function noteDiscussionPreview(item) {
     icon('right')+'</button></section>';
 }
 let noteThreadId='',noteThreadPage=0,noteCommentEdit='';
+const prayerThoughtDate = new Intl.DateTimeFormat('ko-KR',{
+  year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'
+});
 const noteThreadPageSize=5;
 function showNoteDiscussion(id,page=0,edit='',selected='') {
   const item=state.prayers.find(item=>item.id===id);
@@ -6176,15 +6179,18 @@ function showNoteDiscussion(id,page=0,edit='',selected='') {
   const start=noteThreadPage*noteThreadPageSize;
   const rows=comments.slice(start,start+noteThreadPageSize).map(comment=>
     '<article data-note-thought-id="'+esc(comment.id)+'" tabindex="-1"><header><time datetime="'+esc(comment.created)+'">'+
-    esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions">'+
+    esc(prayerDiscussion && Number.isFinite(Date.parse(comment.created))
+      ? prayerThoughtDate.format(new Date(comment.created))
+      : new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions">'+
     '<button type="button" class="text-action" data-note-comment-edit="'+esc(comment.id)+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>'+
     '<button type="button" class="text-action destructive" data-note-comment-delete="'+esc(comment.id)+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>'+
     '</div></header><p>'+esc(comment.body)+'</p></article>').join('');
-  const body=(selectionIndex>=0?'<p class="note-thread-context">'+esc(item.title || personalSearchTypes[prayerDiscussion?'prayer':'thought'])+'</p>':'')+
+  const body=(selectionIndex>=0 || (prayerDiscussion && item.title)?'<p class="note-thread-context">'+esc(item.title || personalSearchTypes[prayerDiscussion?'prayer':'thought'])+'</p>':'')+
     '<div class="note-thread-compose">'+editorField(editing?'생각 수정':'새 생각 쓰기','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+
     '<div><button type="button" class="btn primary" data-note-comment-save'+(editing?' data-record-icon aria-label="수정 저장" title="수정 저장"':'')+'>'+
     (editing?icon('check'):'등록')+'</button></div></div>'+
-    (rows?'<section class="note-thread-saved"><h3 class="note-thread-heading">덧붙인 생각</h3><div class="note-thread-list">'+rows+'</div></section>':'')+
+    (rows?'<section class="note-thread-saved"><h3 class="note-thread-heading">'+
+      (prayerDiscussion?'기록 '+comments.length+'개':'덧붙인 생각')+'</h3><div class="note-thread-list">'+rows+'</div></section>':'')+
     (pages>1?'<nav class="note-thread-pages" aria-label="덧붙인 생각 페이지">'+
       '<button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" aria-label="이전 페이지" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button>'+
       '<span>'+(noteThreadPage+1)+' / '+pages+'</span>'+
