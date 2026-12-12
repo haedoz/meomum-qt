@@ -1491,7 +1491,7 @@ function splitSourceGroups() {
   return [
     ['translation','역본',Object.keys(editions).map(id=>[id,editionLabel(id)])],
     ['commentary','주석',Object.values(commentaries).map(({id,label})=>[id,label])],
-    ['original','원전분해',Object.values(originals).filter(item=>!originals[bundledOriginalId]||item.id===bundledOriginalId||editionName(item.label)!=='원전분해').map(({id,label})=>[id,label])]
+    ['original','원전분해',Object.values(originals).map(({id,label})=>[id,id===bundledOriginalId?'원전분해 (기본 제공)':label])]
   ];
 }
 function splitSource(id) {
@@ -1716,7 +1716,6 @@ function renderSplitReader(focusField,restoreFocus=true) {
     columns.insertAdjacentHTML('beforebegin',torahSplitBar(splitAddress.edition));
   }
   const previousScroll=focusField?0:(splitReader.firstElementChild?.scrollTop||0);
-  if(originals[bundledOriginalId]&&originals[splitAddress.edition]&&editionName(originals[splitAddress.edition].label)==='원전분해')splitAddress.edition=bundledOriginalId;
   const {edition,book,chapter}=splitAddress;
   const source=splitSource(edition);
   const verseRow=(book,chapter,number,body)=>'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+
@@ -2297,12 +2296,23 @@ function originalPassageSource(book,chapter) {
   const literalChapters = supplied && fallback ? {...fallback,...supplied} : supplied ?? fallback;
   return {book,label,literalLabel:hasSupplied?'직역':editions[literalEdition],literalChapters,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
+function renderOriginalWordBreakdown(words,source) {
+  return words.map(({line,form,lemma,grammar,gloss})=>{
+    if (line) return '<p>'+originalCodes(line)+'</p>';
+    return '<div class="original-word"><div class="original-word-head">'+
+      '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
+      (gloss?'<span class="original-gloss" lang="ko">'+esc(gloss)+'</span>':'')+'</div>'+
+      (grammar?'<div class="muted original-grammar" lang="ko">'+esc(grammar)+'</div>':'')+
+      (lemma?'<div class="original-lemma">'+originalCodes(lemma)+'</div>':'')+'</div>';
+  }).join('');
+}
+
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
   const supplied = genExoLiteral[source.book]?.[chapter]?.[verse];
   const text = Number(verse)<=500?
-    supplied?.[2] || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־') || imported:'';
+    imported || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־'):'';
   const original = text?
     '<h4 class="original-caption">'+(source.language==='he'?'히브리어 원문':'헬라어 원문')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
@@ -2329,14 +2339,7 @@ function originalVerseReading(body,verse,source,chapter) {
       (code?strongCodeButton(code):'')+
       '</div>';
   }).join('');
-  const breakdown = words.map(({line,form,lemma,grammar,gloss})=>{
-    if (line) return '<p>'+originalCodes(line)+'</p>';
-    return '<div class="original-word"><div class="original-word-head">'+
-      '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
-      (gloss?'<span class="original-gloss" lang="ko">'+esc(gloss)+'</span>':'')+'</div>'+
-      (grammar?'<div class="muted original-grammar" lang="ko">'+esc(grammar)+'</div>':'')+
-      (lemma?'<div class="original-lemma">'+originalCodes(lemma)+'</div>':'')+'</div>';
-  }).join('');
+  const breakdown = renderOriginalWordBreakdown(words,source);
   const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
   const literal = literalText
     ? '<div class="original-literal-card"><h4 class="original-caption">'+esc(source.literalLabel)+'</h4>'+
@@ -2414,7 +2417,10 @@ function commentaryParagraphs(body) {
     });
 }
 function studySource(mode) {
-  if (mode==='original') return originals[bundledOriginalId] ?? Object.values(originals).find(item=>editionName(item.label)==='원전분해');
+  if (mode==='original') {
+    const imported=Object.values(originals).findLast(item=>item.id!==bundledOriginalId && editionName(item.label)==='원전분해');
+    return imported ?? originals[bundledOriginalId];
+  }
   return commentaries[state.commentaryEdition] ?? mannaCommentary() ?? Object.values(commentaries)[0];
 }
 function studyBookChapters(mode,book) {
