@@ -2436,10 +2436,13 @@ function studyChapterVerses(mode,book,chapter) {
   const source = originalPassageSource(book,chapter);
   return {...source.literalChapters?.[chapter],...source.chapters?.[chapter],...analysis};
 }
-function studyVerseButtons() {
+function studyVersePicker(chapter,verse,canStep) {
+  const picker=readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동');
+  if (!canStep) return picker;
   return '<div class="study-verse-controls" role="group" aria-label="절 이동">'+
-    '<button type="button" class="btn" data-study-verse-step="-1" aria-label="이전 절">'+icon('triangleLeft')+' 이전 절</button>'+
-    '<button type="button" class="btn" data-study-verse-step="1" aria-label="다음 절">다음 절 '+icon('triangleRight')+'</button></div>';
+    picker+
+    '<button type="button" class="btn" data-study-verse-step="-1" aria-label="이전 절">'+icon('triangleLeft')+'</button>'+
+    '<button type="button" class="btn" data-study-verse-step="1" aria-label="다음 절">'+icon('triangleRight')+'</button></div>';
 }
 function stepStudyVerse(direction) {
   const location=studySelection[view]?.location;
@@ -2481,10 +2484,10 @@ function studyScreen(mode) {
   const verse = loc.verse ?? 1;
   const entries = source?.verses[book]?.[chapter] ?? {};
   selection.location = {book,chapter,verse};
+  const canStep=Object.entries(studyChapterVerses(mode,book,chapter)).some(([number,text])=>Number(number)>0&&Number(number)<=500&&text);
   return '<div class="reader-controls commentary-controls'+(original?'':' with-commentary-source')+'">'+
       (original?'':readerPickerField('',source.label,'pick-commentary','주석 선택'))+
-      bookPickerField(book,'')+readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동')+
-      (Object.entries(studyChapterVerses(mode,book,chapter)).some(([number,text])=>Number(number)>0&&Number(number)<=500&&text)?studyVerseButtons():'')+'</div>'+
+      bookPickerField(book,'')+studyVersePicker(chapter,verse,canStep)+'</div>'+
     (original && !source?'<div class="original-source-note"><p>단어별 풀이를 보려면 원전분해.sdb 파일을 추가해 주세요.</p>'+
       '<button type="button" class="text-action" data-nav="settings" data-import-link>원어 파일 가져오기 '+icon('arrow')+'</button></div>':'')+
     '<article class="card commentary-page">'+studyPassage(mode,book,chapter,entries)+'</article>';

@@ -1748,17 +1748,33 @@ dialog .dialog-close.btn:not(.primary) {
 .compare-toggle svg { width: 19px; }
 .commentary-controls { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .commentary-controls.with-commentary-source { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .82fr); }
-.study-verse-controls {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: end;
-  gap: 5px;
+.study-view .commentary-controls:has(> .study-verse-controls) {
+  grid-template-columns: minmax(0, 1fr) minmax(126px, 1.15fr);
 }
+.study-view .commentary-controls.with-commentary-source:has(> .study-verse-controls) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(126px, 1.4fr);
+}
+.study-verse-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: stretch;
+  gap: 3px;
+}
+.study-verse-controls > .field { min-width: 0; }
+.study-verse-controls > .field::after { display: none; }
+.study-view .reading-toolbar .study-verse-controls .reader-picker-trigger {
+  justify-content: center;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.study-verse-controls .reader-picker-trigger > span { text-align: center; }
 .study-verse-controls > .btn {
-  min-height: 34px;
-  padding: 4px 8px;
-  font-size: .75rem;
-  font-weight: 600;
+  display: grid;
+  place-items: center;
+  width: clamp(26px, 4vw, 36px);
+  min-height: 0;
+  padding: 0;
+  border-radius: 10px;
 }
 .study-verse-controls svg { width: 13px; height: 13px; }
 #main:is(.study-view,.verse-scroll-extended) { min-height: 0; }
