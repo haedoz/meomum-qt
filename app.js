@@ -1,4 +1,4 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=515';
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=519';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=515';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2265,12 +2265,13 @@ function originalPassageSource(book,chapter) {
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
+  const supplied = genExoLiteral[source.book]?.[chapter]?.[verse];
   const text = Number(verse)<=500?
-    words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־') || imported:'';
+    supplied?.[2] || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־') || imported:'';
   const original = text?
     '<h4 class="original-caption">'+(source.language==='he'?'히브리어 원문':'헬라어 원문')+'</h4>'+
     '<p class="original-verse-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(text)+'</p>':'';
-  const suppliedPreview = genExoLiteral[source.book]?.[chapter]?.[verse]?.[1];
+  const suppliedPreview = supplied?.[1];
   const detailWords=words.filter(({form})=>form);
   const wordKey=value=>String(value||'').normalize('NFKD').replace(/[\u0591-\u05c7\u0300-\u036f\s־׃]/gu,'');
   const detailKeys=detailWords.map(w=>wordKey(w.form));
