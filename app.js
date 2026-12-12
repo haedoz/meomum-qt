@@ -1,4 +1,4 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=526';
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=530';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=515';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2291,7 +2291,11 @@ function originalPassageSource(book,chapter) {
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
   const literalEdition=literalBibleEdition();
-  return {book,label,literalLabel:genExoLiteralChapters[book]?'직역':editions[literalEdition],literalChapters:genExoLiteralChapters[book]??data[literalEdition]?.[book],language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
+  const supplied = genExoLiteralChapters[book];
+  const fallback = data[literalEdition]?.[book];
+  const hasSupplied = Boolean(chapter===undefined ? supplied : supplied?.[chapter]);
+  const literalChapters = supplied && fallback ? {...fallback,...supplied} : supplied ?? fallback;
+  return {book,label,literalLabel:hasSupplied?'직역':editions[literalEdition],literalChapters,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
