@@ -1756,7 +1756,7 @@ dialog .dialog-close.btn:not(.primary) {
 }
 .study-verse-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
   gap: 3px;
 }
@@ -1768,7 +1768,8 @@ dialog .dialog-close.btn:not(.primary) {
   font-variant-numeric: tabular-nums;
 }
 .study-verse-controls .reader-picker-trigger > span { text-align: center; }
-.study-verse-controls > .btn {
+.study-verse-arrows { display: flex; gap: 3px; }
+.study-verse-arrows > .btn {
   display: grid;
   place-items: center;
   width: clamp(26px, 4vw, 36px);
@@ -1779,29 +1780,25 @@ dialog .dialog-close.btn:not(.primary) {
 .study-verse-controls svg { width: 13px; height: 13px; }
 @media (max-width: 560px) {
   .study-view > .reading-toolbar:has(.study-verse-controls) {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .study-view > .reading-toolbar:has(.with-commentary-source > .study-verse-controls) {
+    grid-template-columns: max-content minmax(0, .85fr) minmax(0, 1fr) minmax(0, 1.15fr);
   }
   .study-view > .reading-toolbar .commentary-controls:has(> .study-verse-controls),
   .study-view > .reading-toolbar .study-verse-controls {
     display: contents;
   }
-  .reading-toolbar:has(.study-verse-controls) > .reading-mode-menu,
-  .reading-toolbar :is(.commentary-controls:has(> .study-verse-controls), .study-verse-controls) > .field {
-    grid-column: span 4;
+  .study-view > .reading-toolbar .study-verse-arrows {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
   }
-  .reading-toolbar:has(.with-commentary-source > .study-verse-controls) > .reading-mode-menu,
-  .reading-toolbar .with-commentary-source:has(> .study-verse-controls) > .field {
-    grid-column: span 3;
-  }
-  .reading-toolbar .with-commentary-source:has(> .study-verse-controls) > .field:first-child {
-    grid-column: span 2;
-  }
-  .reading-toolbar .study-verse-controls > .btn {
+  .study-view > .reading-toolbar .study-verse-arrows > .btn {
     width: 100%;
     min-height: 44px;
   }
-  .reading-toolbar [data-study-verse-step="-1"] { grid-column: 1 / 7; }
-  .reading-toolbar [data-study-verse-step="1"] { grid-column: 7 / -1; }
 }
 #main:is(.study-view,.verse-scroll-extended) { min-height: 0; }
 #main:is(.reader-view,.study-view)::after { content: ""; display: block; height: var(--verse-arrival-room, 0px); }

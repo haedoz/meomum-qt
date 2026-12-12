@@ -2439,10 +2439,10 @@ function studyChapterVerses(mode,book,chapter) {
 function studyVersePicker(chapter,verse,canStep) {
   const picker=readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동');
   if (!canStep) return picker;
-  return '<div class="study-verse-controls" role="group" aria-label="절 이동">'+
-    picker+
+  return '<div class="study-verse-controls">'+
+    picker+'<div class="study-verse-arrows" role="group" aria-label="절 이동">'+
     '<button type="button" class="btn" data-study-verse-step="-1" aria-label="이전 절">'+icon('triangleLeft')+'</button>'+
-    '<button type="button" class="btn" data-study-verse-step="1" aria-label="다음 절">'+icon('triangleRight')+'</button></div>';
+    '<button type="button" class="btn" data-study-verse-step="1" aria-label="다음 절">'+icon('triangleRight')+'</button></div></div>';
 }
 function stepStudyVerse(direction) {
   const location=studySelection[view]?.location;
