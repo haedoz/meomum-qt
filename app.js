@@ -2335,7 +2335,8 @@ function originalVerseReading(body,verse,source,chapter) {
   }).join('');
   const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
   const literal = literalText
-    ? '<h4 class="original-caption">'+esc(source.literalLabel)+'</h4><p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p>'
+    ? '<div class="original-literal-card"><h4 class="original-caption">'+esc(source.literalLabel)+'</h4>'+
+      '<p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p></div>'
     : '';
   return '<div class="original-body">'+original+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+

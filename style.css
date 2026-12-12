@@ -6634,7 +6634,31 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .today-chapter-checkbox svg{width:16px;height:16px;stroke-width:2.3}
 .today-chapter-open:focus-visible,.today-chapter-checkbox:focus-visible{outline-offset:-3px;outline-color:var(--accent-ink,var(--green))}
 
-.original-literal-verse{padding:10px 12px;margin:0 0 10px;background:var(--light);border-radius:9px;line-height:1.65;white-space:pre-wrap}
+/* Keep the translation heading and copy together in every original-text view. */
+.original-literal-card {
+  margin-block: 12px 14px;
+  padding: 10px clamp(10px, 2vw, 16px) 12px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid color-mix(in srgb, var(--accent-ink) 48%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 34%, var(--card));
+}
+.original-literal-card > .original-caption {
+  width: fit-content;
+  margin: 0 0 6px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  font-size: .72em;
+  font-weight: 650;
+}
+.original-literal-card > .original-literal-verse {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.62;
+  word-break: keep-all;
+  white-space: pre-wrap;
+}
 
 .original-body .original-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:transparent;border:0;border-radius:0}
 .original-body .original-overview-word{background:var(--card);border:1px solid var(--line);border-radius:7px}
