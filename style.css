@@ -6862,65 +6862,6 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.chapter-stats .chapter-year-bars {
-  display: grid;
-  grid-template-columns: repeat(12,minmax(0,1fr));
-  padding-top: 14px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.chapter-year-bars li { min-width: 0; color: var(--muted); font-size: clamp(.625rem, 1.2vw, .8125rem); }
-.chapter-year-track {
-  position: relative;
-  height: clamp(96px, 16vw, 176px);
-  margin-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%);
-}
-.chapter-year-fill {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  translate: -50% 0;
-  width: min(64%, 44px);
-  height: calc(var(--level) * 100%);
-  border-radius: 6px 6px 0 0;
-  background: linear-gradient(to top, var(--accent-ink), color-mix(in srgb, var(--accent-ink) 74%, var(--card)));
-}
-.chapter-year-track strong {
-  position: absolute;
-  bottom: calc(var(--level) * 100% + 3px);
-  left: 50%;
-  translate: -50% 0;
-  color: var(--ink);
-  font-size: clamp(.5625rem, 1.1vw, .8125rem);
-  white-space: nowrap;
-}
-
-.book-check-breakdown { display: grid; gap: 10px; }
-.book-check-breakdown-row {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) 4.5rem;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: .8125rem;
-}
-.book-check-breakdown-row progress {
-  appearance: none;
-  width: 100%;
-  height: 8px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 999px;
-  background: var(--soft);
-  accent-color: var(--accent-ink);
-}
-.book-check-breakdown-row progress::-webkit-progress-bar { background: var(--soft); }
-.book-check-breakdown-row progress::-webkit-progress-value { background: var(--accent-ink); border-radius: 999px; }
-.book-check-breakdown-row progress::-moz-progress-bar { background: var(--accent-ink); border-radius: 999px; }
-.book-check-breakdown-row strong { text-align: end; color: var(--ink); font-variant-numeric: tabular-nums; }
-
 .note-discussion-preview.prayer-discussion-preview {
   padding: 0;
   border: 0;
@@ -6985,4 +6926,116 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   outline: 2px solid var(--accent-ink);
   outline-offset: -2px;
   scroll-margin: 12px;
+}
+
+/* Search */
+.reader-search #reader-search-input {
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  caret-color: var(--accent-ink);
+}
+.reader-search #reader-search-input:focus {
+  border-color: var(--accent-ink);
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+.top-inner.search-open .bible-search-button {
+  border-radius: 12px;
+  background: var(--accent-ink);
+  color: var(--card);
+}
+.reader-search-results { border-radius: 18px; }
+.reader-search-toolbar { padding: 4px 12px; }
+.reader-search-list {
+  margin: 0;
+  padding: 7px 9px 4px;
+  background: color-mix(in srgb, var(--soft) 62%, var(--card));
+}
+.reader-search-list .search-result-row {
+  margin-bottom: 5px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--card);
+}
+.reader-search-list .search-result-row:has(:is(:hover,:focus-visible,:checked)) {
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--card));
+}
+.reader-search-group .search-result { padding: 8px 11px; gap: 3px; }
+.reader-search-group .search-result > strong { color: var(--ink); }
+.reader-search-group .search-result > small { font-size: .72rem; font-weight: 550; }
+.reader-search-group .search-match {
+  background: #f6e4ac;
+  color: #392a10;
+  border-radius: 3px;
+}
+:root[data-appearance="dark"] .reader-search-group .search-match {
+  background: #5a4627;
+  color: #ffebb2;
+}
+
+/* Reading statistics */
+.chapter-stats[data-period] .chapter-stats-range {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--card));
+}
+.chapter-stats[data-period] .chapter-stats-range > .btn { background: var(--card); }
+.chapter-stats[data-period] .chapter-stats-range strong { font-variant-numeric: tabular-nums; }
+.chapter-stats .chapter-year-horizontal {
+  display: grid;
+  gap: 6px;
+  padding-block: 5px;
+}
+@media (min-width: 850px) {
+  .chapter-stats .chapter-year-horizontal {
+    grid-template: repeat(6, auto) / repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    column-gap: 24px;
+  }
+}
+.chapter-year-row {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.chapter-year-row strong { min-width: 4ch; text-align: end; color: var(--ink); font-weight: 650; }
+.chapter-year-row progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  accent-color: var(--accent-ink);
+}
+.chapter-year-row progress::-webkit-progress-bar { background: var(--soft); }
+.chapter-year-row progress::-webkit-progress-value { background: var(--accent-ink); border-radius: 999px; }
+.chapter-year-row progress::-moz-progress-bar { background: var(--accent-ink); border-radius: 999px; }
+.chapter-stats-month .chapter-stat-day {
+  min-height: clamp(42px, 5vw, 57px);
+  border: 1px solid transparent;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.chapter-stats-month .chapter-stat-day.heat-0 {
+  background: color-mix(in srgb, var(--soft) 55%, var(--card));
+}
+.chapter-stats-month .chapter-day-count {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: .66rem;
+}
+.chapter-stats .chapter-heat-legend .heat-0 {
+  background: color-mix(in srgb, var(--soft) 55%, var(--card));
 }

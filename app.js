@@ -1228,7 +1228,7 @@ function todayPlanCard(day){
   const {assigned,done,next,plannedDone,extra}=todayPlan(day),fromJournal=new Set();const target=assigned.length||state.readingGoal;
   const row=(key,complete)=>'<div class="today-plan-row '+(complete?'is-complete':'')+'"><button type="button" class="today-plan-open" data-open-chapter="'+key+'"><span>'+icon('book')+'</span><span><strong>'+esc(chapterLabel(key))+'</strong><small>'+(complete?'오늘 읽은 말씀':'본문으로 이동')+'</small></span>'+icon('right')+'</button><button type="button" class="today-plan-check" data-check-chapter="'+key+'" aria-pressed="'+complete+'" aria-label="'+esc(chapterLabel(key))+' '+(complete?'완료 체크 해제':'완료 체크')+'" '+(fromJournal.has(key)?'disabled':'')+'>'+icon('check')+'<span>'+(complete?'완료':'체크')+'</span></button></div>';
   const range=state.readingRange;
-  return '<section class="card today-plan-card" aria-label="통독 계획"><header class="row"><div><p class="eyebrow daily-reading-label">'+icon('book')+'<span>매일 말씀 읽기</span></p></div><span class="pill">'+plannedDone.length+' / '+target+'장</span></header><progress class="today-plan-progress" max="'+target+'" value="'+Math.min(plannedDone.length,target)+'" aria-label="오늘의 통독 진행"></progress><div class="today-reading-progress-meta"><span>'+(range?esc(chapterLabel(range.start)+'부터 '+chapterLabel(range.end)+'까지')+' · 하루 '+state.readingGoal+'장':'<button type="button" class="btn" data-action="edit-reading-range">통독 계획 설정</button>')+'</span><strong>'+Math.round(Math.min(plannedDone.length,target)/Math.max(target,1)*100)+'%</strong></div>'+todayPlanBrowser(day,next)+(extra.length?'<p class="today-extra-reading">계획 외 읽기 '+extra.length+'장 완료</p>':'')+(todayPlanMode==='due'?'<div class="today-plan-grid">'+next.map(key=>row(key,false)).join('')+done.map(key=>row(key,true)).join('')+'<button type="button" class="today-add-reading-tile" data-extra-reading-open><span>+</span><strong>오늘 분량 추가</strong></button></div>':'')+(range&&!next.length?'<p class="today-plan-finished">'+(done.length>=state.readingGoal?'오늘의 통독 목표를 마쳤어요.':'계획한 범위를 모두 읽었어요.')+'</p>':'')+'</section>';
+  return '<section class="card today-plan-card" aria-label="통독 계획"><header class="row"><div><p class="eyebrow daily-reading-label">'+icon('book')+'<span>매일 말씀 읽기</span></p></div><span class="pill">'+plannedDone.length+' / '+target+'장</span></header><progress class="today-plan-progress" max="'+target+'" value="'+Math.min(plannedDone.length,target)+'" aria-label="오늘의 통독 진행"></progress><div class="today-reading-progress-meta"><span>'+(range?esc(chapterLabel(range.start)+'부터 '+chapterLabel(range.end)+'까지')+' · 하루 '+state.readingGoal+'장':'하루 '+state.readingGoal+'장')+'</span><strong>'+Math.round(Math.min(plannedDone.length,target)/Math.max(target,1)*100)+'%</strong></div>'+todayPlanBrowser(day,next)+(extra.length?'<p class="today-extra-reading">계획 외 읽기 '+extra.length+'장 완료</p>':'')+(todayPlanMode==='due'?'<div class="today-plan-grid">'+next.map(key=>row(key,false)).join('')+done.map(key=>row(key,true)).join('')+'<button type="button" class="today-add-reading-tile" data-extra-reading-open><span>+</span><strong>오늘 분량 추가</strong></button></div>':'')+(range&&!next.length?'<p class="today-plan-finished">'+(done.length>=state.readingGoal?'오늘의 통독 목표를 마쳤어요.':'계획한 범위를 모두 읽었어요.')+'</p>':'')+'</section>';
 }
 let extraReadingDay='',extraReadingBook='GEN',extraReadingScope='old',extraReadingSelection=new Set();
 function showExtraReading(day=dateKey(),book){
@@ -2033,12 +2033,42 @@ function clearReaderSearchResults() {
   readerSearchPanel.hidden = true;
   readerSearchPanel.innerHTML = '';
 }
-function searchResultRow(key,canSelect,excerpts) {
+const searchGraphemes = new Intl.Segmenter(undefined,{granularity:'grapheme'});
+function highlightedSearchText(text,needle,normalize=searchText,limit=Infinity) {
+  if (!needle) return esc(text.slice(0,limit));
+  let normalized='';
+  const offsets=[];
+  for (const {segment,index} of searchGraphemes.segment(text)) {
+    const part=normalize(segment);
+    normalized+=part;
+    for (let i=0;i<part.length;i++) offsets.push({start:index,end:index+segment.length});
+  }
+  const matches=[];
+  for (let i=normalized.indexOf(needle);i>=0;i=normalized.indexOf(needle,i+needle.length)) {
+    const start=offsets[i].start,end=offsets[i+needle.length-1].end;
+    const previous=matches.at(-1);
+    if (previous && start<previous.end) previous.end=end;
+    else matches.push({start,end});
+  }
+  const first=matches[0];
+  const start=first && Number.isFinite(limit)?Math.max(0,first.start-28):0;
+  const end=Math.min(text.length,Math.max(start+limit,first?.end ?? 0));
+  let result=start?'…':'', cursor=start;
+  for (const match of matches) {
+    if (match.end>end) break;
+    result+=esc(text.slice(cursor,match.start))+'<mark class="search-match">'+esc(text.slice(match.start,match.end))+'</mark>';
+    cursor=match.end;
+  }
+  return result+esc(text.slice(cursor,end))+(end<text.length?'…':'');
+}
+function searchResultRow(key,canSelect,excerpts,query) {
   const title = esc(reference(key));
+  const normalize = excerpts?originalSearchText:searchText;
+  const needle = normalize(query);
   const checkbox = canSelect?'<label class="search-result-check"><input type="checkbox" data-search-select="'+key+'" aria-label="'+
     title+' 선택" '+(selectedSearchVerses.has(key)?'checked':'')+'><span class="search-result-box" aria-hidden="true">'+icon('check')+'</span></label>':'';
   return '<div class="search-result-row"><button type="button" class="record-open search-result" data-search-visit="'+key+'">'+
-    '<strong>'+title+'</strong><span'+(excerpts?' dir="auto"':'')+'>'+esc(excerpts?.get(key) ?? verseText(key))+'</span></button>'+checkbox+'</div>';
+    '<strong>'+highlightedSearchText(reference(key),searchText(query))+'</strong><span'+(excerpts?' dir="auto"':'')+'>'+highlightedSearchText(excerpts?.get(key) ?? verseText(key),needle,normalize,160)+'</span></button>'+checkbox+'</div>';
 }
 function searchToolbar(title,actions) {
   return '<div class="reader-search-toolbar"><div class="search-panel-heading"><span class="search-panel-symbol">'+
@@ -2050,7 +2080,7 @@ function searchTool(action,label,glyph,attributes = '') {
 }
 function readerSearchResults(page = 0,pageSize = bibleSearchPageSize) {
   if (!bibleSearchResults) return '';
-  const {keys,bookStart,excerpts,reference:isReference} = bibleSearchResults;
+  const {keys,bookStart,excerpts,reference:isReference,query=''} = bibleSearchResults;
   const pages = Math.ceil(keys.length/pageSize);
   page = Math.min(page,Math.max(0,pages-1));
   const visible = keys.slice(page*pageSize,(page+1)*pageSize);
@@ -2066,7 +2096,7 @@ function readerSearchResults(page = 0,pageSize = bibleSearchPageSize) {
   const bookLink = bookStart?'<div class="reader-search-book-start"><button type="button" class="search-book-link" data-search-book-start="'+
     bookStart+'"><span class="search-book-symbol">'+icon('book')+'</span><span>'+esc(titles[readRef(bookStart).book])+' 책 열기</span>'+icon('right')+'</button></div>':'';
   return '<section class="reader-search-group">'+searchToolbar('검색 결과',scope+collect)+bookLink+'<div class="reader-search-list">'+
-    (visible.map(key=>searchResultRow(key,!excerpts && !isReference,excerpts)).join('') ||
+    (visible.map(key=>searchResultRow(key,!excerpts && !isReference,excerpts,query)).join('') ||
       '<p class="muted">'+(bookStart?'본문에 일치하는 구절이 없어요.':'검색 결과가 없어요.')+'</p>')+'</div>'+pager+'</section>';
 }
 function fitReaderSearchPage() {
@@ -2093,6 +2123,7 @@ function submitReaderSearch() {
     if(verseText(key)){closeReaderSearch(false,false);visit(key);return;}
   }
   bibleSearchResults = query?(view==='original'?searchOriginal(query):searchBible(state.reader.edition,query)):undefined;
+  if (bibleSearchResults) bibleSearchResults.query=query;
   bibleSearchPageSize = fitReaderSearchPage();
   updateReaderSearch();
 }
@@ -2560,7 +2591,6 @@ function bookChecksOverview(yearLabel,counts) {
       '" aria-pressed="'+(key===trackerScope)+'">'+label+'</button>').join('')+'</div>';
   const groups = trackerScope==='all'?['old','new']:[trackerScope];
   let visited = 0, total = 0;
-  const breakdown = [];
   const list = groups.map(scope=>{
     let groupVisited=0,groupTotal=0;
     const rows = books.filter(([book])=>testamentByBook[book]===scope).map(([book,title])=>{
@@ -2578,17 +2608,10 @@ function bookChecksOverview(yearLabel,counts) {
         '<div class="book-check-mini-bar"><div class="book-check-mini-fill" style="width:'+percent+'%"></div></div>'+
         '</button>';
     });
-    breakdown.push({scope,checked:groupVisited,total:groupTotal});
     return '<section class="card book-check-group"><header class="row book-check-group-header"><h3>'+trackerScopes[scope]+' <small>'+rows.length+'권</small></h3><span class="muted">'+groupVisited+' / '+groupTotal+'장</span></header>'+
       '<div class="book-check-grid">'+rows.join('')+'</div></section>';
   }).join('');
-  const chart = '<section class="card book-check-breakdown"><h3>읽은 장 비율</h3>'+breakdown.map(({scope,checked,total})=>{
-    const percent = (100*checked/total).toFixed(1);
-    return '<div class="book-check-breakdown-row"><span>'+trackerScopes[scope]+'</span>'+
-      '<progress max="'+total+'" value="'+checked+'" aria-label="'+trackerScopes[scope]+' 읽은 장 비율"></progress>'+
-      '<strong>'+percent+'%</strong></div>';
-  }).join('')+'</section>';
-  return tabs+bookChecksProgress(trackerScopes[trackerScope],yearLabel,visited,total)+chart+list;
+  return tabs+bookChecksProgress(trackerScopes[trackerScope],yearLabel,visited,total)+list;
 }
 function bookChecksDetail(book,yearLabel,counts) {
   const chapters = chapterNumbers(book);
@@ -3270,9 +3293,9 @@ function renderPersonalSearch() {
     (isCalendar&&!isAddedThought&&(validDay(day)||['thought','prayer'].includes(type))
       ?'data-calendar-search-day="'+esc(day||'')+'" data-calendar-search-key="'+esc(searchKey)+'"'
       :attribute+'="'+esc(value)+'"')+'>'+
-    '<small class="muted">'+esc(personalSearchTypes[type]+(isAddedThought?' · 덧붙인 생각':'')+' · '+(day ?? personalYearLabel(year)))+'</small>'+
-    (!isAddedThought&&title===personalSearchTypes[type]?'':'<strong>'+esc(title)+'</strong>')+
-    '<span>'+esc((excerpt || body).slice(0,264))+'</span></button></div>';
+    '<small class="muted">'+highlightedSearchText(personalSearchTypes[type]+(isAddedThought?' · 덧붙인 생각':'')+' · '+(day ?? personalYearLabel(year)),query)+'</small>'+
+    (!isAddedThought&&title===personalSearchTypes[type]?'':'<strong>'+highlightedSearchText(title,query)+'</strong>')+
+    '<span>'+highlightedSearchText(excerpt || body,query,searchText,264)+'</span></button></div>';
   }).join('');
   const filterControls = currentScopedType !== 'all'
     ? searchTool('personal-search-year',personalYearLabel(year),'calendar')
@@ -3380,11 +3403,11 @@ function chapterStatistics() {
     const level=count===0?0:count===1?1:count===2?2:count<=4?3:4;
     return '<li class="chapter-stat-day heat-'+level+'" aria-label="'+description+'"'+dayAttributes+'><span>'+label+'</span>'+(count?'<small class="chapter-day-count">'+count+'장</small>':'')+'</li>';
   }).join('');
-  const yearChart='<ul class="chapter-year-bars" aria-label="월별 체크 장 수">'+counts.map(({label,count})=>
-    '<li aria-label="'+label+' '+count+'장" title="'+label+' '+count.toLocaleString('ko-KR')+'장">'+
-    '<div class="chapter-year-track"><span class="chapter-year-fill" style="--level:'+count/max+'"></span>'+
-    (count?'<strong style="--level:'+count/max+'">'+count.toLocaleString('ko-KR')+'</strong>':'')+
-    '</div><span>'+label+'</span></li>').join('')+'</ul>';
+  const yearlyMax=Math.max(1,...counts.map(({count})=>count));
+  const yearChart='<ul class="chapter-year-horizontal" aria-label="월별 체크 장 수">'+counts.map(({label,count})=>
+    '<li class="chapter-year-row"><span>'+label+'</span>'+
+    '<progress max="'+yearlyMax+'" value="'+count+'" aria-label="'+label+' 읽은 장 수 · '+count+'장"></progress>'+
+    '<strong>'+count.toLocaleString('ko-KR')+'장</strong></li>').join('')+'</ul>';
   const chart=week?'<ul class="chapter-stats-week" aria-label="요일별 체크 장 수">'+cells+'</ul>':
     month?'<div class="chapter-stats-weekdays" aria-hidden="true">'+chapterStatsDays.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
       '<ul class="chapter-stats-month" aria-label="날짜별 체크 장 수" style="--start-column:'+(start.getDay()+1)+'">'+cells+'</ul>'+
@@ -3393,7 +3416,7 @@ function chapterStatistics() {
   return '<section class="chapter-stats-section" aria-labelledby="chapter-stats-title"><header class="row chapter-stats-top"><h2 id="chapter-stats-title">성경 통독 통계</h2>'+
     '<div class="chapter-stats-periods" role="group" aria-label="통계 기간">'+Object.entries(chapterStatsPeriods).map(([key,label])=>
       '<button type="button" data-chapter-stats-period="'+key+'" aria-pressed="'+(key===chapterStatsPeriod)+'">'+label+'</button>').join('')+'</div></header>'+
-    '<div class="card chapter-stats"><div class="row chapter-stats-range"><button type="button" class="btn" data-chapter-stats-step="-1" aria-label="이전 기간">'+icon('left')+'</button>'+
+    '<div class="card chapter-stats" data-period="'+chapterStatsPeriod+'"><div class="row chapter-stats-range"><button type="button" class="btn" data-chapter-stats-step="-1" aria-label="이전 기간">'+icon('left')+'</button>'+
     '<div aria-live="polite"><span>'+title+'</span><strong>'+total.toLocaleString('ko-KR')+'<small>장</small></strong></div>'+
     '<button type="button" class="btn" data-chapter-stats-step="1" aria-label="다음 기간" '+(dateKey(end)>today?'disabled':'')+'>'+icon('right')+'</button></div>'+
     chart+(total?'':'<p class="chapter-stats-empty muted">이 기간에 체크한 장이 없어요.</p>')+'</div></section>';
