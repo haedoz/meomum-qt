@@ -5010,6 +5010,7 @@ dialog .reflection-toolbar-slot { top: 0; }
   text-align: start;
 }
 .reading-split-columns :is(.bible-passage,.torah-passage,.split-passage) { padding-inline: 6px !important; }
+.original-literal-verse,
 .bible-passage .verse > .verse-content {
   text-align: justify;
   text-align-last: start;
@@ -5021,7 +5022,7 @@ dialog .reflection-toolbar-slot { top: 0; }
   text-align-last: start;
   word-break: normal;
 }
-:is(.bible-passage .verse > .verse-content,.today-view .today-verse-card .today-quote blockquote):lang(ko) {
+:is(.original-literal-verse,.bible-passage .verse > .verse-content,.today-view .today-verse-card .today-quote blockquote):lang(ko) {
   text-justify: inter-character;
 }
 .verse-memo-line { position: relative; }
