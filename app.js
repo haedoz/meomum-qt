@@ -2426,6 +2426,36 @@ function studyChapterVerses(mode,book,chapter) {
   const source = originalPassageSource(book,chapter);
   return {...source.literalChapters?.[chapter],...source.chapters?.[chapter],...analysis};
 }
+function studyVerseButtons() {
+  return '<div class="study-verse-controls" role="group" aria-label="절 이동">'+
+    '<button type="button" class="btn" data-study-verse-step="-1" aria-label="이전 절">'+icon('triangleLeft')+' 이전 절</button>'+
+    '<button type="button" class="btn" data-study-verse-step="1" aria-label="다음 절">다음 절 '+icon('triangleRight')+'</button></div>';
+}
+function stepStudyVerse(direction) {
+  const location=studySelection[view]?.location;
+  const page=document.scrollingElement;
+  const controls=main.querySelector('.commentary-controls');
+  if (!location || !page || !controls) return;
+  const rows=[...main.querySelectorAll('.commentary-page > [data-reading-verse]')];
+  if (!rows.length) return;
+  const {book,chapter}=location;
+  const arrival=readingArrival;
+  const top=readingTop(view)+9;
+  const stored=arrival?.book===book && arrival.chapter===chapter && Math.abs(arrival.scrollTop-page.scrollTop)<1
+    ? rows.findIndex(row=>Number(row.dataset.readingVerse)===arrival.verse):-1;
+  const visible=stored>=0?stored:rows.findIndex(row=>row.getBoundingClientRect().bottom>top);
+  const current=visible<0?rows.length-1:visible;
+  const row=rows[Math.max(0,Math.min(rows.length-1,current+direction))];
+  const verse=Number(row.dataset.readingVerse);
+  location.verse=verse;
+  const picker=controls.querySelector('[data-action="jump-chapter"]');
+  if (picker) {
+    const label=chapter+'장 '+verse+'절';
+    picker.querySelector('span').textContent=label;
+    picker.setAttribute('aria-label','장·절 이동 · '+label);
+  }
+  showVerseArrival('study-v-'+verse);
+}
 function studyScreen(mode) {
   const original = mode==='original';
   const source = studySource(mode);
@@ -2443,7 +2473,8 @@ function studyScreen(mode) {
   selection.location = {book,chapter,verse};
   return '<div class="reader-controls commentary-controls'+(original?'':' with-commentary-source')+'">'+
       (original?'':readerPickerField('',source.label,'pick-commentary','주석 선택'))+
-      bookPickerField(book,'')+readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동')+'</div>'+
+      bookPickerField(book,'')+readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동')+
+      (Object.entries(studyChapterVerses(mode,book,chapter)).some(([number,text])=>Number(number)>0&&Number(number)<=500&&text)?studyVerseButtons():'')+'</div>'+
     (original && !source?'<div class="original-source-note"><p>단어별 풀이를 보려면 원전분해.sdb 파일을 추가해 주세요.</p>'+
       '<button type="button" class="text-action" data-nav="settings" data-import-link>원어 파일 가져오기 '+icon('arrow')+'</button></div>':'')+
     '<article class="card commentary-page">'+studyPassage(mode,book,chapter,entries)+'</article>';
@@ -4840,6 +4871,7 @@ document.addEventListener('click',async event => {
   if(target.splitLocationBook)return showSplitLocation(target.splitLocationBook);
   if(target.splitLocationPage)return showSplitLocation(button.form.dataset.splitBook,'chapter',Number(target.splitLocationPage));
   if(target.splitLocationChapter)return applySplitLocation(button.form.dataset.splitBook,Number(target.splitLocationChapter));
+  if(['-1','1'].includes(target.studyVerseStep))return stepStudyVerse(Number(target.studyVerseStep));
   if(['-1','1'].includes(target.splitVerseStep))return stepSplitVerse(Number(target.splitVerseStep));
   if(Object.hasOwn(target,'torahSplitOriginal')&&view==='torah'){
     splitAddresses.get(view).edition=torahOriginalSource;
