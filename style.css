@@ -6920,3 +6920,69 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .book-check-breakdown-row progress::-webkit-progress-value { background: var(--accent-ink); border-radius: 999px; }
 .book-check-breakdown-row progress::-moz-progress-bar { background: var(--accent-ink); border-radius: 999px; }
 .book-check-breakdown-row strong { text-align: end; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.note-discussion-preview.prayer-discussion-preview {
+  padding: 0;
+  border: 0;
+}
+.prayer-discussion-preview > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 44%, var(--card));
+}
+.prayer-discussion-preview > button:hover {
+  border-color: color-mix(in srgb, var(--accent-ink) 35%, var(--line));
+}
+.prayer-discussion-preview .prayer-discussion-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--accent-ink);
+}
+.prayer-discussion-preview .prayer-discussion-icon svg { margin: 0; width: 15px; height: 15px; }
+.prayer-discussion-copy { display: grid; gap: 2px; min-width: 0; }
+.prayer-discussion-label { color: var(--ink); font-weight: 630; }
+.prayer-discussion-label small { margin-inline-start: 2px; color: var(--muted); }
+.prayer-discussion-excerpt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-family: var(--font-ko);
+  font-size: .8125rem;
+}
+.prayer-discussion-preview time { white-space: nowrap; font-size: .6875rem; }
+
+#modal .note-thread-context { margin: 0; color: var(--muted); font-size: .8125rem; }
+#modal form[name=prayer-discussion] .note-thread-heading { margin: 0 0 9px; }
+#modal form[name=prayer-discussion] .note-thread-list { display: grid; gap: 8px; }
+#modal form[name=prayer-discussion] .note-thread-list article {
+  gap: 5px;
+  padding: 9px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--card));
+}
+#modal form[name=prayer-discussion] .note-thread-list article > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+}
+#modal form[name=prayer-discussion] .note-thread-list .item-actions { order: 0; margin-inline-start: auto; }
+#modal form[name=prayer-discussion] .note-thread-list time { color: var(--muted); font-variant-numeric: tabular-nums; }
+#modal form[name=prayer-discussion] .note-thread-list p { white-space: pre-wrap; line-height: 1.55; }
+#modal .note-thread-list .note-thread-match {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+  scroll-margin: 12px;
+}

@@ -3221,9 +3221,15 @@ function personalSearchEntries(calendar=false) {
     add('daily',day,reference(note.ref),note.body,'data-edit-daily-note',day);
   }
   for (const item of state.prayers) {
-    const thought = item.kind==='thought';
-    add(thought?'thought':'prayer',item.day,item.title || (thought?'생각 노트':'기도 노트'),
-      [item.body,item.answer,...(item.comments ?? []).map(comment=>comment.body)].filter(Boolean).join('\n'),'data-nav','prayer/'+item.id,undefined,(thought?'thought:':'prayer:')+item.id);
+    const type = item.kind==='thought'?'thought':'prayer';
+    const title = item.title || personalSearchTypes[type];
+    add(type,item.day,title,[item.body,item.answer].filter(Boolean).join('\n'),
+      'data-nav','prayer/'+item.id,undefined,type+':'+item.id);
+    for (const comment of item.comments ?? []) {
+      const created = new Date(comment.created);
+      const day = Number.isNaN(created.getTime())?item.day:dateKey(created);
+      add(type,day,title,comment.body,'data-search-note-thought',item.id+'/'+comment.id);
+    }
   }
   for (const item of state.newYear) {
     add('yearly',item.day,item.title,[item.note,refsText(item.refs)].filter(Boolean).join('\n'),
@@ -3253,16 +3259,18 @@ function renderPersonalSearch() {
   const entries = personalSearchSubmitted ? personalSearchEntries(isCalendar).filter(item=>{
     if (type !== 'all' && item.type !== type) return false;
     if (year !== 'all' && item.year !== year) return false;
+    if (item.attribute==='data-search-note-thought') return Boolean(query && searchText(item.body).includes(query));
     return !query || searchText([item.title,item.body,personalSearchTypes[item.type],item.day ?? '',personalYearLabel(item.year)].join(' ')).includes(query);
   }) : [];
   const rows = entries.map(({type,year,day,title,body,attribute,value,searchKey})=>{
+    const isAddedThought = attribute==='data-search-note-thought';
     const excerpt = query && body.split('\n').find(line=>searchText(line).includes(query));
     return '<div class="search-result-row"><button type="button" class="record-open search-result" data-personal-hit '+
-    (isCalendar&&(validDay(day)||['thought','prayer'].includes(type))
+    (isCalendar&&!isAddedThought&&(validDay(day)||['thought','prayer'].includes(type))
       ?'data-calendar-search-day="'+esc(day||'')+'" data-calendar-search-key="'+esc(searchKey)+'"'
       :attribute+'="'+esc(value)+'"')+'>'+
-    '<small class="muted">'+esc(personalSearchTypes[type]+' · '+(day ?? personalYearLabel(year)))+'</small>'+
-    (title===personalSearchTypes[type]?'':'<strong>'+esc(title)+'</strong>')+
+    '<small class="muted">'+esc(personalSearchTypes[type]+(isAddedThought?' · 덧붙인 생각':'')+' · '+(day ?? personalYearLabel(year)))+'</small>'+
+    (!isAddedThought&&title===personalSearchTypes[type]?'':'<strong>'+esc(title)+'</strong>')+
     '<span>'+esc((excerpt || body).slice(0,264))+'</span></button></div>';
   }).join('');
   const filterControls = currentScopedType !== 'all'
@@ -4886,6 +4894,11 @@ document.addEventListener('click',async event => {
     return;
   }
   if (target.personalFilter) return choosePersonalSearchFilter(target.personalFilter);
+  if (target.searchNoteThought) {
+    const [id,commentId]=target.searchNoteThought.split('/');
+    closeReaderSearch(false,false);
+    return showNoteDiscussion(id,0,'',commentId);
+  }
   if ('calendarSearchKey' in target) return openCalendarSearchResult(target.calendarSearchDay,target.calendarSearchKey);
   if ('personalHit' in target){closeReaderSearch();requestAnimationFrame(()=>{const area=modal.open?modal.querySelector('textarea,.record-text'):main.querySelector('.journal-editor textarea,.torah-note-editor textarea,.record-text,.prayer-record,.post-editor');if(area){area.classList.add('search-arrival-row');setTimeout(()=>area.classList.remove('search-arrival-row'),2600);}});}
   if (target.action==='save-verse-bundle') return saveVerseBundle(button);
@@ -6103,20 +6116,68 @@ function validPrayer(item) {
   return isObject(item) && validId(item.id) && typeof item.title==='string' &&
     typeof item.body==='string' && typeof item.answer==='string' && typeof item.done==='boolean' && (item.day===undefined || validDay(item.day)) && (item.kind===undefined || item.kind==='thought')&&(item.comments===undefined||(Array.isArray(item.comments)&&item.comments.every(validComment)));
 }
-function noteDiscussionPreview(item){const comments=[...(item.comments||[])].sort((a,b)=>b.created.localeCompare(a.created));return '<section class="note-discussion-preview"><button type="button" data-note-discussion="'+item.id+'">'+icon('comment')+'<span>덧붙인 생각</span><small>'+comments.length+'</small>'+icon('right')+'</button>'+(comments.length?'<p>'+esc(comments[0].body)+'</p>':'')+'</section>';}
+function sortedNoteThoughts(item) {
+  return [...(item.comments ?? [])].sort((a,b)=>b.created.localeCompare(a.created));
+}
+function noteDiscussionPreview(item) {
+  const comments=sortedNoteThoughts(item);
+  const latest=comments[0];
+  if (item.kind==='thought') {
+    return '<section class="note-discussion-preview"><button type="button" data-note-discussion="'+item.id+'">'+icon('comment')+
+      '<span>덧붙인 생각</span><small>'+comments.length+'</small>'+icon('right')+'</button>'+
+      (latest?'<p>'+esc(latest.body)+'</p>':'')+'</section>';
+  }
+  const date=latest && new Date(latest.created);
+  return '<section class="note-discussion-preview prayer-discussion-preview"><button type="button" data-note-discussion="'+item.id+'">'+
+    '<span class="prayer-discussion-icon">'+icon('comment')+'</span><span class="prayer-discussion-copy">'+
+    '<span class="prayer-discussion-label">덧붙인 생각 <small>'+comments.length+'</small></span>'+
+    (latest?'<span class="prayer-discussion-excerpt">'+esc(latest.body)+'</span>':'')+'</span>'+
+    (latest?'<time datetime="'+esc(latest.created)+'">'+esc(date.toLocaleDateString('ko-KR',{month:'long',day:'numeric'}))+'</time>':'')+
+    icon('right')+'</button></section>';
+}
 let noteThreadId='',noteThreadPage=0,noteCommentEdit='';
-function showNoteDiscussion(id,page=0,edit=''){
- const item=state.prayers.find(item=>item.id===id);if(!item)return;noteThreadId=id;noteThreadPage=page;noteCommentEdit=edit;
- const comments=[...(item.comments||[])].sort((a,b)=>b.created.localeCompare(a.created)),pages=Math.max(1,Math.ceil(comments.length/5));noteThreadPage=Math.max(0,Math.min(page,pages-1));const editing=comments.find(c=>c.id===edit);
- const prayerDiscussion = item.kind !== 'thought';
- const formName = prayerDiscussion ? 'prayer-discussion' : 'note-discussion';
- const savedHeading = comments.length
-   ? '<h3 class="note-thread-heading">저장된 생각</h3>' : '';
- const body='<div class="note-thread-compose">'+editorField(editing?'생각 수정':'새 생각 쓰기','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+'<div><button type="button" class="btn primary" data-note-comment-save'+(editing?' data-record-icon aria-label="수정 저장" title="수정 저장"':'')+'>'+(editing?icon('check'):'등록')+'</button></div></div>'+savedHeading+'<div class="note-thread-list">'+comments.slice(noteThreadPage*5,noteThreadPage*5+5).map(comment=>'<article><header><time>'+esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions"><button type="button" class="text-action" data-note-comment-edit="'+comment.id+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button><button type="button" class="text-action destructive" data-note-comment-delete="'+comment.id+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></div></header><p>'+esc(comment.body)+'</p></article>').join('')+'</div>'+(pages>1?'<nav class="note-thread-pages"><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button><span>'+(noteThreadPage+1)+' / '+pages+'</span><button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
- const existing=modal.querySelector('form[name=prayer-discussion]');
- if(formName==='prayer-discussion'&&modal.open&&existing){existing.innerHTML=existing.firstElementChild.outerHTML+body;}
- else dialog(item.kind==='thought'?'생각에 덧붙이기':'기도하며 남긴 생각',body,formName);
- resizeWriting(modal.querySelector('textarea'));
+const noteThreadPageSize=5;
+function showNoteDiscussion(id,page=0,edit='',selected='') {
+  const item=state.prayers.find(item=>item.id===id);
+  if (!item) return;
+  const comments=sortedNoteThoughts(item);
+  const selectionIndex=comments.findIndex(comment=>comment.id===selected);
+  const pages=Math.max(1,Math.ceil(comments.length/noteThreadPageSize));
+  noteThreadId=id;
+  noteCommentEdit=edit;
+  noteThreadPage=selectionIndex>=0?Math.floor(selectionIndex/noteThreadPageSize):Math.max(0,Math.min(page,pages-1));
+  const editing=comments.find(comment=>comment.id===edit);
+  const prayerDiscussion=item.kind!=='thought';
+  const formName=prayerDiscussion?'prayer-discussion':'note-discussion';
+  const start=noteThreadPage*noteThreadPageSize;
+  const rows=comments.slice(start,start+noteThreadPageSize).map(comment=>
+    '<article data-note-thought-id="'+esc(comment.id)+'" tabindex="-1"><header><time datetime="'+esc(comment.created)+'">'+
+    esc(new Date(comment.created).toLocaleString('ko-KR'))+'</time><div class="item-actions">'+
+    '<button type="button" class="text-action" data-note-comment-edit="'+esc(comment.id)+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>'+
+    '<button type="button" class="text-action destructive" data-note-comment-delete="'+esc(comment.id)+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button>'+
+    '</div></header><p>'+esc(comment.body)+'</p></article>').join('');
+  const body=(selectionIndex>=0?'<p class="note-thread-context">'+esc(item.title || personalSearchTypes[prayerDiscussion?'prayer':'thought'])+'</p>':'')+
+    '<div class="note-thread-compose">'+editorField(editing?'생각 수정':'새 생각 쓰기','body',editing?.body||'','textarea','rows="3" placeholder="이후에 떠오른 생각을 적어보세요."')+
+    '<div><button type="button" class="btn primary" data-note-comment-save'+(editing?' data-record-icon aria-label="수정 저장" title="수정 저장"':'')+'>'+
+    (editing?icon('check'):'등록')+'</button></div></div>'+
+    (rows?'<section class="note-thread-saved"><h3 class="note-thread-heading">덧붙인 생각</h3><div class="note-thread-list">'+rows+'</div></section>':'')+
+    (pages>1?'<nav class="note-thread-pages" aria-label="덧붙인 생각 페이지">'+
+      '<button type="button" class="btn" data-note-thread-page="'+(noteThreadPage-1)+'" aria-label="이전 페이지" '+(!noteThreadPage?'disabled':'')+'>'+icon('left')+'</button>'+
+      '<span>'+(noteThreadPage+1)+' / '+pages+'</span>'+
+      '<button type="button" class="btn" data-note-thread-page="'+(noteThreadPage+1)+'" aria-label="다음 페이지" '+(noteThreadPage===pages-1?'disabled':'')+'>'+icon('right')+'</button></nav>':'');
+  const existing=modal.querySelector('form[name=prayer-discussion]');
+  if (prayerDiscussion && modal.open && existing) {
+    existing.innerHTML=existing.firstElementChild.outerHTML+body;
+  } else {
+    dialog(prayerDiscussion?'덧붙인 생각':'생각에 덧붙이기',body,formName);
+  }
+  resizeWriting(modal.querySelector('textarea'));
+  if (selectionIndex>=0) {
+    const row=[...modal.querySelectorAll('[data-note-thought-id]')].find(row=>row.dataset.noteThoughtId===selected);
+    row?.classList.add('note-thread-match');
+    row?.focus({preventScroll:true});
+    row?.scrollIntoView({block:'nearest'});
+  }
 }
 async function saveNoteComment(button){if(button.disabled)return;const item=state.prayers.find(item=>item.id===noteThreadId);if(!item)return;const previous=structuredClone(item.comments||[]);if(button.dataset.noteCommentDelete){if(!await requestRemoval('덧붙인 생각 삭제','이 글을 삭제할까요?'))return;item.comments=(item.comments||[]).filter(c=>c.id!==button.dataset.noteCommentDelete);}else{const body=modal.querySelector('textarea').value.trim();if(!body)return notify('내용을 입력해 주세요.');if(noteCommentEdit)item.comments=item.comments.map(c=>c.id===noteCommentEdit?{...c,body}:c);else(item.comments??=[]).push({id:newId(),body,created:new Date().toISOString()});}button.disabled=true;if(!await save()){item.comments=previous;button.disabled=false;return;}render();showNoteDiscussion(item.id,0);}
 let prayerCommentPointerAt=0;
