@@ -6660,6 +6660,39 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   white-space: pre-wrap;
 }
 
+/* A single reading column for the detailed word analysis. */
+.original-breakdown { margin-block-start: 14px; }
+.original-breakdown > .original-caption { margin: 0 2px 7px; }
+.original-breakdown-list { display: grid; gap: 6px; min-width: 0; }
+.original-breakdown .original-word {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 8px clamp(9px, 2vw, 14px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.original-breakdown .original-word-head { column-gap: 9px; }
+.original-breakdown .original-word-head > .original-gloss { font-weight: 600; }
+.original-breakdown .original-grammar {
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.original-breakdown .original-lemma {
+  margin-block-start: 3px;
+  padding-block-start: 4px;
+  border-block-start: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  color: var(--muted);
+  font-size: .86em;
+  line-height: 1.55;
+}
+.original-breakdown .original-lemma .original-code {
+  border-color: transparent;
+  border-radius: 7px;
+}
+
 .original-body .original-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:transparent;border:0;border-radius:0}
 .original-body .original-overview-word{background:var(--card);border:1px solid var(--line);border-radius:7px}
 

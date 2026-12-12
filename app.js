@@ -2340,7 +2340,8 @@ function originalVerseReading(body,verse,source,chapter) {
     : '';
   return '<div class="original-body">'+original+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
-    (breakdown?'<h4 class="original-caption">단어별 풀이</h4>'+breakdown:'')+'</div>';
+    (breakdown?'<section class="original-breakdown"><h4 class="original-caption">단어별 풀이</h4>'+
+      '<div class="original-breakdown-list">'+breakdown+'</div></section>':'')+'</div>';
 }
 let dictionaryTrail=[];
 function restoreDictionaryParent(){
