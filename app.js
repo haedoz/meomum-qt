@@ -240,7 +240,7 @@ let bibleSearchScope = 'all';
 let bibleSearchResults, bibleSearchPage = 0, bibleSearchPageSize = 1;
 const searchScopeLabels = {all:'전체 성경',old:'구약',new:'신약'};
 const personalSearchTypes = {all:'모든 종류',journal:'QT 묵상',daily:'말씀 묵상',thought:'생각 노트',
-  torah:'토라포션 묵상',prayer:'기도 노트',yearly:'새해 말씀',mark:'구절 메모·표시',bundle:'구절 모음'};
+  torah:'토라포션 묵상',prayer:'기도 노트',yearly:'새해 말씀',mark:'구절 메모·표시',bundle:'구절 모음',chapter:'묵상 체크'};
 const personalSearchFilters = {type:'all',year:'all'};
 let personalSearchSubmitted = false;
 const selectedSearchVerses = new Set();
@@ -1202,7 +1202,7 @@ function todayThoughts(day){
 function todayPlan(day=dateKey()) {
   const canon=canonChapters(),progress=readingProgress(canon,'',day),planned=planChapters(canon,state.readingRange);
   const scope=planned.length?planned:canon,checked=checkedChaptersOn(day);
-  const queue=state.readingRange?scope.filter(key=>!progress.counts.has(key)):progress.remaining;
+  const queue=state.readingRange?scope.filter(key=>!progress.counts.has(key)):[];
   const assigned=[...new Set([...queue.slice(0,state.readingGoal),...(state.readingExtras?.[day]||[]).filter(validChapter)])],next=assigned.filter(key=>!checked.has(key));
   const done=[...checked].filter(validChapter),plannedDone=assigned.filter(key=>checked.has(key));
   return {assigned,next,done,plannedDone,extra:done.filter(key=>!assigned.includes(key))};
@@ -1228,7 +1228,7 @@ function todayPlanCard(day){
   const {assigned,done,next,plannedDone,extra}=todayPlan(day),fromJournal=new Set();const target=assigned.length||state.readingGoal;
   const row=(key,complete)=>'<div class="today-plan-row '+(complete?'is-complete':'')+'"><button type="button" class="today-plan-open" data-open-chapter="'+key+'"><span>'+icon('book')+'</span><span><strong>'+esc(chapterLabel(key))+'</strong><small>'+(complete?'오늘 읽은 말씀':'본문으로 이동')+'</small></span>'+icon('right')+'</button><button type="button" class="today-plan-check" data-check-chapter="'+key+'" aria-pressed="'+complete+'" aria-label="'+esc(chapterLabel(key))+' '+(complete?'완료 체크 해제':'완료 체크')+'" '+(fromJournal.has(key)?'disabled':'')+'>'+icon('check')+'<span>'+(complete?'완료':'체크')+'</span></button></div>';
   const range=state.readingRange;
-  return '<section class="card today-plan-card" aria-label="통독 계획"><header class="row"><div><p class="eyebrow daily-reading-label">'+icon('book')+'<span>매일 말씀 읽기</span></p></div><span class="pill">'+plannedDone.length+' / '+target+'장</span></header><progress class="today-plan-progress" max="'+target+'" value="'+Math.min(plannedDone.length,target)+'" aria-label="오늘의 통독 진행"></progress><div class="today-reading-progress-meta"><span>'+(range?esc(chapterLabel(range.start)+'부터 '+chapterLabel(range.end)+'까지'):'성경 전체 순서')+' · 하루 '+state.readingGoal+'장</span><strong>'+Math.round(Math.min(plannedDone.length,target)/Math.max(target,1)*100)+'%</strong></div>'+todayPlanBrowser(day,next)+(extra.length?'<p class="today-extra-reading">계획 외 읽기 '+extra.length+'장 완료</p>':'')+(todayPlanMode==='due'?'<div class="today-plan-grid">'+next.map(key=>row(key,false)).join('')+done.map(key=>row(key,true)).join('')+'<button type="button" class="today-add-reading-tile" data-extra-reading-open><span>+</span><strong>오늘 분량 추가</strong></button></div>':'')+(!next.length?'<p class="today-plan-finished">'+(done.length>=state.readingGoal?'오늘의 통독 목표를 마쳤어요.':'계획한 범위를 모두 읽었어요.')+'</p>':'')+'</section>';
+  return '<section class="card today-plan-card" aria-label="통독 계획"><header class="row"><div><p class="eyebrow daily-reading-label">'+icon('book')+'<span>매일 말씀 읽기</span></p></div><span class="pill">'+plannedDone.length+' / '+target+'장</span></header><progress class="today-plan-progress" max="'+target+'" value="'+Math.min(plannedDone.length,target)+'" aria-label="오늘의 통독 진행"></progress><div class="today-reading-progress-meta"><span>'+(range?esc(chapterLabel(range.start)+'부터 '+chapterLabel(range.end)+'까지')+' · 하루 '+state.readingGoal+'장':'<button type="button" class="btn" data-action="edit-reading-range">통독 계획 설정</button>')+'</span><strong>'+Math.round(Math.min(plannedDone.length,target)/Math.max(target,1)*100)+'%</strong></div>'+todayPlanBrowser(day,next)+(extra.length?'<p class="today-extra-reading">계획 외 읽기 '+extra.length+'장 완료</p>':'')+(todayPlanMode==='due'?'<div class="today-plan-grid">'+next.map(key=>row(key,false)).join('')+done.map(key=>row(key,true)).join('')+'<button type="button" class="today-add-reading-tile" data-extra-reading-open><span>+</span><strong>오늘 분량 추가</strong></button></div>':'')+(range&&!next.length?'<p class="today-plan-finished">'+(done.length>=state.readingGoal?'오늘의 통독 목표를 마쳤어요.':'계획한 범위를 모두 읽었어요.')+'</p>':'')+'</section>';
 }
 let extraReadingDay='',extraReadingBook='GEN',extraReadingScope='old',extraReadingSelection=new Set();
 function showExtraReading(day=dateKey(),book){
@@ -1247,8 +1247,9 @@ function todayReadingScreen() {
   const day=dateKey(),{done,next}=todayPlan(day);
   const row=(key,complete)=>'<button type="button" class="today-reading-row" data-open-chapter="'+key+'"><span class="today-reading-symbol">'+icon(complete?'check':'book')+'</span><span><strong>'+esc(chapterLabel(key))+'</strong><small>'+(complete?'오늘 묵상 완료':'읽고 묵상하기')+'</small></span>'+icon('right')+'</button>';
   return heading('TODAY’S READING','오늘의 묵상',longDate(day))+
-    '<section class="card today-reading-list"><div class="row"><h2>오늘 읽을 말씀</h2><span class="pill">'+done.length+' / '+state.readingGoal+'장</span></div><p class="muted">'+(state.readingRange?'설정한 통독 범위':'성경 순서')+'와 하루 '+state.readingGoal+'장 목표에 맞춘 분량이에요.</p>'+
-    (next.length?next.map(key=>row(key,false)).join(''):'<p class="today-reading-finished">'+(done.length>=state.readingGoal?'오늘 목표를 마쳤어요.':'설정한 범위의 읽을 분량을 모두 마쳤어요.')+'</p>')+'</section>'+
+    (!state.readingRange?'<section class="card today-reading-list"><h2>오늘 읽을 말씀</h2><button type="button" class="btn primary" data-action="edit-reading-range">통독 계획 설정</button></section>':'')+
+    (state.readingRange||next.length?'<section class="card today-reading-list"><div class="row"><h2>오늘 읽을 말씀</h2><span class="pill">'+done.length+' / '+state.readingGoal+'장</span></div><p class="muted">'+(state.readingRange?'설정한 통독 범위':'성경 순서')+'와 하루 '+state.readingGoal+'장 목표에 맞춘 분량이에요.</p>'+
+    (next.length?next.map(key=>row(key,false)).join(''):'<p class="today-reading-finished">'+(done.length>=state.readingGoal?'오늘 목표를 마쳤어요.':'설정한 범위의 읽을 분량을 모두 마쳤어요.')+'</p>')+'</section>':'')+
     (done.length?'<section class="card today-reading-list"><h2>오늘 묵상한 말씀</h2>'+done.map(key=>row(key,true)).join('')+'</section>':'');
 }
 const dailyRecordViews={today:{filter:'묵상',page:0},calendar:{filter:'묵상',page:0}};
@@ -1259,16 +1260,23 @@ function todayRecordContent(item){
 function todayRecords(day,calendar=false){
  const recordView=dailyRecordViews[calendar?'calendar':'today'];
  if(calendar&&recordView.day!==day){recordView.day=day;recordView.page=0;}
- const groups=new Map();const add=(type,symbol,title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format,extra='')=>{if(!groups.has(type))groups.set(type,{symbol,items:[]});groups.get(type).items.push({title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format,extra});};
+ const groups=new Map();const add=(type,symbol,title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format,extra='',searchKey='')=>{if(!groups.has(type))groups.set(type,{symbol,items:[]});groups.get(type).items.push({title,body,attributes,editAttributes,deleteAttributes,appearance,passages,format,extra,searchKey});};
  for(const row of recordRows().filter(row=>row.day===day)){
   const {key,mark,journalDay,noteKey}=row;
-  if(mark.torah)add('토라포션','book',torahDays[day]?.name||'토라포션',mark.journalReflection||'','data-nav="torah/'+day+'"','data-edit-torah-page="'+day+'"','data-delete-torah="'+day+'"',undefined,undefined,mark.reflectionFormat);
-  else if(mark.journal){const [date,id]=journalDay.split('/'),journalAttrs='="'+date+'" data-journal-note="'+(id||'')+'"';add('묵상 노트','comment',mark.journalTitle||'나의 묵상',mark.journalReflection||'','data-nav="'+journalRoute(date,id||'')+'"','data-edit-journal'+journalAttrs,'data-delete-journal'+journalAttrs,undefined,undefined,mark.reflectionFormat,calendar?devotionCommentSummary(journalEntry(date,id||'').comments):'');}
-  else if(mark.note)add('구절 메모','edit',selectionReference(key,row.verses),mark.note,'data-edit-verse-note="'+noteKey+'"','data-edit-verse-note="'+noteKey+'"','data-delete-note="'+noteKey+'"',undefined,undefined,mark.noteFormat);
-  else if(verseMark(mark)){const token=historyActionKey(row),appearance=verseMark(mark);add(appearance.style==='fill'?'형광펜':'밑줄','marker',selectionReference(key,row.verses),recordPassage(key,row.verses).map(([,body])=>body).join(' '),'data-visit="'+key+'"','data-edit-record-color="'+token+'"','data-delete-highlight="'+token+'"',appearance,recordPassage(key,row.verses));}
+  if(mark.torah)add('토라포션','book',torahDays[day]?.name||'토라포션',mark.journalReflection||'','data-nav="torah/'+day+'"','data-edit-torah-page="'+day+'"','data-delete-torah="'+day+'"',undefined,undefined,mark.reflectionFormat,'','torah:'+day);
+  else if(mark.journal){const [date,id]=journalDay.split('/'),journalAttrs='="'+date+'" data-journal-note="'+(id||'')+'"';add('묵상 노트','comment',mark.journalTitle||'나의 묵상',mark.journalReflection||'','data-nav="'+journalRoute(date,id||'')+'"','data-edit-journal'+journalAttrs,'data-delete-journal'+journalAttrs,undefined,undefined,mark.reflectionFormat,calendar?devotionCommentSummary(journalEntry(date,id||'').comments):'','journal:'+journalRoute(date,id||''));}
+  else if(mark.note)add('구절 메모','edit',selectionReference(key,row.verses),mark.note,'data-edit-verse-note="'+noteKey+'"','data-edit-verse-note="'+noteKey+'"','data-delete-note="'+noteKey+'"',undefined,undefined,mark.noteFormat,'','mark:'+noteKey);
+  else if(verseMark(mark)){const token=historyActionKey(row),appearance=verseMark(mark);add(appearance.style==='fill'?'형광펜':'밑줄','marker',selectionReference(key,row.verses),recordPassage(key,row.verses).map(([,body])=>body).join(' '),'data-visit="'+key+'"','data-edit-record-color="'+token+'"','data-delete-highlight="'+token+'"',appearance,recordPassage(key,row.verses),undefined,'','mark:'+token);}
  }
- for(const item of state.prayers.filter(item=>item.day===day))add(item.kind==='thought'?'생각 노트':'기도 노트',item.kind==='thought'?'thoughtBulb':'prayer',item.kind==='thought'?'남긴 생각':item.title,item.body,'data-prayer="'+item.id+'"','data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"',undefined,undefined,item.bodyFormat,calendar&&item.answer?'<div class="calendar-record-response"><small>응답 기록</small>'+(noteRichBody(item.answer,item.answerFormat)||calendarText(item.answer))+'</div>':'');
- if(state.dailyNotes[day]?.body)add('묵상 노트','comment','말씀 묵상',state.dailyNotes[day].body,'data-edit-daily-note="'+day+'"','data-edit-daily-note="'+day+'"','data-delete-daily-note="'+day+'"');
+ for(const item of state.prayers.filter(item=>item.day===day))add(item.kind==='thought'?'생각 노트':'기도 노트',item.kind==='thought'?'thoughtBulb':'prayer',item.kind==='thought'?'남긴 생각':item.title,item.body,'data-prayer="'+item.id+'"','data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"',undefined,undefined,item.bodyFormat,calendar&&item.answer?'<div class="calendar-record-response"><small>응답 기록</small>'+(noteRichBody(item.answer,item.answerFormat)||calendarText(item.answer))+'</div>':'',(item.kind==='thought'?'thought:':'prayer:')+item.id);
+ if(state.dailyNotes[day]?.body)add('묵상 노트','comment','말씀 묵상',state.dailyNotes[day].body,'data-edit-daily-note="'+day+'"','data-edit-daily-note="'+day+'"','data-delete-daily-note="'+day+'"',undefined,undefined,undefined,'','daily:'+day);
+ if(calendar){
+   for(const item of state.newYear.filter(item=>item.day===day))
+     add('새해 말씀','yearVerse',item.title,item.note,'data-year-edit="'+esc(item.id)+'"','','',undefined,undefined,undefined,'','yearly:'+item.id);
+   for(const bundle of state.verseBundles.filter(item=>item.day===day&&item.verses.length))
+     add('구절 모음','book',reference(bundle.verses[0].ref),bundle.verses.map(verse=>verse.body).join('\n'),
+       'data-open-verse-bundle="'+esc(bundle.id)+'"','','',undefined,undefined,undefined,'','bundle:'+bundle.id);
+ }
  const total=[...groups.values()].reduce((sum,group)=>sum+group.items.length,0);
  const categories=[['묵상','comment'],['토라포션','book'],['생각','thoughtBulb'],['기도','prayer'],['기타','recordExtras']];
  const categoryOf=type=>({'묵상 노트':'묵상','토라포션':'토라포션','생각 노트':'생각','기도 노트':'기도'}[type]||'기타');
@@ -1276,15 +1284,18 @@ function todayRecords(day,calendar=false){
  const chapters=calendar?[...checkedChaptersOn(day)]:[];
  const types=categories.filter(([type])=>(type==='묵상'&&chapters.length)||allRows.some(item=>item.category===type));
  if(!types.some(([type])=>type===recordView.filter)){recordView.filter=types[0]?.[0]||'묵상';recordView.page=0;}
+ const found=calendar&&allRows.find(item=>item.searchKey===calendarSearchKey);
+ if(found)recordView.filter=found.category;
  const chapterChecks=chapters.length&&recordView.filter==='묵상'
-  ?calendarDetail('check','묵상 체크',chapters.length+'장','<div class="calendar-chapter-grid">'+chapters.map(key=>'<button type="button" class="calendar-chapter-pill" data-open-chapter="'+key+'"><span class="chapter-check-mark">'+icon('book')+'</span><strong>'+esc(chapterLabel(key))+'</strong>'+icon('right')+'</button>').join('')+'</div>')
+  ?calendarDetail('check','묵상 체크',chapters.length+'장','<div class="calendar-chapter-grid">'+chapters.map(key=>'<button type="button" class="calendar-chapter-pill" data-calendar-record="chapter:'+esc(key)+'" data-open-chapter="'+key+'"><span class="chapter-check-mark">'+icon('book')+'</span><strong>'+esc(chapterLabel(key))+'</strong>'+icon('right')+'</button>').join('')+'</div>')
   :'';
  const rows=allRows.filter(item=>item.category===recordView.filter);
+ if(found)recordView.page=Math.floor(rows.indexOf(found)/5);
  const pages=Math.max(1,Math.ceil(rows.length/5));recordView.page=Math.min(recordView.page,pages-1);
  return '<section class="today-records today-records-refined" data-daily-record-view="'+(calendar?'calendar':'today')+'"'+(calendar?' aria-label="선택한 날짜의 기록"':'')+'>'+
    (calendar?'<hr class="calendar-record-divider">':'<header class="row"><h2>오늘의 기록</h2><span>'+total+'건</span></header>')+(types.length?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(recordView.filter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(recordView.page*5,recordView.page*5+5).map(item=>{
    const rich = noteRichBody(item.body,item.format);
-   return '<article class="today-record-entry" data-record-category="'+item.category+'"><button type="button" class="today-record-item" '+item.attributes+'>'+
+   return '<article class="today-record-entry" data-record-category="'+item.category+'"'+(calendar?' data-calendar-record="'+esc(item.searchKey)+'"':'')+'><button type="button" class="today-record-item" '+item.attributes+'>'+
      '<span class="today-record-heading"><strong><span class="today-record-symbol">'+icon(item.symbol)+'</span><span>'+esc(item.title)+'</span></strong>'+
      '<span class="today-record-label" data-record-category="'+item.category+'" data-record-type="'+item.type+'">'+
      (item.appearance?'<i class="today-marker-swatch" style="--record-marker:'+item.appearance.color+'"></i>':'')+item.type+'</span></span>'+icon('right')+'</button>'+
@@ -2513,7 +2524,7 @@ function readingScreen() {
     '<div class="row reading-count"><strong>'+progress+' <small>/ '+canon.length+'장</small></strong><span>'+percent+'%</span></div>'+
     '<progress max="'+Math.max(1,canon.length)+'" value="'+progress+'" aria-label="현재 일독 진행률"></progress>'+
     '<p class="muted">직접 체크한 장만 집계해요. 같은 장은 하루 한 번 기록돼요.</p></section>'+
-    readingPlan(canon,counts,remaining,today);
+    readingPlan(canon,counts,today);
 }
 function trackerYears() {
   return [...new Set([dateKey(),...Object.keys(state.chapterLog),
@@ -2586,11 +2597,11 @@ function bookChecksDetail(book,yearLabel,counts) {
     (!visited?'<p class="muted" style="margin-bottom:12px;">이 기간에 아직 체크한 장이 없어요. 장을 누르면 해당 본문으로 바로 이동해요.</p>':'<p class="muted" style="margin-bottom:12px;">장을 누르면 성경 본문으로 이동해요. 완독한 장은 체크 표시돼요.</p>')+
     '<div class="chapter-grid">'+chapterButtons+'</div></section>';
 }
-function readingPlan(canon,counts,remaining,today) {
+function readingPlan(canon,counts,today) {
   const planned = planChapters(canon,state.readingRange);
   const scope = planned.length ? planned : canon;
   const range = state.readingRange;
-  const queue = range ? scope.filter(key=>!counts.has(key)) : remaining;
+  const queue = range ? scope.filter(key=>!counts.has(key)) : [];
   const checkedToday = scope.filter(key=>today.has(key)).length;
   const goal = state.readingGoal, slots = Math.max(0,goal-checkedToday);
   const suggestions = queue.slice(0,slots).map(key=>
@@ -2628,6 +2639,10 @@ function readingPlan(canon,counts,remaining,today) {
       '</article>';
   }).join('');
 
+  const historySection=historyList?'<div class="section-head"><h2>지난 통독 기록</h2></div><div class="reading-history-group">'+historyList+'</div>':'';
+  if(!range)return '<section class="card reading-plan"><div class="row"><h2>'+icon('book')+' 나의 통독 계획</h2></div>'+
+    '<div class="plan-scope row"><div><strong>통독 계획을 설정해 주세요.</strong><p class="muted">시작할 말씀과 하루 읽을 분량을 선택할 수 있어요.</p></div>'+
+    '<button type="button" class="btn primary" data-action="edit-reading-range">계획 설정</button></div></section>'+historySection;
   return '<section class="card reading-plan"><div class="row"><h2>'+icon('book')+' 나의 통독 계획</h2><span class="reading-badge">오늘 '+checkedToday+'장 체크</span></div>'+
     '<div class="plan-scope row"><div><strong>'+label+'</strong><p class="muted">진행 '+progress+' / '+scope.length+'장 ('+percent+'%)</p></div><button class="btn" data-action="edit-reading-range">계획 설정</button></div>'+
     periodMeta +
@@ -2635,9 +2650,7 @@ function readingPlan(canon,counts,remaining,today) {
     '<div class="plan-management"><p class="reading-goal-summary muted">하루 '+goal+'장</p><div class="plan-management-actions"><button type="button" class="btn" data-pause-plan>'+icon('book')+' 잠시 보관</button><button type="button" class="btn" data-action="archive-reading-plan">'+icon('check')+' 완료 후 보관</button></div></div>'+
     (suggestions?'<section class="reading-suggestions"><h3>'+icon('book')+' 이어 읽을 말씀</h3><div class="reading-suggestion-grid">'+suggestions+'</div></section>':
       '<p class="muted">'+(slots?'성경 본문을 불러오면 추천 장을 볼 수 있어요.':'오늘 목표를 채웠어요.')+'</p>')+'</section>'+
-    (historyList ?
-      '<div class="section-head"><h2>지난 통독 기록</h2></div>'+
-      '<div class="reading-history-group">'+historyList+'</div>' : '');
+    historySection;
 }
 function rangeFields(side,key){
  const [book,chapter]=key.split('/');return '<section class="range-choice" data-range-side="'+side+'"><h3>'+side+' 말씀</h3><input type="hidden" data-range-book="'+side+'" value="'+book+'"><input type="hidden" data-range-chapter="'+side+'" value="'+chapter+'"><div class="range-choice-triggers"><button type="button" data-range-open="book">'+esc(titles[book])+icon('down')+'</button><button type="button" data-range-open="chapter">'+chapter+'장'+icon('down')+'</button></div><div class="range-inline-picker" hidden></div></section>';
@@ -2833,7 +2846,7 @@ function calendarItemActions(edit,remove) {
 }
 function calendarPrayer(prayer) {
   const thought = prayer.kind==='thought';
-  return '<article class="day-detail-item calendar-note-card tappable-card">'+cardHit(thought?'생각 기록 열기':'기도 기록 열기','data-nav="prayer/'+prayer.id+'"')+
+  return '<article class="day-detail-item calendar-note-card tappable-card" data-calendar-record="'+(thought?'thought:':'prayer:')+esc(prayer.id)+'">'+cardHit(thought?'생각 기록 열기':'기도 기록 열기','data-nav="prayer/'+prayer.id+'"')+
     (thought?thoughtCopy(prayer):'<strong>'+esc(prayer.title)+'</strong>'+(noteRichBody(prayer.body,prayer.bodyFormat)||calendarText(prayer.body))+
       (prayer.answer?'<span class="muted">응답 기록</span>'+(noteRichBody(prayer.answer,prayer.answerFormat)||calendarText(prayer.answer)):''))+
     calendarItemActions('data-prayer="'+prayer.id+'"','data-delete-prayer="'+prayer.id+'"')+'</article>';
@@ -3133,37 +3146,43 @@ function showRecordPeriod(year){
   const months=new Set(rows.filter(row=>row.day?.startsWith(year+'-')).map(row=>row.day.slice(0,7)));
   dialog('기록 기간','<div class="record-period-picker"><p class="muted">연도를 고르고 전체 또는 원하는 월을 선택하세요.</p><div class="record-period-years">'+years.map(id=>'<button type="button" data-record-period-year="'+id+'" aria-pressed="'+(id===year)+'">'+id+'년</button>').join('')+'</div><div class="record-period-months"><button type="button" class="period-year-all" data-record-period-value="'+year+'" aria-pressed="'+(recordSelection.year===year&&!recordSelection.month)+'">'+year+'년 전체</button>'+Array.from({length:12},(_,i)=>{const value=year+'-'+String(i+1).padStart(2,'0');return '<button type="button" data-record-period-value="'+value+'" '+(!months.has(value)?'disabled':'')+' aria-pressed="'+(recordSelection.month===value)+'">'+(i+1)+'월</button>';}).join('')+'</div><button type="button" class="period-all" data-record-period-value="">전체 기간 보기</button></div>');
 }
-function personalSearchEntries() {
+let calendarSearchKey;
+function personalSearchEntries(calendar=false) {
   const entries = [];
-  const add = (type,day,title,body,attribute,value,year = day?.slice(0,4))=>
-    entries.push({type,day,year:year || 'undated',title,body,attribute,value});
+  const add = (type,day,title,body,attribute,value,year = day?.slice(0,4), searchKey=type+':'+value)=>
+    entries.push({type,day,year:year || 'undated',title,body,attribute,value,searchKey});
   const refsText = refs=>refs.map(ref=>reference(ref)+' '+verseText(ref)).join('\n');
   for (const [day,entry,noteId] of allJournalEntries()) {
     if (hasJournalContent(entry)) add('journal',day,entry.title || 'QT 묵상',
       [entry.reflection,refsText(entry.verses),...(entry.comments ?? []).map(comment=>comment.body)].filter(Boolean).join('\n'),
       'data-nav',journalRoute(day,noteId));
   }
-  for(const [day,note] of Object.entries(state.torahNotes)){if(torahNoteExists(day))add('torah',day,torahDays[day]?.name||'토라포션',note.body,'data-nav','torah/'+day);}
+  for(const [day,note] of Object.entries(state.torahNotes)){if(torahNoteExists(day))add('torah',day,torahDays[day]?.name||'토라포션',note.body||'','data-nav','torah/'+day,undefined,'torah:'+day);}
   for (const [day,note] of Object.entries(state.dailyNotes)) {
     add('daily',day,reference(note.ref),note.body,'data-edit-daily-note',day);
   }
   for (const item of state.prayers) {
     const thought = item.kind==='thought';
-    add(thought?'thought':'prayer',item.day,item.title || '생각 노트',
-      [item.body,item.answer].filter(Boolean).join('\n'),'data-nav','prayer/'+item.id);
+    add(thought?'thought':'prayer',item.day,item.title || (thought?'생각 노트':'기도 노트'),
+      [item.body,item.answer].filter(Boolean).join('\n'),'data-nav','prayer/'+item.id,undefined,(thought?'thought:':'prayer:')+item.id);
   }
   for (const item of state.newYear) {
     add('yearly',item.day,item.title,[item.note,refsText(item.refs)].filter(Boolean).join('\n'),
       'data-year-edit',item.id,String(item.year));
   }
   for (const row of recordRows()) {
+    if(calendar&&row.mark.journal)continue;
     add('mark',row.day,selectionReference(row.key,row.verses),
       [row.mark.note,...recordPassage(row.key,row.verses).map(([,body])=>body)].filter(Boolean).join('\n'),
-      row.noteKey?'data-edit-verse-note':'data-visit',row.noteKey ?? row.key);
+      row.noteKey?'data-edit-verse-note':'data-visit',row.noteKey ?? row.key,undefined,'mark:'+(row.noteKey??historyActionKey(row)));
   }
   for (const bundle of state.verseBundles) {
     add('bundle',bundle.day,reference(bundle.verses[0].ref)+' 외 '+bundle.verses.length+'구절',
       bundle.verses.map(verse=>reference(verse.ref)+' '+verse.body).join('\n'),'data-open-verse-bundle',bundle.id);
+  }
+  if(calendar)for(const day of Object.keys(state.chapterLog)){
+    for(const key of checkedChaptersOn(day))
+      add('chapter',day,chapterLabel(key),'성경 읽기 · 통독 완료','data-open-chapter',key);
   }
   return entries.sort((a,b)=>(b.day ?? '').localeCompare(a.day ?? ''));
 }
@@ -3176,17 +3195,16 @@ function renderPersonalSearch() {
   const year = personalSearchFilters.year;
   const query = searchText(readerSearchInput.value);
   const isCalendar = view === 'calendar';
-  const entries = personalSearchSubmitted ? personalSearchEntries().filter(item=>{
-    if (isCalendar) {
-      if (!['journal', 'daily', 'mark'].includes(item.type)) return false;
-    } else if (type !== 'all' && item.type !== type) {
-      return false;
-    }
+  const entries = personalSearchSubmitted ? personalSearchEntries(isCalendar).filter(item=>{
+    if (type !== 'all' && item.type !== type) return false;
     if (year !== 'all' && item.year !== year) return false;
     return !query || searchText([item.title,item.body,personalSearchTypes[item.type],item.day ?? '',personalYearLabel(item.year)].join(' ')).includes(query);
   }) : [];
-  const rows = entries.map(({type,year,day,title,body,attribute,value})=>
-    '<div class="search-result-row"><button type="button" class="record-open search-result" data-personal-hit '+attribute+'="'+esc(value)+'">'+
+  const rows = entries.map(({type,year,day,title,body,attribute,value,searchKey})=>
+    '<div class="search-result-row"><button type="button" class="record-open search-result" data-personal-hit '+
+    (isCalendar&&(validDay(day)||['thought','prayer'].includes(type))
+      ?'data-calendar-search-day="'+esc(day||'')+'" data-calendar-search-key="'+esc(searchKey)+'"'
+      :attribute+'="'+esc(value)+'"')+'>'+
     '<small class="muted">'+esc(personalSearchTypes[type]+' · '+(day ?? personalYearLabel(year)))+'</small>'+
     (title===personalSearchTypes[type]?'':'<strong>'+esc(title)+'</strong>')+
     '<span>'+esc(body.slice(0,264))+'</span></button></div>').join('');
@@ -3198,8 +3216,30 @@ function renderPersonalSearch() {
     '<p class="muted">'+(personalSearchSubmitted?'조건에 맞는 기록이 없어요.':'검색어를 입력해 주세요.')+'</p>')+'</div></section>';
   readerSearchPanel.hidden = false;
 }
+function openCalendarSearchResult(day,key) {
+  closeReaderSearch(false,false);
+  if(validDay(day)){
+    selectedDay=day;
+    month=day.slice(0,7);
+    dailyRecordViews.calendar.day=day;
+    dailyRecordViews.calendar.page=0;
+    if(key.startsWith('chapter:'))dailyRecordViews.calendar.filter='묵상';
+  }
+  calendarSearchKey=key;
+  try { render(); } finally { calendarSearchKey=undefined; }
+  const record=[...main.querySelectorAll('[data-calendar-record]')].find(el=>el.dataset.calendarRecord===key);
+  const area=record||main.querySelector('.calendar-summaries');
+  if(!area)return;
+  const details=area.closest('details');
+  if(details)details.open=true;
+  area.tabIndex=-1;
+  area.focus({preventScroll:true});
+  area.scrollIntoView({block:'center',behavior:'instant'});
+  area.classList.add('search-arrival-row');
+  setTimeout(()=>area.classList.remove('search-arrival-row'),2600);
+}
 function showPersonalSearchFilter(key) {
-  const years = key==='year'?[...new Set(personalSearchEntries().map(item=>item.year))]
+  const years = key==='year'?[...new Set(personalSearchEntries(view==='calendar').map(item=>item.year))]
     .sort((a,b)=>a==='undated'?1:b==='undated'?-1:b.localeCompare(a)):[];
   const options = key==='type'?Object.entries(personalSearchTypes):['all',...years].map(year=>[year,personalYearLabel(year)]);
   dialog(key==='type'?'기록 종류':'기록 연도',
@@ -4778,6 +4818,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (target.personalFilter) return choosePersonalSearchFilter(target.personalFilter);
+  if ('calendarSearchKey' in target) return openCalendarSearchResult(target.calendarSearchDay,target.calendarSearchKey);
   if ('personalHit' in target){closeReaderSearch();requestAnimationFrame(()=>{const area=modal.open?modal.querySelector('textarea,.record-text'):main.querySelector('.journal-editor textarea,.torah-note-editor textarea,.record-text,.prayer-record,.post-editor');if(area){area.classList.add('search-arrival-row');setTimeout(()=>area.classList.remove('search-arrival-row'),2600);}});}
   if (target.action==='save-verse-bundle') return saveVerseBundle(button);
   if (target.copyBundle) return copyVerseBundle(target.copyBundle);
