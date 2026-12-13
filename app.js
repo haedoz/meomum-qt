@@ -601,7 +601,7 @@ function restorePagePosition(position){
 }
 window.addEventListener('scroll',()=>{if(displayedHistoryKey===history.state?.pageKey)rememberPagePosition();},{passive:true});
 for(const type of ['pointerdown','wheel','touchstart'])window.addEventListener(type,()=>{returnScrollToken++;},{passive:true});
-function navigate(screen, context, studyFromSelection = false) {
+function navigate(screen, context, studyFromSelection = false, studyFromFirstVerse = false) {
   rememberPagePosition();returningThroughHistory=false;
   const hash = '#'+screen;
   if (location.hash!==hash){
@@ -611,7 +611,7 @@ function navigate(screen, context, studyFromSelection = false) {
     else history.pushState({pageKey:crypto.randomUUID(),qtPrevious:true,...(screen.startsWith('journal/')||screen.startsWith('prayer-edit/')?{editorOrigin:current.slice(1)}:{}),...context},'',hash);
   }
   checkGhAutoSync();
-  render(studyFromSelection);
+  render(studyFromSelection,studyFromFirstVerse);
 }
 function goBack() {
   rememberPagePosition();returningThroughHistory=true;
@@ -1930,8 +1930,40 @@ function searchOriginal(query) {
   }
   return {keys,excerpts};
 }
+function searchCommentary(query) {
+  const keys=[], excerpts=new Map();
+  const source=studySource('commentary')?.verses ?? {};
+  const add=(book,chapter,verse,text)=>{
+    const key=['commentary',book,chapter,verse].join('/');
+    keys.push(key);
+    excerpts.set(key,text.replace(/<br\s*\/?\s*>/gi,' '));
+  };
+  const position=parseBibleReference(query);
+  if (position) {
+    const book=position.book ?? studySelection.commentary.location?.book ?? state.reader.book;
+    const chapters=source[book] ?? {};
+    const chapter=position.chapter ?? Object.keys(chapters)[0];
+    const verses=chapters[chapter] ?? {};
+    const verse=position.verse ?? Object.keys(verses).find(number=>Number(number)>0 && Number(number)<=500 && verses[number]);
+    if (verse>0 && verse<=500 && verses[verse]) add(book,chapter,verse,verses[verse]);
+    return {keys,excerpts,reference:true};
+  }
+  const needle=searchText(query);
+  if (!needle) return {keys,excerpts};
+  for (const [book] of books) {
+    if (bibleSearchScope!=='all' && bibleSearchScope!==book && bibleSearchScope!==testamentByBook[book]) continue;
+    for (const [chapter,verses] of Object.entries(source[book] ?? {})) {
+      for (const [verse,text] of Object.entries(verses)) {
+        if (Number(verse)>0 && Number(verse)<=500 && text && searchText(text.replace(/<br\s*\/?\s*>/gi,' ')).includes(needle)) {
+          add(book,chapter,verse,text);
+        }
+      }
+    }
+  }
+  return {keys,excerpts};
+}
 function readerSearchName(screen) {
-  return screen==='records'?'기록 검색':screen==='original'?'원문 검색':'성경 검색';
+  return screen==='records'?'기록 검색':screen==='original'?'원문 검색':screen==='commentary'?'주석 검색':'성경 검색';
 }
 function pageSearchType(currentView) {
   if(currentView==='torah-notes')return 'torah';
@@ -2062,7 +2094,7 @@ function highlightedSearchText(text,needle,normalize=searchText,limit=Infinity) 
 }
 function searchResultRow(key,canSelect,excerpts,query) {
   const title = esc(reference(key));
-  const normalize = excerpts?originalSearchText:searchText;
+  const normalize = key.startsWith('original/')?originalSearchText:searchText;
   const needle = normalize(query);
   const checkbox = canSelect?'<label class="search-result-check"><input type="checkbox" data-search-select="'+key+'" aria-label="'+
     title+' 선택" '+(selectedSearchVerses.has(key)?'checked':'')+'><span class="search-result-box" aria-hidden="true">'+icon('check')+'</span></label>':'';
@@ -2115,13 +2147,13 @@ function fitReaderSearchPage() {
 function submitReaderSearch() {
   const query = readerSearchInput.value.trim();
   const position=parseBibleReference(query);
-  if(position?.chapter&&position?.verse){
+  if(view!=='commentary'&&position?.chapter&&position?.verse){
     const book=position.book||state.reader.book,chapter=position.chapter,verse=position.verse;
     if(view==='original'&&studyChapterVerses('original',book,chapter)?.[verse]){closeReaderSearch(false,false);studySelection.original.location={book,chapter,verse};render();showVerseArrival('study-v-'+verse);return;}
     const key=[state.reader.edition,book,chapter,verse].join('/');
     if(verseText(key)){closeReaderSearch(false,false);visit(key);return;}
   }
-  bibleSearchResults = query?(view==='original'?searchOriginal(query):searchBible(state.reader.edition,query)):undefined;
+  bibleSearchResults = query?(view==='original'?searchOriginal(query):view==='commentary'?searchCommentary(query):searchBible(state.reader.edition,query)):undefined;
   if (bibleSearchResults) bibleSearchResults.query=query;
   bibleSearchPageSize = fitReaderSearchPage();
   updateReaderSearch();
@@ -2210,9 +2242,9 @@ function visitSearchResult(key) {
   readerSearchOrigin=undefined;readerSearchPositionToken++;
   if (modal.open && modal.firstElementChild?.name==='saved-verse-bundle') modal.close();
   closeReaderSearch();
-  if (view==='original' && key.startsWith('original/')) {
+  if (Object.hasOwn(studySelection,view) && key.startsWith(view+'/')) {
     const {book,chapter,verse} = readRef(key);
-    studySelection.original.location = {book,chapter,verse};
+    studySelection[view].location = {book,chapter,verse};
     render();
     showVerseArrival('study-v-'+verse);
     return;
@@ -3669,7 +3701,7 @@ function bundlesScreen() {
       '</article>'
     ).join('')+'</div>' : '<p class="empty">아직 저장된 구절 모음이 없어요.<br><small class="muted">성경 본문에서 구절을 선택한 뒤 구절 모음으로 저장할 수 있어요.</small></p>');
 }
-function render(studyFromSelection = false) {
+function render(studyFromSelection = false, studyFromFirstVerse = false) {
   clearTorahTapFeedback();
   flushReadingBookmark();
   const screens = {'verse-memo':verseMemoScreen,'verse-illustration':verseIllustrationScreen,'torah-schedule':torahScheduleScreen,torah:torahScreen,'torah-notes':torahNotesScreen,'hebrew-guide':hebrewGuideScreen,atlas:libraryScreen,'seven-study':sevenStudyScreen,'bible-map':()=>atlasScreen(address=>{const edition=[state.reader.edition,...Object.keys(editions)].find(id=>verseText(id+'/'+address));return edition?verseText(edition+'/'+address):'';}),today:todayScreen,'today-reading':todayReadingScreen,bible:readerScreen,calendar:calendarScreen,thoughts:thoughtsScreen,journals:journalsScreen,records:recordsScreen,bundles:bundlesScreen,settings:settingsScreen,prayers:prayersScreen,newyear:newYearScreen,journal:journalScreen,prayer:prayerScreen,reading:readingScreen,'book-checks':recordsScreen,commentary:()=>studyScreen('commentary'),original:()=>studyScreen('original'),'prayer-edit':prayerEditorScreen};
@@ -3695,7 +3727,7 @@ function render(studyFromSelection = false) {
   if(changed){flushDevotionEdits();const editor=modal.querySelector('form[name=torah-note-edit]');if(editor&&modal.open){editor.dataset.skipCloseRefresh='true';modal.close();}}
   if(changed && next==='hebrew-guide')prepareHebrewGuide(view==='calendar'?selectedDay:dateKey());
   let studyJump;
-  if (changed) {
+  if (changed || studyFromFirstVerse) {
     if (modal.open &&
         modal.firstElementChild?.name === 'chapter-jump') {
       modal.close();
@@ -3729,9 +3761,9 @@ function render(studyFromSelection = false) {
           selection.location = {
             book: syncPos.book,
             chapter: syncPos.chapter,
-            verse: syncPos.verse ?? 1
+            verse: studyFromFirstVerse ? 1 : syncPos.verse ?? 1
           };
-        } else if (!selection.location) {
+        } else if (!selection.location || studyFromFirstVerse) {
           selection.location = {
             book: state.reader.book,
             chapter: state.reader.chapter,
@@ -3763,7 +3795,7 @@ function render(studyFromSelection = false) {
   main.classList.toggle('torah-view',view==='torah'||view==='torah-notes'||view==='torah-schedule');
   document.querySelector('.back-button').hidden = view==='today' || (!history.state?.qtPrevious && (view==='bible' || !location.hash));
   const isPersonal = isPageSearchable(view);
-  readerSearchForm.hidden = !(isPersonal || view==='original' || (['bible','torah'].includes(view) && state.reader.edition));
+  readerSearchForm.hidden = !(isPersonal || view==='original' || (view==='commentary' && studySource(view)) || (['bible','torah'].includes(view) && state.reader.edition));
   if ((changed || readerSearchForm.hidden) && !readerSearchInput.hidden) closeReaderSearch();
   const original = view==='original';
   const searchName = isPersonal ? pageSearchTitle(view) : readerSearchName(view);
@@ -3775,7 +3807,7 @@ function render(studyFromSelection = false) {
     view==='thoughts' ? '생각 노트 검색' :
     view==='newyear' ? '새해 말씀 검색' :
     view==='calendar' ? '날짜별 말씀이나 기록 검색' : '기록 제목이나 문구'
-  ) : original?'원어, 단어 뜻, H559, 창 1:3':'단어, 창세기, 창 12:3';
+  ) : original?'원어, 단어 뜻, H559, 창 1:3':view==='commentary'?'주석 내용 또는 장·절 검색':'단어, 창세기, 창 12:3';
   readerSearchClose.setAttribute('aria-label',searchName+' 닫기');
   if (readerSearchInput.hidden) readerSearchButton.setAttribute('aria-label',searchName+' 열기');
   document.querySelector('.bottom').hidden = ['journal','prayer-edit','verse-memo','verse-illustration'].includes(view);
@@ -3875,7 +3907,7 @@ function render(studyFromSelection = false) {
     restorePagePosition(returnPosition);
   } else if (arrival) {
     showVerseArrival(arrival);
-  } else if (changed) {
+  } else if (changed || studyFromFirstVerse) {
     window.scrollTo(0,0);
     if (studyJump!==undefined) {
       rememberReadingArrival(studyJump);
@@ -5010,7 +5042,8 @@ document.addEventListener('click',async event => {
     if (modal.contains(button)) modal.close();
     if (target.nav==='settings' && 'importLink' in target) settingsSection = 'library';
     const studyFromSelection = Object.hasOwn(studySelection,target.nav) && button.closest('.study-shortcuts');
-    navigate(target.nav,undefined,Boolean(studyFromSelection));
+    const studyFromFirstVerse = Object.hasOwn(studySelection,target.nav) && button.closest('.reading-mode-options');
+    navigate(target.nav,undefined,Boolean(studyFromSelection),Boolean(studyFromFirstVerse));
     if (target.nav==='bible') refreshLocalEditions();
     if ('importLink' in target) {
       const heading = document.getElementById('local-library-heading');
