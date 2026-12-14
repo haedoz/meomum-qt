@@ -1,4 +1,4 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=545';
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=547';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=544';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2332,6 +2332,9 @@ function originalPassageSource(book,chapter) {
   const fallback = data[literalEdition]?.[book];
   const hasSupplied = Boolean(chapter===undefined ? supplied : supplied?.[chapter]);
   const literalChapters = supplied && fallback ? {...fallback,...supplied} : supplied ?? fallback;
+  if (supplied?.[chapter] && fallback?.[chapter]) {
+    literalChapters[chapter]={...fallback[chapter],...supplied[chapter]};
+  }
   return {book,label,literalLabel:hasSupplied?'직역':editions[literalEdition],literalChapters,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function renderOriginalWordBreakdown(words,source) {
