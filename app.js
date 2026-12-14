@@ -1,4 +1,4 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=539';
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=540';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=515';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2339,6 +2339,67 @@ function renderOriginalWordBreakdown(words,source) {
   }).join('');
 }
 
+function literalEditStorageKey(address) {
+  return 'logbible-literal-edit/'+address;
+}
+function readLiteralEdit(address) {
+  try { return localStorage.getItem(literalEditStorageKey(address)); }
+  catch { return null; }
+}
+function literalEditButton(action,label,symbol) {
+  return '<button type="button" class="text-action" data-literal-action="'+action+'" aria-label="'+label+'" title="'+label+'">'+symbol+'</button>';
+}
+function literalCardContents(label,text,edited,editing=false) {
+  const resetIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>';
+  const actions=editing
+    ? literalEditButton('save','직역 저장',icon('check'))+literalEditButton('cancel','편집 취소',icon('close'))
+    : literalEditButton('edit','직역 편집',icon('edit'))+(edited?literalEditButton('reset','기본 직역으로 되돌리기',resetIcon):'');
+  return '<header class="original-literal-header"><h4 class="original-caption">'+esc(label)+'</h4>'+
+    '<div class="original-literal-actions">'+actions+'</div></header>'+
+    (editing?'<textarea class="original-literal-input" lang="ko" dir="ltr" rows="3" aria-label="나의 직역">'+esc(text)+'</textarea>':
+      '<p class="original-literal-verse" lang="ko" dir="ltr">'+esc(text)+'</p>');
+}
+async function changeLiteralEdit(button) {
+  const card=button.closest('.original-literal-card');
+  if (!card) return;
+  const address=card.dataset.literalAddress;
+  const [book,chapter,verse]=address.split('/');
+  const source=originalPassageSource(book,chapter);
+  const base=source.literalChapters?.[chapter]?.[verse];
+  if (!base) return;
+  const label=source.literalLabel;
+  const action=button.dataset.literalAction;
+  const previous=readLiteralEdit(address);
+  if (action==='edit') {
+    card.innerHTML=literalCardContents(label,previous ?? base,previous!==null,true);
+    card.querySelector('textarea').focus();
+    return;
+  }
+  if (action==='cancel') {
+    card.innerHTML=literalCardContents(label,previous ?? base,previous!==null);
+    card.querySelector('[data-literal-action="edit"]').focus({preventScroll:true});
+    return;
+  }
+  const text=action==='save'?card.querySelector('textarea').value.trim():base;
+  if (!text) return notify('직역 내용을 입력해 주세요.');
+  if (action==='reset' && !await requestRemoval('기본 직역으로 되돌리기','이 절에서 직접 수정한 내용을 지울까요?','되돌리기')) return;
+  const edited=text!==base;
+  try {
+    if (edited) localStorage.setItem(literalEditStorageKey(address),text);
+    else localStorage.removeItem(literalEditStorageKey(address));
+  } catch {
+    notify('이 기기에 직역을 저장하지 못했어요.');
+    return;
+  }
+  for (const visible of document.querySelectorAll('.original-literal-card[data-literal-address]')) {
+    if (visible.dataset.literalAddress===address && (visible===card || !visible.querySelector('textarea'))) {
+      visible.innerHTML=literalCardContents(label,text,edited);
+    }
+  }
+  card.querySelector('[data-literal-action="edit"]')?.focus({preventScroll:true});
+  notify(edited?'나의 직역을 저장했어요.':'기본 직역으로 돌아갔어요.');
+}
+
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
@@ -2373,9 +2434,11 @@ function originalVerseReading(body,verse,source,chapter) {
   }).join('');
   const breakdown = renderOriginalWordBreakdown(words,source);
   const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
-  const literal = literalText
-    ? '<div class="original-literal-card"><h4 class="original-caption">'+esc(source.literalLabel)+'</h4>'+
-      '<p class="original-literal-verse" lang="ko" dir="ltr">'+esc(literalText)+'</p></div>'
+  const address=[source.book,chapter,verse].join('/');
+  const editedLiteral=literalText?readLiteralEdit(address):null;
+  const literal=literalText
+    ? '<div class="original-literal-card" data-literal-address="'+esc(address)+'">'+
+      literalCardContents(source.literalLabel,editedLiteral ?? literalText,editedLiteral!==null)+'</div>'
     : '';
   return '<div class="original-body">'+original+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
@@ -4909,6 +4972,7 @@ document.addEventListener('click',async event => {
     return;
   }
   const target = button.dataset;
+  if (target.literalAction) return changeLiteralEdit(button);
   if(target.saveIllustration)return saveVerseIllustration(button,target.saveIllustration);
   if(target.deleteIllustration)return saveVerseIllustration(button,target.deleteIllustration,true);
   if(Object.hasOwn(target,'splitLocation'))return showSplitLocation();
