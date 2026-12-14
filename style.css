@@ -4803,7 +4803,7 @@ dialog .reflection-toolbar-slot { top: 0; }
   outline: 0;
   border-color: color-mix(in srgb, var(--green) 42%, var(--line));
 }
-.reflection-editor-body :is(span,font,b,strong,i,em,u,s,strike,mark,a)[style*="background-color"][style*="--editor-marker"] {
+.reflection-marker-strokes :is(span,font,b,strong,i,em,u,s,strike,mark,a)[style*="background-color"][style*="--editor-marker"] {
   background-color: transparent !important;
   background-image:
     radial-gradient(ellipse 100% 50% at right center, var(--editor-marker) 95%, transparent 100%),

@@ -323,6 +323,7 @@ export async function compressedPhoto(file, budget) {
 
 // The native editing color stays in the inline style for toggling and export.
 function paintReflectionHighlights(editor) {
+  if (!editor.classList.contains('reflection-marker-strokes')) return;
   for (const element of editor.querySelectorAll(':is(span,font,b,strong,i,em,u,s,strike,mark,a)[style*="background-color"]')) {
     const color=element.style.backgroundColor;
     if (safeColor.test(color) && element.style.getPropertyValue('--editor-marker')!==color) {
@@ -342,6 +343,7 @@ function restoreReflectionBody(editor,text,format) {
       editor.append(block);
     }
   }
+  paintReflectionHighlights(editor);
 }
 
 function discardBrokenThumbnail(event) {
@@ -379,13 +381,13 @@ export function openReflectionPhoto(photo) {
   preview.showModal();
 }
 
-export function mountReflectionEditor(field, format, defaultColors, notify) {
+export function mountReflectionEditor(field, format, defaultColors, notify, markerStrokes = true) {
   if (!field || field.hidden) return;
   const shell = make('div',{class:'reflection-editor'});
   if ('memoPhotos' in field.dataset) shell.classList.add('verse-memo-editor');
   if (field.matches('[data-torah-note],[data-memo-photos]')) shell.classList.add('keyboard-sensitive-editor');
   const editor = make('div',{
-    class:'reflection-editor-body',
+    class:markerStrokes?'reflection-editor-body reflection-marker-strokes':'reflection-editor-body',
     role:'textbox','aria-multiline':'true','aria-label':field.getAttribute('aria-label') || '묵상 내용',
     'data-placeholder':field.placeholder,
     contenteditable:String(!field.readOnly)

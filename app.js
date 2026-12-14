@@ -1,6 +1,6 @@
 import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=540';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=542';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=544';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=512';
@@ -1294,7 +1294,7 @@ function todayRecords(day,calendar=false){
  const pages=Math.max(1,Math.ceil(rows.length/5));recordView.page=Math.min(recordView.page,pages-1);
  return '<section class="today-records today-records-refined" data-daily-record-view="'+(calendar?'calendar':'today')+'"'+(calendar?' aria-label="선택한 날짜의 기록"':'')+'>'+
    (calendar?'<hr class="calendar-record-divider">':'<header class="row"><h2>오늘의 기록</h2><span>'+total+'건</span></header>')+(types.length?'<div class="today-records-panel"><nav class="today-record-tabs" aria-label="오늘의 기록 종류">'+types.map(([type,symbol])=>'<button type="button" data-today-record-filter="'+type+'" aria-pressed="'+(recordView.filter===type)+'">'+icon(symbol)+'<span>'+type+'</span></button>').join('')+'</nav><div class="today-record-list">'+rows.slice(recordView.page*5,recordView.page*5+5).map(item=>{
-   const rich = noteRichBody(item.body,item.format);
+   const rich = noteRichBody(item.body,item.format,item.type!=='구절 메모');
    return '<article class="today-record-entry" data-record-category="'+item.category+'"'+(calendar?' data-calendar-record="'+esc(item.searchKey)+'"':'')+'><button type="button" class="today-record-item" '+item.attributes+'>'+
      '<span class="today-record-heading"><strong><span class="today-record-symbol">'+icon(item.symbol)+'</span><span>'+esc(item.title)+'</span></strong>'+
      '<span class="today-record-label" data-record-category="'+item.category+'" data-record-type="'+item.type+'">'+
@@ -1399,7 +1399,7 @@ function inlineVerseMemo(key,verse,num){
   const appearance=memoAppearance((memos.find(item=>item.ref===key)||memos[0]).memo.noteAppearance);
   const cards=memos.map(({ref,memo})=>{
     const token=esc(memo.id?ref+'|'+memo.id:ref);
-    const content=noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>';
+    const content=noteRichBody(memo.note,memo.noteFormat,false)||'<p>'+esc(memo.note)+'</p>';
     return '<section class="verse-memo-preview" data-memo-page="'+token+'">'+content+
       '<footer class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'" data-record-icon title="수정">'+icon('edit')+'</button>'+
       '<button type="button" class="text-action destructive" data-delete-note="'+token+'" aria-label="메모 삭제" data-record-icon title="삭제">'+icon('trash')+'</button></footer></section>';
@@ -4218,7 +4218,7 @@ function previousVerseMemoList(key,page=0) {
       (validDay(memo.noteDay)?'<time datetime="'+memo.noteDay+'">'+esc(longDate(memo.noteDay))+'</time>':'')+
       '<div class="verse-memo-actions"><button type="button" class="text-action" data-edit-verse-note="'+token+'" data-record-icon aria-label="수정" title="수정">'+icon('edit')+'</button>'+
       '<button type="button" class="text-action destructive" data-delete-note="'+token+'" data-record-icon aria-label="삭제" title="삭제">'+icon('trash')+'</button></div></header>'+
-      (noteRichBody(memo.note,memo.noteFormat)||'<p>'+esc(memo.note)+'</p>')+'</article>';
+      (noteRichBody(memo.note,memo.noteFormat,false)||'<p>'+esc(memo.note)+'</p>')+'</article>';
   }).join('');
   return '<div class="verse-memo-history-heading"><h2>이전 메모</h2><span>'+rows.length+'개</span></div>'+cards+
     (pages>1?'<nav class="verse-memo-history-pages" aria-label="이전 메모 페이지">'+
@@ -4314,7 +4314,7 @@ function mountVerseMemoEditor(form,draftKey,format) {
   field.dataset.reflectionNote='';
   field.reflectionFormat=format;
   prepareDraft(form,draftKey,['note']);
-  mountReflectionEditor(field,field.reflectionFormat,state.quickMarkers||[],notify);
+  mountReflectionEditor(field,field.reflectionFormat,state.quickMarkers||[],notify,false);
 }
 async function saveVerseNote() {
   const form = main.querySelector('form[name=verse-note-editor]');
@@ -6590,8 +6590,8 @@ function editorActions(kind,item) {
 function thoughtText(item) {
   return [item.title,item.body,item.answer].filter(Boolean).join('\n\n');
 }
-function noteRichBody(text,format) {
-  return validReflectionFormat(format,text) ? '<div class="reflection-editor-body reflection-record-body">'+cleanReflectionHtml(format.html,true)+'</div>' : '';
+function noteRichBody(text,format,markerStrokes=true) {
+  return validReflectionFormat(format,text) ? '<div class="reflection-editor-body reflection-record-body'+(markerStrokes?' reflection-marker-strokes':'')+'">'+cleanReflectionHtml(format.html,true)+'</div>' : '';
 }
 function thoughtCopy(item){
   const text = thoughtText(item);
