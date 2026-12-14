@@ -322,7 +322,7 @@ export async function compressedPhoto(file, budget) {
 }
 
 // The native editing color stays in the inline style for toggling and export.
-function paintEditorHighlights(editor) {
+function paintReflectionHighlights(editor) {
   for (const element of editor.querySelectorAll(':is(span,font,b,strong,i,em,u,s,strike,mark,a)[style*="background-color"]')) {
     const color=element.style.backgroundColor;
     if (safeColor.test(color) && element.style.getPropertyValue('--editor-marker')!==color) {
@@ -356,6 +356,7 @@ function markEmptyQuotes(editor) {
 
 export function prepareReflectionPreviews(root) {
   for (const editor of root.querySelectorAll('.reflection-record-body')) {
+    paintReflectionHighlights(editor);
     editor.addEventListener('error',discardBrokenThumbnail,true);
     decorateLinkCards(editor,false);
     markEmptyQuotes(editor);
@@ -541,7 +542,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
       range = undefined;
       return notify('본문과 이미지 용량이 너무 커요. 이미지를 줄여 주세요.');
     }
-    paintEditorHighlights(editor);
+    paintReflectionHighlights(editor);
     if (recordHistory && editorHtml !== history[historyIndex]) {
       history.splice(historyIndex + 1);
       history.push(editorHtml);
@@ -1156,7 +1157,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify) {
     editor.append(line);
   }
   function decorateAttachments() {
-    paintEditorHighlights(editor);
+    paintReflectionHighlights(editor);
     markEmptyQuotes(editor);
     for (const image of editor.querySelectorAll(attachedPhoto)) {
       image.draggable = true;

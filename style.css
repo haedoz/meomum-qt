@@ -4803,13 +4803,15 @@ dialog .reflection-toolbar-slot { top: 0; }
   outline: 0;
   border-color: color-mix(in srgb, var(--green) 42%, var(--line));
 }
-.reflection-editor-body[contenteditable=true] :is(span,font,b,strong,i,em,u,s,strike,mark,a)[style*="background-color"][style*="--editor-marker"] {
+.reflection-editor-body :is(span,font,b,strong,i,em,u,s,strike,mark,a)[style*="background-color"][style*="--editor-marker"] {
   background-color: transparent !important;
-  background-image: linear-gradient(var(--editor-marker), var(--editor-marker));
-  background-size: 100% 84%;
-  background-position: center 70%;
+  background-image:
+    radial-gradient(ellipse 100% 50% at right center, var(--editor-marker) 95%, transparent 100%),
+    linear-gradient(var(--editor-marker), var(--editor-marker)),
+    radial-gradient(ellipse 100% 50% at left center, var(--editor-marker) 95%, transparent 100%);
+  background-size: .32em 56%, calc(100% - .62em) 56%, .32em 56%;
+  background-position: left 92%, center 92%, right 92%;
   background-repeat: no-repeat;
-  border-radius: .32em .26em .29em .22em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
