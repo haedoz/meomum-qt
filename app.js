@@ -1,6 +1,6 @@
 import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=540';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=515';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=541';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=512';
