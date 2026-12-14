@@ -1778,6 +1778,22 @@ dialog .dialog-close.btn:not(.primary) {
   border-radius: 10px;
 }
 .study-verse-controls svg { width: 13px; height: 13px; }
+@media (min-width: 561px) {
+  .study-view > .reading-toolbar .commentary-controls:has(> .study-verse-controls) {
+    grid-template-columns: minmax(0, 2fr) minmax(12rem, 3fr);
+  }
+  .study-view > .reading-toolbar .commentary-controls.with-commentary-source:has(> .study-verse-controls) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(12rem, 2.4fr);
+  }
+  .study-view .study-verse-controls {
+    grid-template-columns: minmax(5.5rem, 1.2fr) minmax(0, 1fr);
+  }
+  .study-view .study-verse-arrows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .study-view .study-verse-arrows > .btn { width: 100%; }
+}
 @media (max-width: 560px) {
   .study-view > .reading-toolbar:has(.study-verse-controls) {
     grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
