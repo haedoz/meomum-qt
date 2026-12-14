@@ -1,4 +1,4 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=540';
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=545';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=544';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2195,14 +2195,20 @@ function selectedVerseSnapshots() {
     ({ref,body:verseText(ref),label:editionLabel(readRef(ref).edition)}));
 }
 function showVerseBundle(verses,id) {
-  const passages = verses.map(({ref,body,label})=>
-    '<section class="search-selected-verse"><div class="row"><h3>'+esc(reference(ref))+' · '+esc(label)+'</h3>'+
-    (verseText(ref)?'<button type="button" class="text-action" data-search-visit="'+ref+'">본문 보기</button>':'')+'</div>'+
-    '<p>'+esc(body)+'</p></section>').join('');
-  const saveButton = id?'':'<button type="button" class="btn primary" data-action="save-verse-bundle" data-record-icon aria-label="통계실에 저장" title="통계실에 저장">'+icon('check')+'</button>';
-  dialog('선택한 구절 '+verses.length+'개','<div class="bundle-actions">'+saveButton+
-    '<button type="button" class="btn" data-copy-bundle="'+(id ?? 'selection')+'">복사</button></div>'+
-    '<p class="muted" role="status" data-bundle-status></p>'+passages,id?'saved-verse-bundle':'search-selected');
+  const needle=id?'':searchText(bibleSearchResults?.query ?? '');
+  const passages = verses.map(({ref,body,label})=>{
+    const address=esc(reference(ref));
+    const open=verseText(ref)?
+      '<button type="button" class="text-action bundle-open-verse" data-search-visit="'+esc(ref)+'" aria-label="'+address+' 본문 보기" title="본문 보기">'+icon('right')+'</button>':'';
+    return '<section class="search-selected-verse"><header class="row"><div class="bundle-verse-meta">'+
+      '<h3>'+address+'</h3><span>'+esc(label)+'</span></div>'+open+'</header>'+
+      '<p>'+highlightedSearchText(body,needle)+'</p></section>';
+  }).join('');
+  const saveButton=id?'':'<button type="button" class="btn primary" data-action="save-verse-bundle">'+icon('check')+' 저장</button>';
+  dialog('구절 모아보기','<div class="bundle-actions"><span class="bundle-count">'+verses.length+'구절</span>'+saveButton+
+    '<button type="button" class="btn" data-copy-bundle="'+esc(id ?? 'selection')+'">'+icon('copy')+' 복사</button></div>'+
+    '<p class="muted" role="status" data-bundle-status></p><div class="bundle-passages" tabindex="0" role="region" aria-label="구절 목록">'+passages+'</div>',
+    id?'saved-verse-bundle':'search-selected');
 }
 async function saveVerseBundle(button) {
   const verses = selectedVerseSnapshots();
@@ -4097,7 +4103,7 @@ function dialog(title,body,formName) {
   modal.innerHTML = '<form method="dialog" class="stack"'+(formName?' name="'+formName+'"':'')+
     '><div class="row"><h2 id="active-dialog-title" tabindex="-1"'+titleFocus+'>'+title+
     '</h2><button class="btn dialog-close" aria-label="닫기" '+close+'>'+(removal?icon('close'):'닫기')+'</button></div>'+body+'</form>';
-  if(formName==='verse-note-editor')modal.querySelector('.dialog-close').innerHTML=icon('close');
+  if (['verse-note-editor','search-selected','saved-verse-bundle'].includes(formName)) modal.querySelector('.dialog-close').innerHTML=icon('close');
   if (!modal.open) modal.showModal();
   if(formName==='calendar-date-search'){modal.style.removeProperty('--date-dialog-height');requestAnimationFrame(layoutDateSearchDialog);setTimeout(layoutDateSearchDialog,120);}
   if(bibleTextScale!==1) refreshReadingScale();

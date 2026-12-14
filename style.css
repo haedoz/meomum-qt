@@ -7225,3 +7225,84 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .chapter-stats .chapter-heat-legend .heat-0 {
   background: color-mix(in srgb, var(--soft) 55%, var(--card));
 }
+
+/* Verse collection dialog */
+#modal:has(> form:is([name="search-selected"], [name="saved-verse-bundle"])) {
+  width: min(38rem, calc(100% - 24px));
+  max-height: min(84dvh, 46rem);
+  padding: 0;
+  overflow: hidden;
+}
+#modal > form:is([name="search-selected"], [name="saved-verse-bundle"]) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: min(84dvh - 2px, 46rem - 2px);
+}
+#modal > form:is([name="search-selected"], [name="saved-verse-bundle"]) > .row {
+  flex: none;
+  padding: 13px 14px 4px;
+}
+#modal :is([name="search-selected"], [name="saved-verse-bundle"]) .dialog-close {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+.bundle-actions {
+  flex: none;
+  align-items: center;
+  padding: 5px 14px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.bundle-count {
+  margin-inline-end: auto;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.bundle-actions .btn { min-height: 36px; padding: 4px 10px; gap: 5px; }
+.bundle-actions svg { width: 14px; height: 14px; }
+#modal [data-bundle-status]:not(:empty) { margin: 5px 14px; }
+.bundle-passages {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px 12px 14px;
+  background: var(--paper);
+}
+.bundle-passages .search-selected-verse {
+  min-width: 0;
+  padding: 8px 11px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.bundle-verse-meta { display: flex; gap: 2px 7px; flex-wrap: wrap; align-items: baseline; min-width: 0; }
+.bundle-verse-meta > h3 { color: var(--ink); font-size: .9rem; }
+.bundle-verse-meta > span { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+.bundle-passages .bundle-open-verse {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--accent-ink);
+}
+.bundle-open-verse svg { width: 15px; height: 15px; }
+.bundle-passages .search-selected-verse p {
+  margin: 2px 0 0;
+  font-family: var(--font-ko, var(--sans));
+  font-size: var(--reading-size, 1rem);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.bundle-passages .search-match { background: #f6e4ac; color: #392a10; border-radius: 3px; }
+:root[data-appearance="dark"] .bundle-passages .search-match { background: #5a4627; color: #ffebb2; }
