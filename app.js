@@ -1217,7 +1217,7 @@ function todayPlanBrowser(day,next){
   const picker=todayBookPicker?'<div class="today-book-picker"><div class="today-book-scopes">'+[['old','구약'],['new','신약']].map(([id,label])=>'<button type="button" data-today-book-scope="'+id+'" aria-pressed="'+(todayBookScope===id)+'">'+label+'</button>').join('')+'</div><div class="today-book-grid">'+books.filter(([id])=>testamentByBook[id]===todayBookScope).map(([id,title])=>'<button type="button" data-today-plan-book="'+id+'" aria-pressed="'+(id===book)+'">'+title+'</button>').join('')+'</div></div>':'';
   const check=icon('check');
   const legend='<div class="today-chapter-legend"><span><span class="today-chapter-mark is-current" aria-hidden="true">'+check+'</span>오늘 읽음</span><span><span class="today-chapter-mark is-history" aria-hidden="true">'+check+'</span>'+year+'년 다른 날에 읽음</span></div>';
-  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">장 번호를 누르면 본문으로 이동하고, 체크박스를 누르면 오늘 읽기로 기록돼요.</p>'+legend+'<div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{
+  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+''+legend+'<div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{
     const key=book+'/'+chapter, today=checkedToday.has(key);
     const readOtherDay=!today&&counts.has(key);
     const status=today?'오늘 읽음':readOtherDay?year+'년 다른 날에 읽음':'미독';

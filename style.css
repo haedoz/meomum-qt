@@ -3186,7 +3186,7 @@ form[name=year-editor] textarea{line-height:calc(1em * var(--reading-leading,1.2
 .today-view .today-quote{display:block;margin:16px 0 0}.today-view .today-quote blockquote{padding:0;border:0}.today-view .today-quote .ref{margin-top:15px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}.today-view .today-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.today-summary>.today-thoughts-section{margin:14px 0 0}.today-summary>.today-thoughts-section>.today-section-header h2{font-size:14px}.today-summary>.today-thoughts-section>.today-section-header{margin-bottom:9px}.today-summary>.today-thoughts-section .today-thoughts-empty{padding-block:9px 14px}.today-summary>.today-thoughts-section .today-thoughts-empty>span{display:none}
 :root[data-appearance=dark] .record-journal-content{background:color-mix(in srgb,#b5a4c2 8%,var(--card));border:1px solid color-mix(in srgb,#b5a4c2 18%,var(--line))}:root[data-appearance=dark] .record-note-content{background:color-mix(in srgb,#9bafc2 8%,var(--card));border:1px solid color-mix(in srgb,#9bafc2 18%,var(--line))}:root[data-appearance=dark] .record-journal-title{color:#c4b6d0}:root[data-appearance=dark] .record-note-label{color:#b4c3d1}.record-journal-text,.record-note-body{font-family:var(--font-ko,var(--sans));font-size:var(--reading-size,15px);line-height:var(--reading-leading,1.25);letter-spacing:var(--reading-tracking,0px)}
 .calendar-summaries .item-actions,.calendar-summaries .card-actions,.calendar-mark-footer>.item-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap;width:100%;margin:9px 0 0}.calendar-summaries .item-actions .text-action,.calendar-mark-footer>.item-actions .text-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 10px;min-height:32px;border-radius:9px;background:var(--light);font-size:12px;text-decoration:none;font-weight:500}.calendar-summaries .item-actions svg,.calendar-mark-footer>.item-actions svg{width:14px;height:14px}.calendar-summaries .item-actions .destructive,.calendar-mark-footer>.item-actions .destructive{background:color-mix(in srgb,#ae6671 8%,var(--card));color:color-mix(in srgb,#ae6671 70%,var(--ink))}.calendar-journal-summary .item-actions{padding-top:3px}.calendar-summaries .day-detail-body{padding-top:8px}.calendar-summary-hint{margin-bottom:14px}
-.today-plan-view-switch{display:flex;gap:4px;border-radius:12px;padding:4px;background:var(--light);margin-bottom:14px}.today-plan-view-switch button{flex:1;padding:7px;font-size:12px;min-height:34px;border-radius:9px;color:var(--muted)}.today-plan-view-switch button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:650;box-shadow:0 1px 4px #142b4510}.today-plan-book-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.today-plan-book-heading>strong{font-size:16px}.today-plan-book-heading>button{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;background:var(--light);font-size:12px}.today-plan-book-heading svg{width:13px;height:13px}.today-chapter-hint{font-size:11px;color:var(--muted);margin:10px 0 12px}.today-plan-chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(53px,1fr));gap:6px}.today-chapter-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:1;min-height:55px;padding:6px 3px;border-radius:11px;background:color-mix(in srgb,var(--ink) 4%,var(--card));border:1px solid transparent}.today-chapter-tile strong{font-size:13px;font-weight:600}.today-chapter-tile>span{font-size:10px;line-height:1.2;color:var(--muted)}.today-chapter-tile.done{background:var(--light);color:var(--green)}.today-chapter-tile.due{border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.today-chapter-tile.due>span{color:var(--green)}.today-book-picker{margin-top:10px;padding:10px;border-radius:13px;border:1px solid var(--line)}.today-book-scopes{display:flex;gap:4px;padding:3px;background:var(--light);border-radius:10px;margin-bottom:10px}.today-book-scopes button{flex:1;padding:6px;border-radius:8px;font-size:12px}.today-book-scopes button[aria-pressed=true]{background:var(--card);font-weight:650}.today-book-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:250px;overflow:auto;overscroll-behavior:contain}.today-book-grid button{padding:9px 5px;border-radius:9px;background:var(--light);font-size:12px;overflow-wrap:anywhere}.today-book-grid button[aria-pressed=true]{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.today-plan-view-switch{display:flex;gap:4px;border-radius:12px;padding:4px;background:var(--light);margin-bottom:14px}.today-plan-view-switch button{flex:1;padding:7px;font-size:12px;min-height:34px;border-radius:9px;color:var(--muted)}.today-plan-view-switch button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:650;box-shadow:0 1px 4px #142b4510}.today-plan-book-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.today-plan-book-heading>strong{font-size:16px}.today-plan-book-heading>button{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;background:var(--light);font-size:12px}.today-plan-book-heading svg{width:13px;height:13px}.today-plan-chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(53px,1fr));gap:6px}.today-chapter-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:1;min-height:55px;padding:6px 3px;border-radius:11px;background:color-mix(in srgb,var(--ink) 4%,var(--card));border:1px solid transparent}.today-chapter-tile strong{font-size:13px;font-weight:600}.today-chapter-tile>span{font-size:10px;line-height:1.2;color:var(--muted)}.today-chapter-tile.done{background:var(--light);color:var(--green)}.today-chapter-tile.due{border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.today-chapter-tile.due>span{color:var(--green)}.today-book-picker{margin-top:10px;padding:10px;border-radius:13px;border:1px solid var(--line)}.today-book-scopes{display:flex;gap:4px;padding:3px;background:var(--light);border-radius:10px;margin-bottom:10px}.today-book-scopes button{flex:1;padding:6px;border-radius:8px;font-size:12px}.today-book-scopes button[aria-pressed=true]{background:var(--card);font-weight:650}.today-book-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:250px;overflow:auto;overscroll-behavior:contain}.today-book-grid button{padding:9px 5px;border-radius:9px;background:var(--light);font-size:12px;overflow-wrap:anywhere}.today-book-grid button[aria-pressed=true]{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .today-summary>.today-thoughts-section[hidden]{display:none}.today-view .today-summary-item>span{flex-direction:column;align-items:flex-start;gap:7px;white-space:nowrap}.today-view .today-summary-item{min-height:112px;gap:12px}
 
 /* Keep compact toolbar chevrons centered independently of the old control height. */
@@ -6043,6 +6043,64 @@ dialog.reflection-photo-preview::backdrop {
   border-top: 1px solid color-mix(in srgb,var(--line) 60%,transparent);
 }
 
+/* Replies are inset beneath the parent record on the Today page. */
+[data-daily-record-view="today"] .devotion-comment-summary {
+  margin-block: 14px 11px;
+  padding: 0;
+  border: 0;
+}
+[data-daily-record-view="today"] .devotion-comment-summary > h3 {
+  gap: 7px;
+  margin-block: 0 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
+}
+[data-daily-record-view="today"] .devotion-comment-summary > h3 svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-ink);
+}
+[data-daily-record-view="today"] .devotion-comment-summary > h3 span {
+  min-inline-size: 19px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 10px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+[data-daily-record-view="today"] .devotion-comment-summary .comment-thread {
+  gap: 0;
+  margin-inline-start: 7px;
+  padding-inline-start: clamp(10px, 1.6vw, 17px);
+  border-inline-start: 1px solid var(--line);
+}
+[data-daily-record-view="today"] .devotion-comment-summary .comment-thread-item + .comment-thread-item {
+  margin: 0;
+  border-block-start: 1px solid color-mix(in srgb,var(--line) 65%,transparent);
+}
+[data-daily-record-view="today"] .devotion-comment-summary .comment-thread-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+[data-daily-record-view="today"] .devotion-comment-summary .comment-thread-copy p {
+  color: var(--ink);
+  line-height: 1.55;
+}
+[data-daily-record-view="today"] .devotion-comment-summary .comment-thread-copy time {
+  order: 1;
+  margin: 0;
+  font-size: 11px;
+  opacity: 1;
+}
+
 /* Keep the keyboard clear of the fixed menu without reflowing the editor. */
 @media (max-width: 739px) {
   html.android-reflection-focused .bottom { visibility: hidden; }
@@ -6828,7 +6886,7 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 }
 .today-plan-card .today-plan-chapters .today-chapter-tile {
   min-height:0;height:52px;gap:0;padding:3px 0;border-radius:9px;
-  background:var(--soft);border:1px solid transparent;
+  background:var(--card);border:1px solid var(--line);
 }
 .today-plan-card .today-chapter-open {
   flex:none;min-height:0;height:23px;padding:0;line-height:1;
@@ -6838,22 +6896,29 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   flex:none;min-height:0;height:21px;padding:0;
 }
 .today-plan-card {
-  --today-chapter-current-fill:#28744f;
+  --today-chapter-current-fill:#416d9a;
   --today-chapter-current-check:#fff;
   --today-chapter-history-fill:#dfe2e5;
   --today-chapter-history-check:#4a525a;
 }
+:root[data-palette="lavender"] .today-plan-card { --today-chapter-current-fill:#77598e; }
+:root[data-palette="oat"] .today-plan-card { --today-chapter-current-fill:#8a6250; }
+:root[data-palette="gray"] .today-plan-card { --today-chapter-current-fill:#28744f; }
 :root[data-appearance="dark"] .today-plan-card {
-  --today-chapter-current-fill:#83cfa4;
-  --today-chapter-current-check:#173b29;
+  --today-chapter-current-fill:#97bce6;
+  --today-chapter-current-check:#20252b;
   --today-chapter-history-fill:#555d65;
   --today-chapter-history-check:#f4f5f6;
 }
+:root[data-appearance="dark"][data-palette="lavender"] .today-plan-card { --today-chapter-current-fill:#c9ade2; }
+:root[data-appearance="dark"][data-palette="oat"] .today-plan-card { --today-chapter-current-fill:#e0b39a; }
+:root[data-appearance="dark"][data-palette="gray"] .today-plan-card { --today-chapter-current-fill:#83cfa4; }
 .today-plan-card .today-chapter-mark {
   display:grid;place-items:center;width:14px;height:14px;border-radius:50%;
   border:1px solid color-mix(in srgb,var(--muted) 45%,var(--line));background:transparent;
 }
-.today-plan-card .today-chapter-mark.is-current {
+.today-plan-card .today-chapter-mark.is-current,
+.today-view .today-plan-card .today-plan-grid .today-plan-check[aria-pressed=true] svg {
   background:var(--today-chapter-current-fill);
   border-color:var(--today-chapter-current-fill);
   color:var(--today-chapter-current-check);
@@ -6865,18 +6930,16 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 }
 .today-plan-card .today-chapter-mark svg {width:11px;height:11px;stroke-width:2.3}
 .today-chapter-legend {
-  display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;
+  display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0;
   color:var(--muted);font-size:11px;
 }
 .today-chapter-legend>span {display:inline-flex;align-items:center;gap:5px}
-.today-plan-card .today-plan-chapters .today-chapter-tile.done {
-  background:color-mix(in srgb,var(--today-chapter-history-fill) 20%,var(--card));
+.today-plan-card .today-plan-chapters .today-chapter-tile:is(.done,.read-today) {
+  background:color-mix(in srgb,var(--today-chapter-history-fill) 68%,var(--card));
   color:var(--ink);
 }
 .today-plan-card .today-plan-chapters .today-chapter-tile.read-today {
-  background:color-mix(in srgb,var(--today-chapter-current-fill) 12%,var(--card));
   border-color:color-mix(in srgb,var(--today-chapter-current-fill) 35%,var(--line));
-  color:var(--ink);
 }
 .today-view .today-plan-card .today-plan-grid {
   display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px;align-items:stretch;
@@ -6887,7 +6950,8 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   border-radius:12px;background:var(--card);
 }
 .today-view .today-plan-card .today-plan-grid>.today-plan-row.is-complete {
-  background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent-ink) 24%,var(--line));
+  background:color-mix(in srgb,var(--today-chapter-current-fill) 12%,var(--card));
+  border-color:color-mix(in srgb,var(--today-chapter-current-fill) 35%,var(--line));
 }
 .today-view .today-plan-card .today-plan-grid .today-plan-open {
   flex:none;min-height:48px;gap:5px;align-items:flex-start;text-align:left;padding:0;
@@ -6906,9 +6970,6 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .today-view .today-plan-card .today-plan-grid .today-plan-check svg {
   width:19px;height:19px;flex-basis:19px;border-radius:50%;padding:3px;
   border-color:color-mix(in srgb,var(--muted) 45%,var(--line));background:transparent;
-}
-.today-view .today-plan-card .today-plan-grid .today-plan-check[aria-pressed=true] svg {
-  background:var(--accent-ink);border-color:var(--accent-ink);color:var(--card);
 }
 .today-view .today-plan-card .today-plan-grid>.today-add-reading-tile {
   width:100%!important;height:auto!important;min-height:94px!important;
