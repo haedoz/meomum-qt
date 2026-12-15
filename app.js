@@ -1,4 +1,4 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=547';
+import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=559';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=556';
 import {spiritStudyAction} from './spirit-study.js';
