@@ -1209,18 +1209,23 @@ function todayPlan(day=dateKey()) {
 }
 function todayPlanBrowser(day,next){
   const book=todayPlanBook || next[0]?.split('/')[0] || state.reader.book || 'GEN';
-  const {counts}=readingProgress(canonChapters(),day.slice(0,4));
+  const year=day.slice(0,4);
+  const {counts}=readingProgress([],year);
   const checkedToday=checkedChaptersOn(day);
   const switcher='<div class="today-plan-view-switch">'+[['books','성경별'],['due','오늘 분량']].map(([mode,label])=>'<button type="button" data-today-plan-mode="'+mode+'" aria-pressed="'+(todayPlanMode===mode)+'">'+label+'</button>').join('')+'</div>';
   if(todayPlanMode==='due')return switcher;
   const picker=todayBookPicker?'<div class="today-book-picker"><div class="today-book-scopes">'+[['old','구약'],['new','신약']].map(([id,label])=>'<button type="button" data-today-book-scope="'+id+'" aria-pressed="'+(todayBookScope===id)+'">'+label+'</button>').join('')+'</div><div class="today-book-grid">'+books.filter(([id])=>testamentByBook[id]===todayBookScope).map(([id,title])=>'<button type="button" data-today-plan-book="'+id+'" aria-pressed="'+(id===book)+'">'+title+'</button>').join('')+'</div></div>':'';
-  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">'+day.slice(0,4)+'년 읽기 기록 · 장 번호는 본문 이동, 체크박스는 오늘 읽기 기록이에요.</p><div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{
+  const check=icon('check');
+  const legend='<div class="today-chapter-legend"><span><span class="today-chapter-mark is-current" aria-hidden="true">'+check+'</span>오늘 읽음</span><span><span class="today-chapter-mark is-history" aria-hidden="true">'+check+'</span>'+year+'년 다른 날에 읽음</span></div>';
+  return switcher+'<div class="today-plan-book-heading"><strong>'+esc(titles[book])+'</strong><button type="button" data-today-book-picker="true" aria-expanded="'+todayBookPicker+'">성경책 선택 '+icon('down')+'</button></div>'+picker+'<p class="today-chapter-hint">장 번호를 누르면 본문으로 이동하고, 체크박스를 누르면 오늘 읽기로 기록돼요.</p>'+legend+'<div class="today-plan-chapters">'+chapterNumbers(book).map(chapter=>{
     const key=book+'/'+chapter, today=checkedToday.has(key);
-    const status=today?'오늘 읽음':counts.has(key)?'이전에 읽음':'미독';
+    const readOtherDay=!today&&counts.has(key);
+    const status=today?'오늘 읽음':readOtherDay?year+'년 다른 날에 읽음':'미독';
+    const mark=today?' is-current':readOtherDay?' is-history':'';
     const name=esc(chapterLabel(key));
-    return '<div class="today-chapter-tile '+(today?'read-today':counts.has(key)?'done':'')+'">'+
+    return '<div class="today-chapter-tile '+(today?'read-today':readOtherDay?'done':'')+'">'+
       '<button type="button" class="today-chapter-open" data-open-chapter="'+key+'" aria-label="'+name+' 본문 보기 · '+status+'"><strong>'+chapter+'장</strong></button>'+
-      '<button type="button" class="today-chapter-checkbox" role="checkbox" data-check-chapter="'+key+'" aria-checked="'+today+'" aria-label="'+name+' 오늘 읽기" '+(chapterCheckBusy?'disabled':'')+'><span aria-hidden="true">'+(today?icon('check'):'')+'</span></button>'+
+      '<button type="button" class="today-chapter-checkbox" role="checkbox" data-check-chapter="'+key+'" aria-checked="'+today+'" aria-label="'+name+' 오늘 읽기" '+(chapterCheckBusy?'disabled':'')+'><span class="today-chapter-mark'+mark+'" aria-hidden="true">'+(mark?check:'')+'</span></button>'+
       '</div>';
   }).join('')+'</div>';
 }
@@ -1491,7 +1496,7 @@ function splitSourceGroups() {
   return [
     ['translation','역본',Object.keys(editions).map(id=>[id,editionLabel(id)])],
     ['commentary','주석',Object.values(commentaries).map(({id,label})=>[id,label])],
-    ['original','원전분해',Object.values(originals).map(({id,label})=>[id,id===bundledOriginalId?'원전분해 (기본 제공)':label])]
+    ['original','원전분해',Object.values(originals).map(({id,label})=>[id,id===bundledOriginalId?'원전분해':label])]
   ];
 }
 function splitSource(id) {
@@ -1620,8 +1625,10 @@ function moveSplitPane(pane,row) {
   row.classList.add('split-verse-current');
 }
 function stepSplitVerse(direction) {
-  const left=main.querySelector('.reading-split-columns > .bible-passage');
-  const right=main.querySelector('.reading-split-columns .split-reader-scroll');
+  const leftPane='.reading-split-columns > .bible-passage';
+  const rightPane='.reading-split-columns .split-reader-scroll';
+  let left=main.querySelector(leftPane);
+  let right=main.querySelector(rightPane);
   if(!left||!right)return;
   const rows=splitVerseRows(left);
   if(!rows.length)return;
@@ -1629,7 +1636,30 @@ function stepSplitVerse(direction) {
   const top=splitVerseTop(left);
   const current=cursor&&cursor.pane===left&&Math.abs(cursor.scrollTop-left.scrollTop)<1?rows.indexOf(cursor.row):
     rows.findIndex(row=>row.getBoundingClientRect().bottom>top+2);
-  const target=rows[Math.max(0,Math.min(rows.length-1,(current<0?rows.length-1:current)+direction))];
+  const nextIndex=(current<0?rows.length-1:current)+direction;
+  let target=rows[view==='bible'?nextIndex:Math.max(0,Math.min(rows.length-1,nextIndex))];
+  if(!target){
+    const {edition,book,chapter}=state.reader;
+    const next=adjacentChapter(book,chapter,direction);
+    if(!next)return;
+    const bibleVerses=data[edition]?.[next.book]?.[next.chapter];
+    const leftEdition=leftSplitStudy?.edition;
+    const leftSource=originals[leftEdition]||commentaries[leftEdition];
+    const verses=leftSource
+      ? studyChapterVerses(originals[leftEdition]?'original':'commentary',next.book,next.chapter,leftSource)
+      : bibleVerses;
+    const verse=chapterEdgeVerse(verses,direction);
+    if(!bibleVerses||!verse)return notify('이 자료에 '+chapterLabel(next.book+'/'+next.chapter)+' 내용이 없어요.');
+    const address=[next.book,next.chapter,verse].join('/');
+    setReader(edition+'/'+address);
+    render();
+    left=main.querySelector(leftPane);
+    right=main.querySelector(rightPane);
+    if(!left||!right)return;
+    target=splitVerseRows(left).find(row=>splitVerseAddress(row)===address);
+    if(!target)return;
+    main.querySelector('[data-split-verse-step="'+direction+'"]')?.focus({preventScroll:true});
+  }
   const address=splitVerseAddress(target), number=address.split('/').at(-1);
   moveSplitPane(left,target);
   splitVerseCursor={pane:left,row:target,scrollTop:left.scrollTop};
@@ -2534,11 +2564,24 @@ function studyBookChapters(mode,book) {
   const chapters = {...source.literalChapters,...source.chapters,...analysis};
   return Object.keys(chapters).length?chapters:undefined;
 }
-function studyChapterVerses(mode,book,chapter) {
-  const analysis = studySource(mode)?.verses[book]?.[chapter] ?? {};
+function studyChapterVerses(mode,book,chapter,resource=studySource(mode)) {
+  const analysis = resource?.verses[book]?.[chapter] ?? {};
   if (mode!=='original') return analysis;
   const source = originalPassageSource(book,chapter);
   return {...source.literalChapters?.[chapter],...source.chapters?.[chapter],...analysis};
+}
+function adjacentChapter(book,chapter,direction) {
+  const chapters=canonChapters();
+  const index=chapters.indexOf(book+'/'+chapter);
+  if(index<0||!chapters[index+direction])return;
+  const [nextBook,nextChapter]=chapters[index+direction].split('/');
+  return {book:nextBook,chapter:Number(nextChapter)};
+}
+function chapterEdgeVerse(verses,direction) {
+  const numbers=Object.entries(verses ?? {})
+    .filter(([verse,text])=>Number(verse)>0&&Number(verse)<=500&&text)
+    .map(([verse])=>Number(verse));
+  if(numbers.length)return direction>0?Math.min(...numbers):Math.max(...numbers);
 }
 function studyVersePicker(chapter,verse,canStep) {
   const picker=readerPickerField('',chapter+'장'+(verse?' '+verse+'절':''),'jump-chapter','장·절 이동');
@@ -2562,7 +2605,18 @@ function stepStudyVerse(direction) {
     ? rows.findIndex(row=>Number(row.dataset.readingVerse)===arrival.verse):-1;
   const visible=stored>=0?stored:rows.findIndex(row=>row.getBoundingClientRect().bottom>top);
   const current=visible<0?rows.length-1:visible;
-  const row=rows[Math.max(0,Math.min(rows.length-1,current+direction))];
+  const row=rows[current+direction];
+  if(!row){
+    const next=adjacentChapter(book,chapter,direction);
+    if(!next)return;
+    const verse=chapterEdgeVerse(studyChapterVerses(view,next.book,next.chapter),direction);
+    if(!verse)return notify('이 자료에 '+chapterLabel(next.book+'/'+next.chapter)+' 내용이 없어요.');
+    studySelection[view].location={...next,verse};
+    render();
+    showVerseArrival('study-v-'+verse);
+    main.querySelector('[data-study-verse-step="'+direction+'"]')?.focus({preventScroll:true});
+    return;
+  }
   const verse=Number(row.dataset.readingVerse);
   location.verse=verse;
   const picker=controls.querySelector('[data-action="jump-chapter"]');

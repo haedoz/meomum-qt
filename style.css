@@ -6837,14 +6837,22 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .today-plan-card .today-chapter-checkbox {
   flex:none;min-height:0;height:21px;padding:0;
 }
-.today-plan-card .today-chapter-checkbox>span {
-  width:14px;height:14px;border-radius:50%;
+.today-plan-card .today-chapter-mark {
+  display:grid;place-items:center;width:14px;height:14px;border-radius:50%;
   border:1px solid color-mix(in srgb,var(--muted) 45%,var(--line));background:transparent;
 }
-.today-plan-card .today-chapter-checkbox[aria-checked=true]>span {
+.today-plan-card .today-chapter-mark.is-current {
   background:var(--accent-ink);border-color:var(--accent-ink);color:var(--card);
 }
-.today-plan-card .today-chapter-checkbox svg {width:11px;height:11px}
+.today-plan-card .today-chapter-mark.is-history {
+  border-radius:4px;border-color:var(--accent-ink);color:var(--accent-ink);
+}
+.today-plan-card .today-chapter-mark svg {width:11px;height:11px;stroke-width:2.3}
+.today-chapter-legend {
+  display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;
+  color:var(--muted);font-size:11px;
+}
+.today-chapter-legend>span {display:inline-flex;align-items:center;gap:5px}
 .today-plan-card .today-plan-chapters .today-chapter-tile.done {
   background:color-mix(in srgb,var(--accent-soft) 75%,var(--card));color:var(--accent-ink);
 }
