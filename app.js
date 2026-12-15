@@ -80,6 +80,7 @@ async function markGhOffline() {
 async function refreshGhDevices(force=false){
  const connection=ghDeviceConnection();
  if(navigator.onLine===false||!connection||ghDeviceBusy)return;
+ if(!force&&ghDeviceScope===connection.user&&Date.now()-ghDeviceChecked<45000)return;
  ghDeviceBusy=true;
  const {user,headers,base}=connection;
  try{
@@ -551,12 +552,15 @@ function ghSyncStatus(){
   return last?'기록 동기화 완료 · '+last:'온라인 · 자동 동기화 준비됨';
 }
 function updateGhSyncStatus(){const panel=document.getElementById('gh-sync-status');if(panel)panel.textContent=ghSyncStatus();}
+function scheduleGhAutoBackup() {
+  clearTimeout(ghAutoBackupTimer);
+  ghAutoBackupTimer=setTimeout(()=>checkGhAutoSync(true),1000);
+}
 function triggerGhAutoBackup() {
   if(!localStorage.getItem('logbible-gh-user'))return;
   localStorage.setItem(ghQueueKey(),crypto.randomUUID());
   updateGhSyncStatus();
-  clearTimeout(ghAutoBackupTimer);
-  ghAutoBackupTimer=setTimeout(()=>checkGhAutoSync(true),2640);
+  scheduleGhAutoBackup();
 }
 async function save() {
   const status = document.querySelector('#save-status');
@@ -6996,7 +7000,6 @@ document.addEventListener('visibilitychange',()=>{
   if (document.hidden){flushDevotionEdits();return flushReadingBookmark();}
   if ((view==='today' || view==='calendar') && renderedDailyDate!==dateKey()) render();
   refreshLocalEditions();
-  checkGhAutoSync();
 });
 document.querySelector('.brand').addEventListener('click',event => {
   event.preventDefault();
@@ -7088,17 +7091,25 @@ queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
 let isGhSyncing = false;
+let ghRemoteCheck;
+function ghSyncEditorFocused() {
+  return reflectionEditorFocused()||document.activeElement?.matches('textarea,input:not([id^="gh-"])');
+}
+function checkGhOnReturn() {
+  if(!document.hidden&&Date.now()-lastGhCheckTime>=1000)checkGhAutoSync(true);
+}
 async function fetchGhSync(url,options) {
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),30000);
   try {
     const response=await fetch(url,{...options,signal:controller.signal});
     const body=response.ok&&options.method!=='PUT'?await response.json():null;
-    return {status:response.status,ok:response.ok,body};
+    return {status:response.status,ok:response.ok,body,etag:response.headers.get('ETag')};
   }finally{clearTimeout(timeout);}
 }
-async function readGhSyncFile(url,headers){
-  const response=await fetchGhSync(url+'?_t='+Date.now(),{headers:{...headers,Accept:'application/vnd.github.object+json'},cache:'no-store'});
+async function readGhSyncFile(url,headers,etag){
+  const response=await fetchGhSync(url,{headers:{...headers,Accept:'application/vnd.github.object+json',...(etag?{'If-None-Match':etag}:{})},cache:'no-store'});
+  if(response.status===304&&etag)return {unchanged:true};
   if(response.status===404)return {file:null,remote:null};
   if(!response.ok)throw Error('백업 읽기 응답 '+response.status);
   const file=response.body;
@@ -7112,7 +7123,7 @@ async function readGhSyncFile(url,headers){
     if(typeof file.content!=='string'||!file.content)throw Error('백업 파일 내용이 비어 있어요.');
     payload=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
   }
-  return {file,remote:validatedBackup(payload)};
+  return {file,remote:validatedBackup(payload),etag:response.etag};
 }
 async function checkGhAutoSync(force=false,manual=false,announce=false) {
   if(isGhSyncing||pickingBibleFiles||importingEditions)return;
@@ -7124,11 +7135,12 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
   if(!manual&&Date.now()<ghSyncRetryAt)return;
   if(!force&&Date.now()-lastGhCheckTime<5000)return;
   // Do not replace an editor while someone is typing; saves queue another pass.
-  if(!manual&&(reflectionEditorFocused()||document.activeElement?.matches('textarea,input:not([id^="gh-"])')))return;
+  if(!manual&&ghSyncEditorFocused())return;
   lastGhCheckTime=Date.now();isGhSyncing=true;
   const key=ghQueueKey(),baseKey='gh-sync-base/'+user;
   const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
   const url='https://api.github.com/repos/'+ghCloudRepo+'/contents/'+encodeURIComponent(user+'.json');
+  const connectionUnchanged=()=>ghQueueKey()===key&&ghDeviceConnection()?.headers.Authorization===headers.Authorization;
   try{
     const base=await loadLocal(baseKey);
     if(!base&&!localStorage.getItem(key)&&(Object.keys(state.journal).length||Object.keys(state.marks).length||Object.keys(state.verseIllustrations).length||
@@ -7137,8 +7149,20 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
        state.verseBundles?.length||Object.keys(state.highlightHistory||{}).length||state.readingRange||state.readingPlanUpdated||
        state.readingHistory?.length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
     for(let attempt=0;attempt<3;attempt++){
-      const {file,remote}=await readGhSyncFile(url,headers);
-      if(ghQueueKey()!==key||ghDeviceConnection()?.headers.Authorization!==headers.Authorization)return;
+      const etag=!manual&&!localStorage.getItem(key)&&ghRemoteCheck?.url===url&&ghRemoteCheck.authorization===headers.Authorization
+        ? ghRemoteCheck.etag:undefined;
+      let result=await readGhSyncFile(url,headers,etag);
+      if(!connectionUnchanged())return;
+      if(result.unchanged){
+        if(!localStorage.getItem(key)){
+          ghSyncFailure=undefined;
+          ghSyncRetryAt=0;
+          return;
+        }
+        result=await readGhSyncFile(url,headers);
+      }
+      if(!connectionUnchanged()||(!manual&&ghSyncEditorFocused()))return;
+      const {file,remote}=result;
       const revision=localStorage.getItem(key);
       const snapshot=structuredClone(state);
       const combined=remote?mergeSync(base,snapshot,remote):snapshot;
@@ -7154,6 +7178,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
           await storeLocal(recoveryKey,{readingRange:structuredClone(snapshot.readingRange),readingGoal:snapshot.readingGoal,savedAt:new Date().toISOString()});
       }
       if(shouldUpload){
+        ghRemoteCheck=undefined;
         merged={...merged,backup:new Date().toISOString(),editionLabels:{...merged.editionLabels,...Object.fromEntries(Object.entries(editions).filter(([id])=>localEditionId(id)))}};
         const bytes=new TextEncoder().encode(JSON.stringify({format:'meomum-qt',version:3,data:merged}));
         let binary='';
@@ -7163,7 +7188,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
         if(put.status===409||put.status===422){if(attempt<2)continue;}
         if(!put.ok)throw Error('업로드 응답 '+put.status);
       }
-      if(ghQueueKey()!==key||ghDeviceConnection()?.headers.Authorization!==headers.Authorization)return;
+      if(!connectionUnchanged())return;
       // Keep edits made during the request, as well as this device's reading/display.
       const preferences={reader:state.reader,comparison:state.comparison,display:state.display,palette:state.palette,theme:state.theme,fontChoice:state.fontChoice,fontKorean:state.fontKorean,fontHebrew:state.fontHebrew,fontGreek:state.fontGreek,fontEnglish:state.fontEnglish};
       const next=mergeReadingPlan(snapshot,structuredClone(state),merged,mergeSync(snapshot,structuredClone(state),merged));
@@ -7172,6 +7197,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       const calendarChanged=view==='calendar' && calendarScreen()!==calendarBeforeSync;
       await storeLocal('journal',state);
       await storeLocal(baseKey,merged);
+      ghRemoteCheck=!shouldUpload&&result.etag?{url,authorization:headers.Authorization,etag:result.etag}:undefined;
       if(localStorage.getItem(key)===revision)localStorage.removeItem(key);
       const lastSync=new Date().toLocaleString('ko-KR');
       localStorage.setItem('logbible-gh-last-sync/'+key,lastSync);
@@ -7180,7 +7206,6 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       applyDisplay();updateGhSyncStatus();
       if((view!=='calendar'||calendarChanged)&&!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original','verse-illustration'].includes(view)&&!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
       if(announce)notify('기록을 안전하게 동기화했어요.');
-      refreshGhDevices();
       break;
     }
   }catch(error){
@@ -7189,25 +7214,32 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
     ghSyncRetryAt=Date.now()+30000;
     if(announce)notify('기록은 기기에 보관 중이에요. 동기화 실패: '+message);
   }
-  finally{isGhSyncing=false;updateGhSyncStatus();}
+  finally{
+    isGhSyncing=false;
+    updateGhSyncStatus();
+    if(!ghSyncRetryAt&&connectionUnchanged()&&localStorage.getItem(key))scheduleGhAutoBackup();
+  }
 }
 window.addEventListener('online',()=>{lastGhCheckTime=0;ghSyncRetryAt=0;checkGhAutoSync(true);refreshGhDevices(true);updateGhSyncStatus();});
 window.addEventListener('offline',updateGhSyncStatus);
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) markGhOffline();
-  else { ghPageLeaving=false; refreshGhDevices(true); }
+  else { ghPageLeaving=false; checkGhOnReturn(); refreshGhDevices(); }
 });
 window.addEventListener('pagehide',()=>{ ghPageLeaving=true; markGhOffline(); });
-window.addEventListener('pageshow',()=>{ ghPageLeaving=false; refreshGhDevices(true); });
-window.addEventListener('focus', checkGhAutoSync);
+window.addEventListener('pageshow',()=>{ ghPageLeaving=false; checkGhOnReturn(); refreshGhDevices(); });
+window.addEventListener('focus',checkGhOnReturn);
+document.addEventListener('focusout',event=>{
+  if(event.target.matches?.('textarea,input,[contenteditable]'))setTimeout(checkGhOnReturn,0);
+});
 setInterval(() => {
   const devicePanel = document.getElementById('gh-device-list');
-  if (devicePanel && !document.hidden) {
-    devicePanel.innerHTML = ghDeviceMarkup();
+  if (!document.hidden) {
+    checkGhAutoSync();
+    if(devicePanel)devicePanel.innerHTML=ghDeviceMarkup();
     refreshGhDevices();
   }
-  if (!document.hidden) checkGhAutoSync();
-}, 7000);
+}, 5000);
 
 main.addEventListener('input', event => {
   const target = event.target;
