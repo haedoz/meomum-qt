@@ -551,6 +551,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify, mark
       while (history.length > 1 && (history.length > 40 || history.reduce((sum,item) => sum + item.length,0) > 5_000_000)) history.shift();
       historyIndex = history.length - 1;
     }
+    updateHistoryTools();
     trimTrailingReflectionLines(cleanBody);
     const typedText = editor.innerText.replace(/\r\n/g,'\n').trimEnd();
     const hasPhoto = Boolean(cleanBody.querySelector('img:not(.reflection-link-thumbnail)'));
@@ -663,9 +664,12 @@ export function mountReflectionEditor(field, format, defaultColors, notify, mark
   }
   const stepHistory = direction => {
     const next = historyIndex + direction;
-    if (next < 0 || next >= history.length) return;
+    if (composing || next < 0 || next >= history.length) return;
+    closePanel();
+    revealGeneration++;
     historyIndex = next;
-    formattingSelection=undefined;
+    formattingSelection = undefined;
+    toolRange = undefined;
     editor.innerHTML = history[next];
     decorateAttachments();
     editor.focus({preventScroll:true});
@@ -924,6 +928,13 @@ export function mountReflectionEditor(field, format, defaultColors, notify, mark
     toolbar.append(control);
     return control;
   }
+  const undoTool = tool('실행 취소',toolbarIcon('M9 14 4 9l5-5M4 9h10a5 5 0 0 1 0 10h-2'),() => stepHistory(-1),'reflection-icon-tool');
+  const redoTool = tool('다시 실행',toolbarIcon('m15 14 5-5-5-5m5 5H10a5 5 0 0 0 0 10h2'),() => stepHistory(1),'reflection-icon-tool');
+  function updateHistoryTools() {
+    undoTool.disabled = historyIndex === 0;
+    redoTool.disabled = historyIndex === history.length - 1;
+  }
+  updateHistoryTools();
   function menu(label,display,options,select,style = '',toggle) {
     const trigger = tool(label,display,button => {
       if (toggle?.()) return;
@@ -1037,7 +1048,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify, mark
   }
 
   {
-    menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],setParagraphType);
+    menu('제목과 본문','Aa',[['h2','제목','type-title'],['h3','소제목','type-heading'],['p','본문','type-body']],setParagraphType,'reflection-tool-section');
     menu('인용 스타일','인용',[['line','세로선','quote-line'],['card','배경 카드','quote-card'],['mark','따옴표','quote-mark'],['none','인용 해제']],applyQuoteStyle);
     tool('굵게','B',() => { closePanel(); command('bold'); },'reflection-tool-symbol reflection-tool-bold reflection-tool-section');
     tool('밑줄','U',() => { closePanel(); command('underline'); },'reflection-tool-symbol reflection-tool-underline');
@@ -1215,6 +1226,7 @@ export function mountReflectionEditor(field, format, defaultColors, notify, mark
     decorateAttachments();
     history.splice(0,history.length,cleanReflectionHtml(editor.innerHTML));
     historyIndex = 0;
+    updateHistoryTools();
     range = undefined;
     toolRange = undefined;
     lastSelectedRange = undefined;

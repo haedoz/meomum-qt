@@ -4620,6 +4620,11 @@ dialog .reflection-toolbar-slot { top: 0; }
 .reflection-toolbar .reflection-color-picker:focus-within {
   background-color: var(--card);
 }
+.reflection-toolbar button:disabled {
+  background: transparent;
+  opacity: .38;
+  cursor: default;
+}
 .reflection-toolbar button:focus-visible,
 .reflection-toolbar .reflection-color-picker:focus-within,
 .reflection-tool-panel :is(button, label):focus-within {

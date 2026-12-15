@@ -1,6 +1,6 @@
 import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=547';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
-import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=544';
+import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=556';
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=512';
@@ -2403,17 +2403,16 @@ function readLiteralEdit(address) {
 function literalEditButton(action,label,symbol) {
   return '<button type="button" class="text-action" data-literal-action="'+action+'" aria-label="'+label+'" title="'+label+'">'+symbol+'</button>';
 }
-function literalCardContents(label,text,edited,editing=false) {
-  const resetIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>';
+function literalCardContents(label,text,editing=false) {
   const actions=editing
     ? literalEditButton('save','직역 저장',icon('check'))+literalEditButton('cancel','편집 취소',icon('close'))
-    : literalEditButton('edit','직역 편집',icon('edit'))+(edited?literalEditButton('reset','기본 직역으로 되돌리기',resetIcon):'');
+    : literalEditButton('edit','직역 편집',icon('edit'));
   return '<header class="original-literal-header"><h4 class="original-caption">'+esc(label)+'</h4>'+
     '<div class="original-literal-actions">'+actions+'</div></header>'+
     (editing?'<textarea class="original-literal-input" lang="ko" dir="ltr" rows="3" aria-label="나의 직역">'+esc(text)+'</textarea>':
       '<p class="original-literal-verse" lang="ko" dir="ltr">'+esc(text)+'</p>');
 }
-async function changeLiteralEdit(button) {
+function changeLiteralEdit(button) {
   const card=button.closest('.original-literal-card');
   if (!card) return;
   const address=card.dataset.literalAddress;
@@ -2425,18 +2424,18 @@ async function changeLiteralEdit(button) {
   const action=button.dataset.literalAction;
   const previous=readLiteralEdit(address);
   if (action==='edit') {
-    card.innerHTML=literalCardContents(label,previous ?? base,previous!==null,true);
+    card.innerHTML=literalCardContents(label,previous ?? base,true);
     card.querySelector('textarea').focus();
     return;
   }
   if (action==='cancel') {
-    card.innerHTML=literalCardContents(label,previous ?? base,previous!==null);
+    card.innerHTML=literalCardContents(label,previous ?? base);
     card.querySelector('[data-literal-action="edit"]').focus({preventScroll:true});
     return;
   }
-  const text=action==='save'?card.querySelector('textarea').value.trim():base;
+  if (action!=='save') return;
+  const text=card.querySelector('textarea').value.trim();
   if (!text) return notify('직역 내용을 입력해 주세요.');
-  if (action==='reset' && !await requestRemoval('기본 직역으로 되돌리기','이 절에서 직접 수정한 내용을 지울까요?','되돌리기')) return;
   const edited=text!==base;
   try {
     if (edited) localStorage.setItem(literalEditStorageKey(address),text);
@@ -2447,7 +2446,7 @@ async function changeLiteralEdit(button) {
   }
   for (const visible of document.querySelectorAll('.original-literal-card[data-literal-address]')) {
     if (visible.dataset.literalAddress===address && (visible===card || !visible.querySelector('textarea'))) {
-      visible.innerHTML=literalCardContents(label,text,edited);
+      visible.innerHTML=literalCardContents(label,text);
     }
   }
   card.querySelector('[data-literal-action="edit"]')?.focus({preventScroll:true});
@@ -2492,7 +2491,7 @@ function originalVerseReading(body,verse,source,chapter) {
   const editedLiteral=literalText?readLiteralEdit(address):null;
   const literal=literalText
     ? '<div class="original-literal-card" data-literal-address="'+esc(address)+'">'+
-      literalCardContents(source.literalLabel,editedLiteral ?? literalText,editedLiteral!==null)+'</div>'
+      literalCardContents(source.literalLabel,editedLiteral ?? literalText)+'</div>'
     : '';
   return '<div class="original-body">'+original+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
