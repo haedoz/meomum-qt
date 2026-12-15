@@ -277,7 +277,7 @@ const parts = {morning:'아침 묵상',daytime:'하루 중 떠오른 생각',eve
 const data = {};
 const chosen = new Set();
 let pickingIndividualVerses = false;
-const blank = () => ({journal:{},torahNotes:{},dailyNotes:{},dailyVerses:{},marks:{},verseIllustrations:{},reader:{edition:'',book:'JHN',chapter:1},backup:'',display:{},theme:'system',palette:'gray',fontChoice:'pretendard',quickMarkers:['#e6bc43','#7cb668','#dc7d9c'],menuOrder:[...menuItems.keys()],alignVerseAtTop:true,markerColor:markerColors.gold,markerStyle:'fill',comparison:[],chapterLog:{},readingExtras:{},highlightPalette:null,highlightHistory:{},readingGoal:3,readingRange:null,readingHistory:[],editionLabels:{},prayers:[],newYear:[],verseBundles:[]});
+const blank = () => ({journal:{},torahNotes:{},dailyNotes:{},dailyVerses:{},marks:{},verseIllustrations:{},literalEdits:{},reader:{edition:'',book:'JHN',chapter:1},backup:'',display:{},theme:'system',palette:'gray',fontChoice:'pretendard',quickMarkers:['#e6bc43','#7cb668','#dc7d9c'],menuOrder:[...menuItems.keys()],alignVerseAtTop:true,markerColor:markerColors.gold,markerStyle:'fill',comparison:[],chapterLog:{},readingExtras:{},highlightPalette:null,highlightHistory:{},readingGoal:3,readingRange:null,readingHistory:[],editionLabels:{},prayers:[],newYear:[],verseBundles:[]});
 let state = blank(), db, writeError = false;
 let activeJournalId='';
 let todayThoughtsOpen=false;
@@ -554,7 +554,7 @@ function ghSyncStatus(){
 function updateGhSyncStatus(){const panel=document.getElementById('gh-sync-status');if(panel)panel.textContent=ghSyncStatus();}
 function scheduleGhAutoBackup() {
   clearTimeout(ghAutoBackupTimer);
-  ghAutoBackupTimer=setTimeout(()=>checkGhAutoSync(true),1000);
+  ghAutoBackupTimer=setTimeout(()=>checkGhAutoSync(true),500);
 }
 function triggerGhAutoBackup() {
   if(!localStorage.getItem('logbible-gh-user'))return;
@@ -2393,12 +2393,58 @@ function renderOriginalWordBreakdown(words,source) {
   }).join('');
 }
 
-function literalEditStorageKey(address) {
-  return 'logbible-literal-edit/'+address;
+function validLiteralEditAddress(address) {
+  const [book,chapter,verse,...rest]=address.split('/');
+  return !rest.length&&validChapter(book+'/'+chapter)&&Number.isInteger(Number(verse))&&
+    Number(verse)>=1&&Number(verse)<=500&&String(Number(verse))===verse;
+}
+function readLiteralEdits(input) {
+  if(!isObject(input))return {};
+  return Object.fromEntries(Object.entries(input).filter(([address,edit])=>
+    validLiteralEditAddress(address)&&isObject(edit)&&
+    (edit.text===null||(typeof edit.text==='string'&&edit.text.trim()))&&
+    Number.isSafeInteger(edit.updatedAt)&&edit.updatedAt>=0
+  ).map(([address,{text,updatedAt}])=>[address,{text,updatedAt}]));
+}
+function mergeLiteralEdits(local={},remote={}) {
+  const combined={...remote};
+  for(const [address,edit] of Object.entries(local)){
+    const known=combined[address];
+    if(!known||edit.updatedAt>known.updatedAt||
+      (edit.updatedAt===known.updatedAt&&(edit.text ?? '')>(known.text ?? '')))combined[address]=edit;
+  }
+  return combined;
+}
+async function migrateLocalLiteralEdits() {
+  const prefix='logbible-literal-edit/';
+  const keys=Object.keys(localStorage).filter(key=>key.startsWith(prefix)&&validLiteralEditAddress(key.slice(prefix.length)));
+  if(!keys.length)return;
+  const migrated=Object.fromEntries(keys.flatMap(key=>{
+    const text=localStorage.getItem(key);
+    return text?.trim()?[[key.slice(prefix.length),{text,updatedAt:0}]]:[];
+  }));
+  state.literalEdits=mergeLiteralEdits(migrated,state.literalEdits);
+  await storeLocal('journal',state);
+  for(const key of keys){
+    if(localStorage.getItem(key)===migrated[key.slice(prefix.length)]?.text)localStorage.removeItem(key);
+  }
 }
 function readLiteralEdit(address) {
-  try { return localStorage.getItem(literalEditStorageKey(address)); }
+  const edit=state.literalEdits[address];
+  if(edit)return edit.text;
+  try { return localStorage.getItem('logbible-literal-edit/'+address); }
   catch { return null; }
+}
+function refreshLiteralCards(previousEdits) {
+  if(previousEdits===state.literalEdits)return;
+  for(const card of document.querySelectorAll('.original-literal-card[data-literal-address]')){
+    const address=card.dataset.literalAddress;
+    const before=previousEdits[address]?.text, after=state.literalEdits[address]?.text;
+    const display=card.querySelector('.original-literal-verse');
+    if(!display||before===after)continue;
+    const [book,chapter,verse]=address.split('/');
+    display.textContent=after ?? originalPassageSource(book,chapter).literalChapters?.[chapter]?.[verse] ?? '';
+  }
 }
 function literalEditButton(action,label,symbol) {
   return '<button type="button" class="text-action" data-literal-action="'+action+'" aria-label="'+label+'" title="'+label+'">'+symbol+'</button>';
@@ -2412,10 +2458,11 @@ function literalCardContents(label,text,editing=false) {
     (editing?'<textarea class="original-literal-input" lang="ko" dir="ltr" rows="3" aria-label="나의 직역">'+esc(text)+'</textarea>':
       '<p class="original-literal-verse" lang="ko" dir="ltr">'+esc(text)+'</p>');
 }
-function changeLiteralEdit(button) {
+async function changeLiteralEdit(button) {
   const card=button.closest('.original-literal-card');
   if (!card) return;
   const address=card.dataset.literalAddress;
+  if(!validLiteralEditAddress(address))return;
   const [book,chapter,verse]=address.split('/');
   const source=originalPassageSource(book,chapter);
   const base=source.literalChapters?.[chapter]?.[verse];
@@ -2434,19 +2481,27 @@ function changeLiteralEdit(button) {
     return;
   }
   if (action!=='save') return;
-  const text=card.querySelector('textarea').value.trim();
+  const editor=card.querySelector('textarea');
+  if(!editor||editor.readOnly)return;
+  const text=editor.value.trim();
   if (!text) return notify('직역 내용을 입력해 주세요.');
   const edited=text!==base;
-  try {
-    if (edited) localStorage.setItem(literalEditStorageKey(address),text);
-    else localStorage.removeItem(literalEditStorageKey(address));
-  } catch {
-    notify('이 기기에 직역을 저장하지 못했어요.');
+  const previousEdit=state.literalEdits[address];
+  const edit={text:edited?text:null,updatedAt:Math.max(Date.now(),(previousEdit?.updatedAt ?? 0)+1)};
+  state.literalEdits={...state.literalEdits,[address]:edit};
+  editor.readOnly=true;
+  if(!await save()){
+    if(state.literalEdits[address]===edit){
+      if(previousEdit)state.literalEdits[address]=previousEdit;
+      else delete state.literalEdits[address];
+    }
+    editor.readOnly=false;
     return;
   }
+  const savedText=readLiteralEdit(address) ?? base;
   for (const visible of document.querySelectorAll('.original-literal-card[data-literal-address]')) {
     if (visible.dataset.literalAddress===address && (visible===card || !visible.querySelector('textarea'))) {
-      visible.innerHTML=literalCardContents(label,text);
+      visible.innerHTML=literalCardContents(label,savedText);
     }
   }
   card.querySelector('[data-literal-action="edit"]')?.focus({preventScroll:true});
@@ -3666,7 +3721,7 @@ function backupSettings() {
   const ghAuto = localStorage.getItem('logbible-gh-auto') !== 'false';
   const isConnected = Boolean(ghToken && ghUser && ghAuto);
 
-  return '<div class="section-head"><h2>기록 백업</h2></div><section class="card stack"><p>백업 파일에 묵상, 토라포션 묵상, 날짜별 오늘의 말씀, 말씀 묵상, 기도, 새해 말씀, 구절 표시와 구절 모음, 장별 묵상 체크, 일독 계획과 화면 설정이 담겨요. 직접 가져온 성경 본문은 별도로 다시 가져와야 해요. 새 기기에서는 같은 웹앱을 열고 이 파일을 가져오세요.</p><p class="muted">마지막 내보내기 · '+(state.backup?esc(new Date(state.backup).toLocaleString('ko-KR')):'아직 내보낸 기록이 없어요')+'</p><button class="btn primary" data-action="export">전체 백업 내보내기</button><button class="btn" data-action="import">백업 파일 가져오기</button><input id="backup-file" type="file" accept=".json,application/json" hidden><p class="muted">백업 파일에는 개인 묵상이 들어 있어요. 나만 접근할 수 있는 곳에 보관해 주세요.</p></section>'+
+  return '<div class="section-head"><h2>기록 백업</h2></div><section class="card stack"><p>백업 파일에 묵상, 토라포션 묵상, 날짜별 오늘의 말씀, 말씀 묵상, 기도, 새해 말씀, 구절 표시와 구절 모음, 장별 묵상 체크, 일독 계획, 직접 수정한 직역과 화면 설정이 담겨요. 직접 가져온 성경 본문은 별도로 다시 가져와야 해요. 새 기기에서는 같은 웹앱을 열고 이 파일을 가져오세요.</p><p class="muted">마지막 내보내기 · '+(state.backup?esc(new Date(state.backup).toLocaleString('ko-KR')):'아직 내보낸 기록이 없어요')+'</p><button class="btn primary" data-action="export">전체 백업 내보내기</button><button class="btn" data-action="import">백업 파일 가져오기</button><input id="backup-file" type="file" accept=".json,application/json" hidden><p class="muted">백업 파일에는 개인 묵상이 들어 있어요. 나만 접근할 수 있는 곳에 보관해 주세요.</p></section>'+
     '<div class="section-head"><h2>클라우드 자동 동기화</h2></div>'+
     '<section class="gh-card">'+
     '<div class="gh-header"><div><h3>GitHub 비공개 클라우드</h3></div>'+
@@ -4452,6 +4507,7 @@ function validatedBackup(payload) {
       !isObject(input?.journal) || !isObject(input.marks)) throw Error('backup format');
   const result = blank();
   result.verseIllustrations=readVerseIllustrations(input.verseIllustrations);
+  result.literalEdits=input.literalEdits;
   if(input.torahNotes!==undefined){if(!isObject(input.torahNotes))throw Error('torah notes');for(const [day,note] of Object.entries(input.torahNotes)){if(!validDay(day)||!isObject(note)||typeof note.body!=='string'||typeof note.done!=='boolean')throw Error('torah note');result.torahNotes[day]={body:note.body,done:note.done,...(validReflectionFormat(note.reflectionFormat,note.body)?{reflectionFormat:note.reflectionFormat}:{}),...(typeof note.recordAt==='string'?{recordAt:note.recordAt}:{}),...(typeof note.updated==='string'?{updated:note.updated}:{})};}}
   for (const [day,entry] of Object.entries(input.journal)) {
     const dayDate = new Date(day+'T12:00:00');
@@ -5873,6 +5929,7 @@ function displayValue(key,value) {
 }
 function migrate(input) {
   const result = {...blank(),...input};
+  result.literalEdits=readLiteralEdits(input.literalEdits);
   result.verseIllustrations=readVerseIllustrations(input.verseIllustrations);
   result.torahNotes=isObject(input.torahNotes)?input.torahNotes:{};
   result.highlightHistory=isObject(input.highlightHistory)?Object.fromEntries(Object.entries(input.highlightHistory).filter(([,entry])=>validMarkerHistory(entry))):migrateMarkerHistory(input.marks);
@@ -7024,6 +7081,7 @@ try {
   ]);
   for (const edition of imported.added) registerLocalEdition(edition);
   state = migrate(saved ?? blank());
+  await migrateLocalLiteralEdits().catch(()=>{});
 
   if (fontKo) {
     try {
@@ -7090,19 +7148,34 @@ queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
 let isGhSyncing = false;
-let ghRemoteCheck;
+let ghRemoteCheck, ghPollTimer;
+const ghPollInterval=2500;
 function ghSyncEditorFocused() {
   return reflectionEditorFocused()||document.activeElement?.matches('textarea,input:not([id^="gh-"])');
 }
+function scheduleGhPoll() {
+  clearTimeout(ghPollTimer);
+  if(document.hidden||ghPageLeaving)return;
+  const wait=Math.max(ghPollInterval,ghSyncRetryAt-Date.now());
+  ghPollTimer=setTimeout(async()=>{
+    if(!document.hidden)await checkGhAutoSync(true);
+    scheduleGhPoll();
+  },wait);
+}
 function checkGhOnReturn() {
   if(!document.hidden&&Date.now()-lastGhCheckTime>=1000)checkGhAutoSync(true);
+}
+function validGhFileSha(sha) {
+  return typeof sha==='string'&&/^[a-f0-9]{40}$/i.test(sha);
 }
 async function fetchGhSync(url,options) {
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),30000);
   try {
     const response=await fetch(url,{...options,signal:controller.signal});
-    const body=response.ok&&options.method!=='PUT'?await response.json():null;
+    const body=!response.ok?null:options.method==='PUT'
+      ? await response.json().catch(()=>null)
+      : await response.json();
     return {status:response.status,ok:response.ok,body,etag:response.headers.get('ETag')};
   }finally{clearTimeout(timeout);}
 }
@@ -7112,7 +7185,7 @@ async function readGhSyncFile(url,headers,etag){
   if(response.status===404)return {file:null,remote:null};
   if(!response.ok)throw Error('백업 읽기 응답 '+response.status);
   const file=response.body;
-  if(!/^[a-f0-9]{40}$/i.test(file?.sha||''))throw Error('백업 파일을 확인할 수 없어요.');
+  if(!validGhFileSha(file?.sha))throw Error('백업 파일을 확인할 수 없어요.');
   let payload;
   if(file.encoding==='none'){
     const blob=await fetchGhSync('https://api.github.com/repos/'+ghCloudRepo+'/git/blobs/'+file.sha,{headers:{...headers,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
@@ -7132,7 +7205,7 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
   if(!manual&&localStorage.getItem('logbible-gh-auto')==='false')return;
   if(navigator.onLine===false){updateGhSyncStatus();if(announce)notify('기기에 저장했어요. 인터넷에 연결되면 동기화돼요.');return;}
   if(!manual&&Date.now()<ghSyncRetryAt)return;
-  if(!force&&Date.now()-lastGhCheckTime<5000)return;
+  if(!force&&Date.now()-lastGhCheckTime<ghPollInterval)return;
   // Do not replace an editor while someone is typing; saves queue another pass.
   if(!manual&&ghSyncEditorFocused())return;
   lastGhCheckTime=Date.now();isGhSyncing=true;
@@ -7146,11 +7219,13 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
        state.prayers.length||state.newYear.length||Object.keys(state.torahNotes).length||Object.keys(state.chapterLog||{}).length||
        Object.keys(state.readingExtras||{}).length||Object.keys(state.dailyVerses||{}).length||Object.keys(state.dailyNotes||{}).length||
        state.verseBundles?.length||Object.keys(state.highlightHistory||{}).length||state.readingRange||state.readingPlanUpdated||
-       state.readingHistory?.length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
+       state.readingHistory?.length||Object.keys(state.literalEdits).length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
     for(let attempt=0;attempt<3;attempt++){
-      const etag=!manual&&!localStorage.getItem(key)&&ghRemoteCheck?.url===url&&ghRemoteCheck.authorization===headers.Authorization
-        ? ghRemoteCheck.etag:undefined;
-      let result=await readGhSyncFile(url,headers,etag);
+      const known=!manual&&attempt===0&&ghRemoteCheck?.url===url&&ghRemoteCheck.authorization===headers.Authorization
+        ? ghRemoteCheck:undefined;
+      const pending=localStorage.getItem(key);
+      // GitHub checks the file SHA on update. A conflict is resolved with a fresh read.
+      let result=pending&&known?.file?known:await readGhSyncFile(url,headers,pending?undefined:known?.etag);
       if(!connectionUnchanged())return;
       if(result.unchanged){
         if(!localStorage.getItem(key)){
@@ -7167,9 +7242,16 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       const combined=remote?mergeSync(base,snapshot,remote):snapshot;
       let merged=mergeReadingPlan(base,snapshot,remote||snapshot,combined);
       const planDiffers=remote&&['readingRange','readingGoal','readingPlanUpdated'].some(field=>JSON.stringify(merged[field])!==JSON.stringify(remote[field]));
-      const shouldUpload=Boolean(revision)||!file||Boolean(planDiffers);
+      const literalEdits=mergeLiteralEdits(snapshot.literalEdits,remote?.literalEdits);
+      const literalsDiffer=Object.entries(literalEdits).some(([address,edit])=>{
+        const remoteEdit=remote?.literalEdits?.[address];
+        return remoteEdit?.updatedAt!==edit.updatedAt||remoteEdit?.text!==edit.text;
+      });
+      const shouldUpload=Boolean(revision)||!file||Boolean(planDiffers)||literalsDiffer;
+      let syncedFile=file, syncedEtag=result.etag;
       // A first connection may download records, but never discard the local plan.
       if(!shouldUpload)merged=mergeReadingPlan(base,snapshot,remote,remote);
+      merged={...merged,literalEdits};
       if(snapshot.readingRange){
         const recoveryKey='gh-reading-plan-recovery/'+user;
         const previous=await loadLocal(recoveryKey).catch(()=>null);
@@ -7186,23 +7268,29 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
         const put=await fetchGhSync(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Sync records · '+user,content,...(file?{sha:file.sha}:{})})});
         if(put.status===409||put.status===422){if(attempt<2)continue;}
         if(!put.ok)throw Error('업로드 응답 '+put.status);
+        const sha=put.body?.content?.sha;
+        syncedFile=validGhFileSha(sha)?{sha}:null;
+        syncedEtag=undefined;
       }
       if(!connectionUnchanged())return;
+      const remoteCheck=syncedFile?{url,authorization:headers.Authorization,file:{sha:syncedFile.sha},etag:syncedEtag,remote:structuredClone(shouldUpload?merged:remote)}:undefined;
       // Keep edits made during the request, as well as this device's reading/display.
       const preferences={reader:state.reader,comparison:state.comparison,display:state.display,palette:state.palette,theme:state.theme,fontChoice:state.fontChoice,fontKorean:state.fontKorean,fontHebrew:state.fontHebrew,fontGreek:state.fontGreek,fontEnglish:state.fontEnglish};
       const next=mergeReadingPlan(snapshot,structuredClone(state),merged,mergeSync(snapshot,structuredClone(state),merged));
       const calendarBeforeSync=view==='calendar'?calendarScreen():null;
-      state={...next,...preferences};
+      const previousLiteralEdits=state.literalEdits;
+      state={...next,...preferences,literalEdits:mergeLiteralEdits(previousLiteralEdits,literalEdits)};
       const calendarChanged=view==='calendar' && calendarScreen()!==calendarBeforeSync;
       await storeLocal('journal',state);
       await storeLocal(baseKey,merged);
-      ghRemoteCheck=!shouldUpload&&result.etag?{url,authorization:headers.Authorization,etag:result.etag}:undefined;
+      ghRemoteCheck=remoteCheck;
       if(localStorage.getItem(key)===revision)localStorage.removeItem(key);
       const lastSync=new Date().toLocaleString('ko-KR');
       localStorage.setItem('logbible-gh-last-sync/'+key,lastSync);
       ghSyncFailure=undefined;
       ghSyncRetryAt=0;
       applyDisplay();updateGhSyncStatus();
+      refreshLiteralCards(previousLiteralEdits);
       if((view!=='calendar'||calendarChanged)&&!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original','verse-illustration'].includes(view)&&!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
       if(announce)notify('기록을 안전하게 동기화했어요.');
       break;
@@ -7219,14 +7307,15 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
     if(!ghSyncRetryAt&&connectionUnchanged()&&localStorage.getItem(key))scheduleGhAutoBackup();
   }
 }
-window.addEventListener('online',()=>{lastGhCheckTime=0;ghSyncRetryAt=0;checkGhAutoSync(true);refreshGhDevices(true);updateGhSyncStatus();});
+window.addEventListener('online',()=>{lastGhCheckTime=0;ghSyncRetryAt=0;checkGhAutoSync(true);scheduleGhPoll();refreshGhDevices(true);updateGhSyncStatus();});
 window.addEventListener('offline',updateGhSyncStatus);
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) markGhOffline();
   else { ghPageLeaving=false; checkGhOnReturn(); refreshGhDevices(); }
+  scheduleGhPoll();
 });
-window.addEventListener('pagehide',()=>{ ghPageLeaving=true; markGhOffline(); });
-window.addEventListener('pageshow',()=>{ ghPageLeaving=false; checkGhOnReturn(); refreshGhDevices(); });
+window.addEventListener('pagehide',()=>{ ghPageLeaving=true; clearTimeout(ghPollTimer); markGhOffline(); });
+window.addEventListener('pageshow',()=>{ ghPageLeaving=false; checkGhOnReturn(); scheduleGhPoll(); refreshGhDevices(); });
 window.addEventListener('focus',checkGhOnReturn);
 document.addEventListener('focusout',event=>{
   if(event.target.matches?.('textarea,input,[contenteditable]'))setTimeout(checkGhOnReturn,0);
@@ -7234,11 +7323,11 @@ document.addEventListener('focusout',event=>{
 setInterval(() => {
   const devicePanel = document.getElementById('gh-device-list');
   if (!document.hidden) {
-    checkGhAutoSync();
     if(devicePanel)devicePanel.innerHTML=ghDeviceMarkup();
     refreshGhDevices();
   }
 }, 5000);
+scheduleGhPoll();
 
 main.addEventListener('input', event => {
   const target = event.target;
