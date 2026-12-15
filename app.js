@@ -541,7 +541,7 @@ function loadLocal(key) {
     request.onerror = () => reject(request.error);
   });
 }
-let ghAutoBackupTimer, ghSyncFailure, ghSyncRetryAt=0;
+let ghAutoBackupTimer, ghSyncFailure, ghSyncRetryAt=0, ghSyncTask, ghRemoteCheck;
 function ghQueueKey(){return 'logbible-gh-pending/'+(localStorage.getItem('logbible-gh-user')||'').replace(/\.json$/i,'').trim();}
 function ghSyncStatus(){
   if(!ghDeviceConnection())return '클라우드 연결 설정이 필요해요';
@@ -549,18 +549,24 @@ function ghSyncStatus(){
   if(ghSyncFailure?.key===ghQueueKey())return '동기화 실패 · '+ghSyncFailure.message;
   if(localStorage.getItem(ghQueueKey()))return '동기화 대기 · 연결되면 자동으로 이어져요';
   const last=localStorage.getItem('logbible-gh-last-sync/'+ghQueueKey());
-  return last?'기록 동기화 완료 · '+last:'온라인 · 자동 동기화 준비됨';
+  const cloud=ghRemoteCheck?.key===ghQueueKey()?' · GitHub 직역 수정 '+ghRemoteCheck.literalCount+'개':'';
+  return last?'기록 동기화 완료 · '+last+cloud:'온라인 · 자동 동기화 준비됨';
 }
-function updateGhSyncStatus(){const panel=document.getElementById('gh-sync-status');if(panel)panel.textContent=ghSyncStatus();}
+function updateGhSyncStatus(){
+  const panel=document.getElementById('gh-sync-status');
+  if(panel)panel.textContent=ghSyncStatus();
+  const count=document.getElementById('gh-literal-count');
+  if(count)count.textContent='이 기기의 직역 수정 '+literalEditCount(state.literalEdits)+'개';
+}
 function scheduleGhAutoBackup() {
   clearTimeout(ghAutoBackupTimer);
   ghAutoBackupTimer=setTimeout(()=>checkGhAutoSync(true),500);
 }
-function triggerGhAutoBackup() {
+function triggerGhAutoBackup({schedule=true}={}) {
   if(!localStorage.getItem('logbible-gh-user'))return;
   localStorage.setItem(ghQueueKey(),crypto.randomUUID());
   updateGhSyncStatus();
-  scheduleGhAutoBackup();
+  if(schedule)scheduleGhAutoBackup();
 }
 async function save() {
   const status = document.querySelector('#save-status');
@@ -2406,6 +2412,9 @@ function readLiteralEdits(input) {
     Number.isSafeInteger(edit.updatedAt)&&edit.updatedAt>=0
   ).map(([address,{text,updatedAt}])=>[address,{text,updatedAt}]));
 }
+function literalEditCount(edits={}) {
+  return Object.values(edits).filter(edit=>edit.text!==null).length;
+}
 function mergeLiteralEdits(local={},remote={}) {
   const combined={...remote};
   for(const [address,edit] of Object.entries(local)){
@@ -2417,17 +2426,20 @@ function mergeLiteralEdits(local={},remote={}) {
 }
 async function migrateLocalLiteralEdits() {
   const prefix='logbible-literal-edit/';
-  const keys=Object.keys(localStorage).filter(key=>key.startsWith(prefix)&&validLiteralEditAddress(key.slice(prefix.length)));
+  const keys=Array.from({length:localStorage.length},(_,index)=>localStorage.key(index)).filter(key=>{
+    if(!key?.startsWith(prefix))return false;
+    const address=key.slice(prefix.length);
+    return validLiteralEditAddress(address)&&!Object.hasOwn(state.literalEdits,address);
+  });
   if(!keys.length)return;
   const migrated=Object.fromEntries(keys.flatMap(key=>{
     const text=localStorage.getItem(key);
     return text?.trim()?[[key.slice(prefix.length),{text,updatedAt:0}]]:[];
   }));
+  if(!Object.keys(migrated).length)return;
   state.literalEdits=mergeLiteralEdits(migrated,state.literalEdits);
   await storeLocal('journal',state);
-  for(const key of keys){
-    if(localStorage.getItem(key)===migrated[key.slice(prefix.length)]?.text)localStorage.removeItem(key);
-  }
+  triggerGhAutoBackup({schedule:false});
 }
 function readLiteralEdit(address) {
   const edit=state.literalEdits[address];
@@ -3731,6 +3743,7 @@ function backupSettings() {
     '<div class="field"><span>사용자 파일명</span><input class="gh-input" id="gh-user-input" type="text" placeholder="사용하실 이름 영문 입력" value="'+esc(ghUser)+'" autocomplete="off" spellcheck="false"><p class="muted">기록 구분을 위한 영문 이름을 입력하세요. 같은 이름을 쓰는 기기끼리 자동으로 이어져요.</p></div>'+
     '<label class="gh-switch"><input type="checkbox" id="gh-auto-toggle" '+(ghAuto?'checked':'')+' data-action="gh-toggle-auto"><span>자동 동기화</span></label>'+
     '<p class="muted" id="gh-sync-status" role="status">'+ghSyncStatus()+'</p>'+
+    '<p class="muted" id="gh-literal-count">이 기기의 직역 수정 '+literalEditCount(state.literalEdits)+'개</p>'+
     '<div class="gh-actions">'+
     '<button type="button" class="btn primary" data-action="gh-backup">☁️ 지금 백업</button>'+
     '<button type="button" class="btn" data-action="gh-restore">🔄 지금 동기화</button>'+
@@ -4918,15 +4931,15 @@ const actions = {
     refreshGhDevices(true);
     if(checked)checkGhAutoSync(true);
   },
-  async 'gh-backup'(silent=false) {
+  async 'gh-backup'(silent=false,upload=true) {
     const token=document.querySelector('#gh-token-input')?.value.trim();
     const user=document.querySelector('#gh-user-input')?.value.trim();
     if(token)localStorage.setItem('logbible-gh-token',token);
     if(user)localStorage.setItem('logbible-gh-user',user);
-    triggerGhAutoBackup();
+    if(upload)triggerGhAutoBackup({schedule:false});
     await checkGhAutoSync(true,true,silent!==true);
   },
-  async 'gh-restore'() { await actions['gh-backup'](); },
+  async 'gh-restore'() { await actions['gh-backup'](false,false); },
 };
 function stepChapter(offset) {
   const reader = state.reader;
@@ -7147,11 +7160,10 @@ syncScreenAwake();
 queueMicrotask(()=>checkGhAutoSync(true));
 
 let lastGhCheckTime = 0;
-let isGhSyncing = false;
-let ghRemoteCheck, ghPollTimer;
+let ghPollTimer;
 const ghPollInterval=2500;
 function ghSyncEditorFocused() {
-  return reflectionEditorFocused()||document.activeElement?.matches('textarea,input:not([id^="gh-"])');
+  return reflectionEditorFocused()||document.activeElement?.matches('textarea:not(.original-literal-input),input:not([id^="gh-"])');
 }
 function scheduleGhPoll() {
   clearTimeout(ghPollTimer);
@@ -7173,9 +7185,7 @@ async function fetchGhSync(url,options) {
   const timeout=setTimeout(()=>controller.abort(),30000);
   try {
     const response=await fetch(url,{...options,signal:controller.signal});
-    const body=!response.ok?null:options.method==='PUT'
-      ? await response.json().catch(()=>null)
-      : await response.json();
+    const body=response.ok&&options.method!=='PUT'?await response.json():null;
     return {status:response.status,ok:response.ok,body,etag:response.headers.get('ETag')};
   }finally{clearTimeout(timeout);}
 }
@@ -7197,8 +7207,18 @@ async function readGhSyncFile(url,headers,etag){
   }
   return {file,remote:validatedBackup(payload),etag:response.etag};
 }
-async function checkGhAutoSync(force=false,manual=false,announce=false) {
-  if(isGhSyncing||pickingBibleFiles||importingEditions)return;
+function checkGhAutoSync(force=false,manual=false,announce=false) {
+  if(ghSyncTask){
+    return manual?ghSyncTask.then(()=>checkGhAutoSync(force,manual,announce)):ghSyncTask;
+  }
+  ghSyncTask=runGhSync(force,manual,announce).finally(()=>{ghSyncTask=undefined;});
+  return ghSyncTask;
+}
+async function runGhSync(force,manual,announce) {
+  if(pickingBibleFiles||importingEditions){
+    if(announce)notify('성경 파일을 가져온 뒤 다시 동기화해 주세요.');
+    return;
+  }
   const token=localStorage.getItem('logbible-gh-token')?.trim().replace(/[^\x21-\x7E]/g,'');
   const user=localStorage.getItem('logbible-gh-user')?.replace(/\.json$/i,'').trim();
   if(!token||!user){if(announce)notify('토큰과 사용자 파일명을 먼저 입력해 주세요.');return;}
@@ -7208,24 +7228,19 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
   if(!force&&Date.now()-lastGhCheckTime<ghPollInterval)return;
   // Do not replace an editor while someone is typing; saves queue another pass.
   if(!manual&&ghSyncEditorFocused())return;
-  lastGhCheckTime=Date.now();isGhSyncing=true;
+  lastGhCheckTime=Date.now();
   const key=ghQueueKey(),baseKey='gh-sync-base/'+user;
   const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
   const url='https://api.github.com/repos/'+ghCloudRepo+'/contents/'+encodeURIComponent(user+'.json');
   const connectionUnchanged=()=>ghQueueKey()===key&&ghDeviceConnection()?.headers.Authorization===headers.Authorization;
   try{
-    const base=await loadLocal(baseKey);
-    if(!base&&!localStorage.getItem(key)&&(Object.keys(state.journal).length||Object.keys(state.marks).length||Object.keys(state.verseIllustrations).length||
-       state.prayers.length||state.newYear.length||Object.keys(state.torahNotes).length||Object.keys(state.chapterLog||{}).length||
-       Object.keys(state.readingExtras||{}).length||Object.keys(state.dailyVerses||{}).length||Object.keys(state.dailyNotes||{}).length||
-       state.verseBundles?.length||Object.keys(state.highlightHistory||{}).length||state.readingRange||state.readingPlanUpdated||
-       state.readingHistory?.length||Object.keys(state.literalEdits).length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
+    if(manual)await migrateLocalLiteralEdits();
+    let base;
     for(let attempt=0;attempt<3;attempt++){
       const known=!manual&&attempt===0&&ghRemoteCheck?.url===url&&ghRemoteCheck.authorization===headers.Authorization
         ? ghRemoteCheck:undefined;
       const pending=localStorage.getItem(key);
-      // GitHub checks the file SHA on update. A conflict is resolved with a fresh read.
-      let result=pending&&known?.file?known:await readGhSyncFile(url,headers,pending?undefined:known?.etag);
+      let result=await readGhSyncFile(url,headers,pending?undefined:known?.etag);
       if(!connectionUnchanged())return;
       if(result.unchanged){
         if(!localStorage.getItem(key)){
@@ -7237,6 +7252,15 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       }
       if(!connectionUnchanged()||(!manual&&ghSyncEditorFocused()))return;
       const {file,remote}=result;
+      if(attempt===0){
+        base=await loadLocal(baseKey);
+        if(!connectionUnchanged()||(!manual&&ghSyncEditorFocused()))return;
+        if(!base&&!localStorage.getItem(key)&&(Object.keys(state.journal).length||Object.keys(state.marks).length||Object.keys(state.verseIllustrations).length||
+          state.prayers.length||state.newYear.length||Object.keys(state.torahNotes).length||Object.keys(state.chapterLog||{}).length||
+          Object.keys(state.readingExtras||{}).length||Object.keys(state.dailyVerses||{}).length||Object.keys(state.dailyNotes||{}).length||
+          state.verseBundles?.length||Object.keys(state.highlightHistory||{}).length||state.readingRange||state.readingPlanUpdated||
+          state.readingHistory?.length||Object.keys(state.literalEdits).length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
+      }
       const revision=localStorage.getItem(key);
       const snapshot=structuredClone(state);
       const combined=remote?mergeSync(base,snapshot,remote):snapshot;
@@ -7248,7 +7272,6 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
         return remoteEdit?.updatedAt!==edit.updatedAt||remoteEdit?.text!==edit.text;
       });
       const shouldUpload=Boolean(revision)||!file||Boolean(planDiffers)||literalsDiffer;
-      let syncedFile=file, syncedEtag=result.etag;
       // A first connection may download records, but never discard the local plan.
       if(!shouldUpload)merged=mergeReadingPlan(base,snapshot,remote,remote);
       merged={...merged,literalEdits};
@@ -7268,12 +7291,8 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
         const put=await fetchGhSync(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Sync records · '+user,content,...(file?{sha:file.sha}:{})})});
         if(put.status===409||put.status===422){if(attempt<2)continue;}
         if(!put.ok)throw Error('업로드 응답 '+put.status);
-        const sha=put.body?.content?.sha;
-        syncedFile=validGhFileSha(sha)?{sha}:null;
-        syncedEtag=undefined;
       }
       if(!connectionUnchanged())return;
-      const remoteCheck=syncedFile?{url,authorization:headers.Authorization,file:{sha:syncedFile.sha},etag:syncedEtag,remote:structuredClone(shouldUpload?merged:remote)}:undefined;
       // Keep edits made during the request, as well as this device's reading/display.
       const preferences={reader:state.reader,comparison:state.comparison,display:state.display,palette:state.palette,theme:state.theme,fontChoice:state.fontChoice,fontKorean:state.fontKorean,fontHebrew:state.fontHebrew,fontGreek:state.fontGreek,fontEnglish:state.fontEnglish};
       const next=mergeReadingPlan(snapshot,structuredClone(state),merged,mergeSync(snapshot,structuredClone(state),merged));
@@ -7283,7 +7302,9 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
       const calendarChanged=view==='calendar' && calendarScreen()!==calendarBeforeSync;
       await storeLocal('journal',state);
       await storeLocal(baseKey,merged);
-      ghRemoteCheck=remoteCheck;
+      if(!connectionUnchanged())return;
+      ghRemoteCheck={url,key,authorization:headers.Authorization,etag:shouldUpload?undefined:result.etag,
+        literalCount:literalEditCount(merged.literalEdits)};
       if(localStorage.getItem(key)===revision)localStorage.removeItem(key);
       const lastSync=new Date().toLocaleString('ko-KR');
       localStorage.setItem('logbible-gh-last-sync/'+key,lastSync);
@@ -7302,7 +7323,6 @@ async function checkGhAutoSync(force=false,manual=false,announce=false) {
     if(announce)notify('기록은 기기에 보관 중이에요. 동기화 실패: '+message);
   }
   finally{
-    isGhSyncing=false;
     updateGhSyncStatus();
     if(!ghSyncRetryAt&&connectionUnchanged()&&localStorage.getItem(key))scheduleGhAutoBackup();
   }
