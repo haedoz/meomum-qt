@@ -6043,11 +6043,12 @@ dialog.reflection-photo-preview::backdrop {
   border-top: 1px solid color-mix(in srgb,var(--line) 60%,transparent);
 }
 
-/* Replies are inset beneath the parent record on the Today page. */
+/* Give Today replies their own surface inside the record card. */
 [data-daily-record-view="today"] .devotion-comment-summary {
-  margin-block: 14px 11px;
-  padding: 0;
-  border: 0;
+  --today-reply-bg: color-mix(in srgb,var(--accent-soft) 90%,var(--accent-ink));
+  margin-block: 16px 13px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
 }
 [data-daily-record-view="today"] .devotion-comment-summary > h3 {
   gap: 7px;
@@ -6072,33 +6073,45 @@ dialog.reflection-photo-preview::backdrop {
   font-variant-numeric: tabular-nums;
 }
 [data-daily-record-view="today"] .devotion-comment-summary .comment-thread {
-  gap: 0;
-  margin-inline-start: 7px;
-  padding-inline-start: clamp(10px, 1.6vw, 17px);
-  border-inline-start: 1px solid var(--line);
+  gap: 8px;
+  padding-inline-start: 13px;
 }
 [data-daily-record-view="today"] .devotion-comment-summary .comment-thread-item + .comment-thread-item {
   margin: 0;
-  border-block-start: 1px solid color-mix(in srgb,var(--line) 65%,transparent);
 }
 [data-daily-record-view="today"] .devotion-comment-summary .comment-thread-copy {
+  position: relative;
   display: flex;
   flex-direction: column;
+  justify-self: start;
+  max-inline-size: min(100%, 66ch);
   gap: 5px;
-  padding: 8px 0;
+  padding: 9px 12px;
   border: 0;
-  border-radius: 0;
-  background: none;
+  border-radius: 3px 13px 13px 13px;
+  background: var(--today-reply-bg);
+}
+[data-daily-record-view="today"] .devotion-comment-summary .comment-thread-copy::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: -6px;
+  width: 7px;
+  height: 8px;
+  background: var(--today-reply-bg);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
 [data-daily-record-view="today"] .devotion-comment-summary .comment-thread-copy p {
   color: var(--ink);
+  font-size: calc(var(--reading-size, 15px) * .93);
   line-height: 1.55;
 }
 [data-daily-record-view="today"] .devotion-comment-summary .comment-thread-copy time {
   order: 1;
   margin: 0;
   font-size: 11px;
-  opacity: 1;
+  color: var(--ink);
+  opacity: .75;
 }
 
 /* Keep the keyboard clear of the fixed menu without reflowing the editor. */
