@@ -6837,15 +6837,31 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .today-plan-card .today-chapter-checkbox {
   flex:none;min-height:0;height:21px;padding:0;
 }
+.today-plan-card {
+  --today-chapter-current-fill:#28744f;
+  --today-chapter-current-check:#fff;
+  --today-chapter-history-fill:#dfe2e5;
+  --today-chapter-history-check:#4a525a;
+}
+:root[data-appearance="dark"] .today-plan-card {
+  --today-chapter-current-fill:#83cfa4;
+  --today-chapter-current-check:#173b29;
+  --today-chapter-history-fill:#555d65;
+  --today-chapter-history-check:#f4f5f6;
+}
 .today-plan-card .today-chapter-mark {
   display:grid;place-items:center;width:14px;height:14px;border-radius:50%;
   border:1px solid color-mix(in srgb,var(--muted) 45%,var(--line));background:transparent;
 }
 .today-plan-card .today-chapter-mark.is-current {
-  background:var(--accent-ink);border-color:var(--accent-ink);color:var(--card);
+  background:var(--today-chapter-current-fill);
+  border-color:var(--today-chapter-current-fill);
+  color:var(--today-chapter-current-check);
 }
 .today-plan-card .today-chapter-mark.is-history {
-  border-radius:4px;border-color:var(--accent-ink);color:var(--accent-ink);
+  background:var(--today-chapter-history-fill);
+  border-color:var(--today-chapter-history-fill);
+  color:var(--today-chapter-history-check);
 }
 .today-plan-card .today-chapter-mark svg {width:11px;height:11px;stroke-width:2.3}
 .today-chapter-legend {
@@ -6854,10 +6870,13 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 }
 .today-chapter-legend>span {display:inline-flex;align-items:center;gap:5px}
 .today-plan-card .today-plan-chapters .today-chapter-tile.done {
-  background:color-mix(in srgb,var(--accent-soft) 75%,var(--card));color:var(--accent-ink);
+  background:color-mix(in srgb,var(--today-chapter-history-fill) 20%,var(--card));
+  color:var(--ink);
 }
 .today-plan-card .today-plan-chapters .today-chapter-tile.read-today {
-  background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent-ink) 28%,var(--line));color:var(--accent-ink);
+  background:color-mix(in srgb,var(--today-chapter-current-fill) 12%,var(--card));
+  border-color:color-mix(in srgb,var(--today-chapter-current-fill) 35%,var(--line));
+  color:var(--ink);
 }
 .today-view .today-plan-card .today-plan-grid {
   display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px;align-items:stretch;

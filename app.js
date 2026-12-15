@@ -802,9 +802,9 @@ function commentSlice(comments,key){
   const items=[...comments].reverse().sort((a,b)=>(b.created||'').localeCompare(a.created||'')),pages=Math.max(1,Math.ceil(items.length/5)),page=Math.max(0,Math.min(commentPages.get(key)||0,pages-1));
   return {items:items.slice(page*5,page*5+5),pager:commentPager(key,page,pages)};
 }
-function devotionCommentSummary(comments=[]){
+function devotionCommentSummary(comments=[],key){
   if(!comments.length)return '';
-  const {items,pager}=commentSlice(comments,'summary/'+comments[0].id);
+  const {items,pager}=commentSlice(comments,key ?? 'summary/'+comments[0].id);
   return '<section class="devotion-comment-summary"><h3>'+icon('comment')+' 덧붙인 생각 <span>'+comments.length+'</span></h3><div class="comment-thread">'+items.map(item=>'<article class="comment-thread-item"><div class="comment-thread-copy"><time>'+esc(new Date(item.created).toLocaleString('ko-KR'))+'</time><p>'+esc(item.body)+'</p></div></article>').join('')+'</div>'+pager+'</section>';
 }
 function devotionCardHeading(title,torah=false){return '<header class="devotion-card-heading"><h2>'+icon(torah?'book':'edit')+'<span>'+esc(title||'나의 묵상')+'</span></h2><span class="devotion-kind'+(torah?' devotion-kind-torah':'')+'">'+(torah?'토라포션':'묵상 노트')+'</span></header>';}
@@ -1269,11 +1269,22 @@ function todayRecords(day,calendar=false){
  for(const row of recordRows().filter(row=>row.day===day)){
   const {key,mark,journalDay,noteKey}=row;
   if(mark.torah)add('토라포션','book',torahDays[day]?.name||'토라포션',mark.journalReflection||'','data-nav="torah/'+day+'"','data-edit-torah-page="'+day+'"','data-delete-torah="'+day+'"',undefined,undefined,mark.reflectionFormat,'','torah:'+day);
-  else if(mark.journal){const [date,id]=journalDay.split('/'),journalAttrs='="'+date+'" data-journal-note="'+(id||'')+'"';add('묵상 노트','comment',mark.journalTitle||'나의 묵상',mark.journalReflection||'','data-nav="'+journalRoute(date,id||'')+'"','data-edit-journal'+journalAttrs,'data-delete-journal'+journalAttrs,undefined,undefined,mark.reflectionFormat,calendar?devotionCommentSummary(journalEntry(date,id||'').comments):'','journal:'+journalRoute(date,id||''));}
+  else if(mark.journal){
+    const [date,id='']=journalDay.split('/');
+    const route=journalRoute(date,id), journalAttrs='="'+date+'" data-journal-note="'+id+'"';
+    const comments=devotionCommentSummary(journalEntry(date,id).comments,calendar?undefined:'today/'+route);
+    add('묵상 노트','comment',mark.journalTitle||'나의 묵상',mark.journalReflection||'','data-nav="'+route+'"','data-edit-journal'+journalAttrs,'data-delete-journal'+journalAttrs,undefined,undefined,mark.reflectionFormat,comments,'journal:'+route);
+  }
   else if(mark.note)add('구절 메모','edit',selectionReference(key,row.verses),mark.note,'data-edit-verse-note="'+noteKey+'"','data-edit-verse-note="'+noteKey+'"','data-delete-note="'+noteKey+'"',undefined,undefined,mark.noteFormat,'','mark:'+noteKey);
   else if(verseMark(mark)){const token=historyActionKey(row),appearance=verseMark(mark);add(appearance.style==='fill'?'형광펜':'밑줄','marker',selectionReference(key,row.verses),recordPassage(key,row.verses).map(([,body])=>body).join(' '),'data-visit="'+key+'"','data-edit-record-color="'+token+'"','data-delete-highlight="'+token+'"',appearance,recordPassage(key,row.verses),undefined,'','mark:'+token);}
  }
- for(const item of state.prayers.filter(item=>item.day===day))add(item.kind==='thought'?'생각 노트':'기도 노트',item.kind==='thought'?'thoughtBulb':'prayer',item.kind==='thought'?'남긴 생각':item.title,item.body,'data-prayer="'+item.id+'"','data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"',undefined,undefined,item.bodyFormat,calendar&&item.answer?'<div class="calendar-record-response"><small>응답 기록</small>'+(noteRichBody(item.answer,item.answerFormat)||calendarText(item.answer))+'</div>':'',(item.kind==='thought'?'thought:':'prayer:')+item.id);
+ for(const item of state.prayers.filter(item=>item.day===day)){
+   const thought=item.kind==='thought';
+   const searchKey=(thought?'thought:':'prayer:')+item.id;
+   const response=calendar&&item.answer?'<div class="calendar-record-response"><small>응답 기록</small>'+(noteRichBody(item.answer,item.answerFormat)||calendarText(item.answer))+'</div>':'';
+   const comments=calendar?'':devotionCommentSummary(item.comments,'today/'+searchKey);
+   add(thought?'생각 노트':'기도 노트',thought?'thoughtBulb':'prayer',thought?'남긴 생각':item.title,item.body,'data-prayer="'+item.id+'"','data-prayer="'+item.id+'"','data-delete-prayer="'+item.id+'"',undefined,undefined,item.bodyFormat,response+comments,searchKey);
+ }
  if(state.dailyNotes[day]?.body)add('묵상 노트','comment','말씀 묵상',state.dailyNotes[day].body,'data-edit-daily-note="'+day+'"','data-edit-daily-note="'+day+'"','data-delete-daily-note="'+day+'"',undefined,undefined,undefined,'','daily:'+day);
  if(calendar){
    for(const item of state.newYear.filter(item=>item.day===day))
