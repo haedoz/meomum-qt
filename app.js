@@ -1,4 +1,5 @@
 import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=560';
+import {jobLiteral,jobLiteralChapters} from './job-literal.js?v=561';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=556';
 import {spiritStudyAction} from './spirit-study.js';
@@ -949,7 +950,7 @@ function showSelectedStudy(mode,includeScripture=view!=='torah',selection=chosen
   const sections=refs.map(key=>{
     const {book,chapter,verse}=readRef(key),body=source?.verses[book]?.[chapter]?.[verse]||'';
     let content;
-    if(original){const raw=originalPassageSource(book,chapter);content=body||raw.chapters?.[chapter]?.[verse]||raw.literalChapters?.[chapter]?.[verse]?originalVerseReading(body,verse,raw,chapter):'<p class="study-popup-empty">이 구절의 원전분해 자료가 없어요.</p>';}
+    if(original)content=originalVerseReading(body,verse,originalPassageSource(book,chapter),chapter);
     else content=body?'<div class="commentary-copy">'+commentaryParagraphs(body).join('')+'</div>':'<p class="study-popup-empty">이 구절의 주석 자료가 없어요.</p>';
     return '<section class="study-popup-verse"><header>'+icon(original?'studyAnalysis':'studyComment')+'<span>'+esc(reference(key))+'</span></header>'+(includeScripture?'<p class="study-popup-scripture">'+esc(verseText(key))+'</p>':'')+'<div class="study-popup-detail">'+content+'</div></section>';
   }).join('');
@@ -959,11 +960,10 @@ function showTorahVerse(key,mode='original'){
   if(!validRef(key))return;
   const {book,chapter,verse,edition}=readRef(key),source=originalPassageSource(book,chapter);
   const body=studySource('original')?.verses[book]?.[chapter]?.[verse]||'';
-  const hasOriginal=Boolean(body||source.chapters?.[chapter]?.[verse]||source.literalChapters?.[chapter]?.[verse]);
   const mark=activeVerseMarkers().get(verseAddress(key))?.mark,appearance=verseMark(mark);
   const colors=[...new Set((state.quickMarkers||['#e6bc43','#7cb668','#dc7d9c']).filter(validColor))];
   const palette='<section class="torah-popup-marker"><span>'+icon('marker')+' 형광펜</span><div>'+colors.map((color,index)=>'<button type="button" class="torah-highlight-color" data-torah-mark-ref="'+key+'" data-torah-mark-color="'+color+'" style="--marker-color:'+color+'" aria-label="형광펜 색상 '+(index+1)+' 적용" aria-pressed="'+(appearance?.style==='fill'&&appearance.color===color)+'">'+icon('check')+'</button>').join('')+'<button type="button" class="text-action torah-highlight-erase" data-torah-mark-ref="'+key+'" data-torah-mark-erase="true" '+(!appearance?'disabled':'')+'>지우기</button></div></section>';
-  const reading=hasOriginal?originalVerseReading(body,verse,source,chapter):'<div class="torah-popup-empty"><p>이 구절의 원전분해 자료가 아직 없어요.</p><button type="button" class="text-action" data-nav="settings" data-import-link>원전분해 자료 추가 '+icon('right')+'</button></div>';
+  const reading=originalVerseReading(body,verse,source,chapter);
   const commentary=studySource('commentary'),copy=commentary?.verses[book]?.[chapter]?.[verse]||'';
   const tabs='<div class="torah-popup-tabs" role="group" aria-label="구절 해설 선택">'+[['original','원전분해','studyAnalysis'],['commentary','주석','studyComment']].map(([id,label,symbol])=>'<button type="button" data-torah-study-ref="'+key+'" data-torah-study-mode="'+id+'" aria-pressed="'+(mode===id)+'">'+icon(symbol)+label+'</button>').join('')+'</div>';
   if(mode==='commentary')popupCommentaryContext={key};
@@ -2373,20 +2373,21 @@ function literalBibleEdition() {
     candidates.find(id=>editionName(editions[id])==='히브리어헬라어직역') ??
     candidates.find(id=>editionName(editions[id])==='한국어직역') ?? candidates[0];
 }
+const suppliedJobLiterals = {...genExoLiteralChapters.JOB,...jobLiteralChapters};
 function originalPassageSource(book,chapter) {
   const hebrew = testamentByBook[book]==='old';
   const label = hebrew?'BHSStp':'LXXStp';
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
   const literalEdition=literalBibleEdition();
-  const supplied = genExoLiteralChapters[book];
+  const supplied = book==='JOB'?suppliedJobLiterals:genExoLiteralChapters[book];
   const fallback = data[literalEdition]?.[book];
   const hasSupplied = Boolean(chapter===undefined ? supplied : supplied?.[chapter]);
   const literalChapters = supplied && fallback ? {...fallback,...supplied} : supplied ?? fallback;
   if (supplied?.[chapter] && fallback?.[chapter]) {
     literalChapters[chapter]={...fallback[chapter],...supplied[chapter]};
   }
-  return {book,label,literalLabel:hasSupplied?'직역':editions[literalEdition],literalChapters,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
+  return {book,label,literalLabel:hasSupplied?'직역':editions[literalEdition] ?? '직역',literalChapters,language:hebrew?'he':'grc',direction:hebrew?'rtl':'ltr',chapters:data[edition]?.[book]};
 }
 function renderOriginalWordBreakdown(words,source) {
   return words.map(({line,form,lemma,grammar,gloss})=>{
@@ -2477,8 +2478,7 @@ async function changeLiteralEdit(button) {
   if(!validLiteralEditAddress(address))return;
   const [book,chapter,verse]=address.split('/');
   const source=originalPassageSource(book,chapter);
-  const base=source.literalChapters?.[chapter]?.[verse];
-  if (!base) return;
+  const base=source.literalChapters?.[chapter]?.[verse] ?? '';
   const label=source.literalLabel;
   const action=button.dataset.literalAction;
   const previous=readLiteralEdit(address);
@@ -2497,9 +2497,8 @@ async function changeLiteralEdit(button) {
   if(!editor||editor.readOnly)return;
   const text=editor.value.trim();
   if (!text) return notify('직역 내용을 입력해 주세요.');
-  const edited=text!==base;
   const previousEdit=state.literalEdits[address];
-  const edit={text:edited?text:null,updatedAt:Math.max(Date.now(),(previousEdit?.updatedAt ?? 0)+1)};
+  const edit={text,updatedAt:Math.max(Date.now(),(previousEdit?.updatedAt ?? 0)+1)};
   state.literalEdits={...state.literalEdits,[address]:edit};
   editor.readOnly=true;
   if(!await save()){
@@ -2517,13 +2516,14 @@ async function changeLiteralEdit(button) {
     }
   }
   card.querySelector('[data-literal-action="edit"]')?.focus({preventScroll:true});
-  notify(edited?'나의 직역을 저장했어요.':'기본 직역으로 돌아갔어요.');
+  notify('나의 직역을 저장했어요.');
 }
 
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
-  const supplied = genExoLiteral[source.book]?.[chapter]?.[verse];
+  const supplied = (source.book==='JOB'?jobLiteral[chapter]?.[verse]:undefined) ??
+    genExoLiteral[source.book]?.[chapter]?.[verse];
   const text = Number(verse)<=500?
     imported || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־'):'';
   const original = text?
@@ -2553,12 +2553,10 @@ function originalVerseReading(body,verse,source,chapter) {
       '</div>';
   }).join('');
   const breakdown = renderOriginalWordBreakdown(words,source);
-  const literalText = Number(verse)<=500 ? source.literalChapters?.[chapter]?.[verse] : '';
   const address=[source.book,chapter,verse].join('/');
-  const editedLiteral=literalText?readLiteralEdit(address):null;
-  const literal=literalText
+  const literal=validLiteralEditAddress(address)
     ? '<div class="original-literal-card" data-literal-address="'+esc(address)+'">'+
-      literalCardContents(source.literalLabel,editedLiteral ?? literalText)+'</div>'
+      literalCardContents(source.literalLabel,readLiteralEdit(address) ?? source.literalChapters?.[chapter]?.[verse] ?? '')+'</div>'
     : '';
   return '<div class="original-body">'+original+literal+
     (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
@@ -2638,18 +2636,26 @@ function studySource(mode) {
   }
   return commentaries[state.commentaryEdition] ?? mannaCommentary() ?? Object.values(commentaries)[0];
 }
+function originalStudyBibleChapters(book) {
+  return data[state.reader.edition]?.[book] ?? Object.values(data).find(edition=>edition[book])?.[book];
+}
+function originalStudyChapterVerses(source,chapter,analysis) {
+  const original = source.chapters?.[chapter];
+  const bible = original ? undefined : originalStudyBibleChapters(source.book)?.[chapter];
+  return {...bible,...source.literalChapters?.[chapter],...original,...analysis};
+}
 function studyBookChapters(mode,book) {
   const analysis = studySource(mode)?.verses[book];
   if (mode!=='original') return analysis;
   const source = originalPassageSource(book);
-  const chapters = {...source.literalChapters,...source.chapters,...analysis};
+  const chapters = {...originalStudyBibleChapters(book),...source.literalChapters,...source.chapters,...analysis};
   return Object.keys(chapters).length?chapters:undefined;
 }
 function studyChapterVerses(mode,book,chapter,resource=studySource(mode)) {
   const analysis = resource?.verses[book]?.[chapter] ?? {};
   if (mode!=='original') return analysis;
   const source = originalPassageSource(book,chapter);
-  return {...source.literalChapters?.[chapter],...source.chapters?.[chapter],...analysis};
+  return originalStudyChapterVerses(source,chapter,analysis);
 }
 function adjacentChapter(book,chapter,direction) {
   const chapters=canonChapters();
@@ -2734,8 +2740,16 @@ function studyScreen(mode) {
 function studyPassage(mode,book,chapter,entries,side,allowed) {
   const original = mode==='original';
   const source = original?originalPassageSource(book,chapter):undefined;
-  const verseNumbers = [...new Set([entries,source?.chapters?.[chapter],source?.literalChapters?.[chapter]].flatMap(chapterVerses=>
-    Object.entries(chapterVerses ?? {}).filter(([verse,text])=>Number(verse)>0 && text && (!allowed||allowed.has(verse))).map(([verse])=>verse)))].sort((a,b)=>a-b);
+  const verses = original?originalStudyChapterVerses(source,chapter,entries):entries;
+  const verseNumbers = Object.entries(verses)
+    .filter(([verse,text])=>Number(verse)>0 && text && (!allowed||allowed.has(verse)))
+    .map(([verse])=>verse);
+  if(original && allowed) {
+    for(const verse of allowed) {
+      if(!verses[verse] && validLiteralEditAddress([book,chapter,verse].join('/')))verseNumbers.push(verse);
+    }
+  }
+  verseNumbers.sort((a,b)=>a-b);
   return ''+
     (verseNumbers.map(verse=>'<section class="commentary-verse"'+
       (Number(verse)<=500?' data-reading-verse="'+verse+'" data-study-address="'+[book,chapter,verse].join('/')+'"':'')+'><div class="row study-verse-heading"><h3 id="study-v-'+(side?side+'-'+book+'-'+chapter+'-':'')+verse+'" tabindex="-1">'+

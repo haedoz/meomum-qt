@@ -6842,6 +6842,7 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   line-height: 1.62;
 }
 .original-literal-card > .original-literal-verse {
+  min-block-size: 1.62em;
   margin: 0;
   color: var(--ink);
   line-height: 1.62;
