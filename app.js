@@ -2465,8 +2465,8 @@ function refreshLiteralCards(previousEdits) {
     display.textContent=after ?? originalPassageSource(book,chapter).literalChapters?.[chapter]?.[verse] ?? '';
   }
 }
-function originalEditButton(attribute,action,label,content) {
-  return '<button type="button" class="text-action" data-'+attribute+'="'+action+'" aria-label="'+label+'" title="'+label+'">'+content+'</button>';
+function originalEditButton(attribute,action,label,content,className='text-action') {
+  return '<button type="button" class="'+className+'" data-'+attribute+'="'+action+'" aria-label="'+label+'" title="'+label+'">'+content+'</button>';
 }
 function literalCardContents(label,text,editing=false) {
   const actions=editing
@@ -2535,7 +2535,7 @@ function readWordGlossEdits(input) {
 }
 function wordGlossActions(editing) {
   const button=(action,label,text,symbol='')=>originalEditButton('word-gloss-action',action,label,
-    '<span class="original-overview-action-label">'+symbol+esc(text)+'</span>');
+    '<span class="original-overview-action-label">'+symbol+esc(text)+'</span>','original-overview-button');
   return editing
     ? button('cancel','단어 뜻 편집 취소','취소')+button('save','단어 뜻 저장','저장',icon('check'))
     : button('edit','단어 뜻 편집','뜻 편집',icon('edit'));

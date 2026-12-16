@@ -6843,15 +6843,18 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   align-items: center;
   gap: 6px;
 }
-.original-overview-actions > .text-action {
+.original-overview-button {
+  appearance: none;
   display: inline-grid;
   place-items: center;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
   background: transparent;
+  box-shadow: none;
   color: var(--accent-ink);
+  font-family: var(--font-ko, var(--sans));
+  line-height: 20px;
 }
 .original-overview-action-label {
   display: inline-flex;
@@ -6871,10 +6874,13 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   background: transparent;
   color: var(--muted);
 }
-.original-overview-actions > .text-action:is(:hover, :active) > .original-overview-action-label {
+.original-overview-button:is(:hover, :active) > .original-overview-action-label {
   background: var(--accent-soft);
 }
-.original-overview-actions > .text-action:focus-visible {
+.original-overview-button:focus-visible {
+  outline: none;
+}
+.original-overview-button:focus-visible > .original-overview-action-label {
   outline: 2px solid var(--accent-ink);
   outline-offset: 1px;
 }
