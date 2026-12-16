@@ -2465,8 +2465,8 @@ function refreshLiteralCards(previousEdits) {
     display.textContent=after ?? originalPassageSource(book,chapter).literalChapters?.[chapter]?.[verse] ?? '';
   }
 }
-function originalEditButton(attribute,action,label,symbol) {
-  return '<button type="button" class="text-action" data-'+attribute+'="'+action+'" aria-label="'+label+'" title="'+label+'">'+symbol+'</button>';
+function originalEditButton(attribute,action,label,content) {
+  return '<button type="button" class="text-action" data-'+attribute+'="'+action+'" aria-label="'+label+'" title="'+label+'">'+content+'</button>';
 }
 function literalCardContents(label,text,editing=false) {
   const actions=editing
@@ -2534,10 +2534,11 @@ function readWordGlossEdits(input) {
   }).map(([key,{text,updatedAt}])=>[key,{text,updatedAt}]));
 }
 function wordGlossActions(editing) {
+  const button=(action,label,text,symbol='')=>originalEditButton('word-gloss-action',action,label,
+    '<span class="original-overview-action-label">'+symbol+esc(text)+'</span>');
   return editing
-    ? originalEditButton('word-gloss-action','save','단어 뜻 저장',icon('check'))+
-      originalEditButton('word-gloss-action','cancel','단어 뜻 편집 취소',icon('close'))
-    : originalEditButton('word-gloss-action','edit','단어 뜻 편집',icon('edit'));
+    ? button('cancel','단어 뜻 편집 취소','취소')+button('save','단어 뜻 저장','저장',icon('check'))
+    : button('edit','단어 뜻 편집','뜻 편집',icon('edit'));
 }
 function refreshWordGlosses(previousEdits) {
   for(const gloss of document.querySelectorAll('[data-word-gloss-key]')){
@@ -2659,7 +2660,7 @@ function originalVerseReading(body,verse,source,chapter) {
       literalCardContents(source.literalLabel,readLiteralEdit(address) ?? baseLiteral)+'</div>'
     : '';
   const overviewActions=!baseLiteral.trim()&&wordOccurrences.size
-    ? '<div class="original-literal-actions original-overview-actions">'+wordGlossActions(false)+'</div>' : '';
+    ? '<div class="original-overview-actions">'+wordGlossActions(false)+'</div>' : '';
   return '<div class="original-body">'+original+literal+
     (overview?'<section class="original-overview-section"><header class="original-overview-header">'+
       '<h4 class="original-caption">단어 한눈에 보기</h4>'+overviewActions+'</header>'+

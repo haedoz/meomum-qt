@@ -6833,8 +6833,50 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 2px;
+}
+.original-overview-header:has(.original-overview-actions) > .original-caption { margin-block: 0; }
+.original-overview-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
   gap: 6px;
-  margin-block-end: 4px;
+}
+.original-overview-actions > .text-action {
+  display: inline-grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--accent-ink);
+}
+.original-overview-action-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--card));
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.original-overview-action-label > svg { width: 12px; height: 12px; flex: none; }
+.original-overview-actions > [data-word-gloss-action="cancel"] > .original-overview-action-label {
+  background: transparent;
+  color: var(--muted);
+}
+.original-overview-actions > .text-action:is(:hover, :active) > .original-overview-action-label {
+  background: var(--accent-soft);
+}
+.original-overview-actions > .text-action:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
 }
 .original-overview-word > .original-gloss[hidden] { display: none; }
 .original-overview-word > .original-gloss-input {
