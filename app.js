@@ -278,7 +278,7 @@ const parts = {morning:'아침 묵상',daytime:'하루 중 떠오른 생각',eve
 const data = {};
 const chosen = new Set();
 let pickingIndividualVerses = false;
-const blank = () => ({journal:{},torahNotes:{},dailyNotes:{},dailyVerses:{},marks:{},verseIllustrations:{},literalEdits:{},reader:{edition:'',book:'JHN',chapter:1},backup:'',display:{},theme:'system',palette:'gray',fontChoice:'pretendard',quickMarkers:['#e6bc43','#7cb668','#dc7d9c'],menuOrder:[...menuItems.keys()],alignVerseAtTop:true,markerColor:markerColors.gold,markerStyle:'fill',comparison:[],chapterLog:{},readingExtras:{},highlightPalette:null,highlightHistory:{},readingGoal:3,readingRange:null,readingHistory:[],editionLabels:{},prayers:[],newYear:[],verseBundles:[]});
+const blank = () => ({journal:{},torahNotes:{},dailyNotes:{},dailyVerses:{},marks:{},verseIllustrations:{},literalEdits:{},wordGlossEdits:{},reader:{edition:'',book:'JHN',chapter:1},backup:'',display:{},theme:'system',palette:'gray',fontChoice:'pretendard',quickMarkers:['#e6bc43','#7cb668','#dc7d9c'],menuOrder:[...menuItems.keys()],alignVerseAtTop:true,markerColor:markerColors.gold,markerStyle:'fill',comparison:[],chapterLog:{},readingExtras:{},highlightPalette:null,highlightHistory:{},readingGoal:3,readingRange:null,readingHistory:[],editionLabels:{},prayers:[],newYear:[],verseBundles:[]});
 let state = blank(), db, writeError = false;
 let activeJournalId='';
 let todayThoughtsOpen=false;
@@ -2416,7 +2416,7 @@ function readLiteralEdits(input) {
 function literalEditCount(edits={}) {
   return Object.values(edits).filter(edit=>edit.text!==null).length;
 }
-function mergeLiteralEdits(local={},remote={}) {
+function mergeTextEdits(local={},remote={}) {
   const combined={...remote};
   for(const [address,edit] of Object.entries(local)){
     const known=combined[address];
@@ -2424,6 +2424,12 @@ function mergeLiteralEdits(local={},remote={}) {
       (edit.updatedAt===known.updatedAt&&(edit.text ?? '')>(known.text ?? '')))combined[address]=edit;
   }
   return combined;
+}
+function textEditsDiffer(merged,remote) {
+  return Object.entries(merged).some(([address,edit])=>{
+    const known=remote?.[address];
+    return known?.updatedAt!==edit.updatedAt||known?.text!==edit.text;
+  });
 }
 async function migrateLocalLiteralEdits() {
   const prefix='logbible-literal-edit/';
@@ -2438,7 +2444,7 @@ async function migrateLocalLiteralEdits() {
     return text?.trim()?[[key.slice(prefix.length),{text,updatedAt:0}]]:[];
   }));
   if(!Object.keys(migrated).length)return;
-  state.literalEdits=mergeLiteralEdits(migrated,state.literalEdits);
+  state.literalEdits=mergeTextEdits(migrated,state.literalEdits);
   await storeLocal('journal',state);
   triggerGhAutoBackup({schedule:false});
 }
@@ -2459,13 +2465,13 @@ function refreshLiteralCards(previousEdits) {
     display.textContent=after ?? originalPassageSource(book,chapter).literalChapters?.[chapter]?.[verse] ?? '';
   }
 }
-function literalEditButton(action,label,symbol) {
-  return '<button type="button" class="text-action" data-literal-action="'+action+'" aria-label="'+label+'" title="'+label+'">'+symbol+'</button>';
+function originalEditButton(attribute,action,label,symbol) {
+  return '<button type="button" class="text-action" data-'+attribute+'="'+action+'" aria-label="'+label+'" title="'+label+'">'+symbol+'</button>';
 }
 function literalCardContents(label,text,editing=false) {
   const actions=editing
-    ? literalEditButton('save','직역 저장',icon('check'))+literalEditButton('cancel','편집 취소',icon('close'))
-    : literalEditButton('edit','직역 편집',icon('edit'));
+    ? originalEditButton('literal-action','save','직역 저장',icon('check'))+originalEditButton('literal-action','cancel','편집 취소',icon('close'))
+    : originalEditButton('literal-action','edit','직역 편집',icon('edit'));
   return '<header class="original-literal-header"><h4 class="original-caption">'+esc(label)+'</h4>'+
     '<div class="original-literal-actions">'+actions+'</div></header>'+
     (editing?'<textarea class="original-literal-input" lang="ko" dir="ltr" rows="3" aria-label="나의 직역">'+esc(text)+'</textarea>':
@@ -2519,6 +2525,91 @@ async function changeLiteralEdit(button) {
   notify('나의 직역을 저장했어요.');
 }
 
+function readWordGlossEdits(input) {
+  if(!isObject(input))return {};
+  return Object.fromEntries(Object.entries(input).filter(([key,edit])=>{
+    const match=key.match(/^(.+)\/\p{L}+\/[1-9]\d*$/u);
+    return match&&validLiteralEditAddress(match[1])&&isObject(edit)&&typeof edit.text==='string'&&
+      Number.isSafeInteger(edit.updatedAt)&&edit.updatedAt>=0;
+  }).map(([key,{text,updatedAt}])=>[key,{text,updatedAt}]));
+}
+function wordGlossActions(editing) {
+  return editing
+    ? originalEditButton('word-gloss-action','save','단어 뜻 저장',icon('check'))+
+      originalEditButton('word-gloss-action','cancel','단어 뜻 편집 취소',icon('close'))
+    : originalEditButton('word-gloss-action','edit','단어 뜻 편집',icon('edit'));
+}
+function refreshWordGlosses(previousEdits) {
+  for(const gloss of document.querySelectorAll('[data-word-gloss-key]')){
+    const key=gloss.dataset.wordGlossKey;
+    const text=state.wordGlossEdits[key]?.text;
+    if(previousEdits[key]?.text===text)continue;
+    gloss.textContent=text ?? gloss.dataset.defaultGloss;
+    gloss.hidden=!gloss.textContent||Boolean(gloss.nextElementSibling?.matches('.original-gloss-input'));
+  }
+}
+function setWordGlossEditing(panel,editing) {
+  panel.querySelector('.original-overview-actions').innerHTML=wordGlossActions(editing);
+  for(const gloss of panel.querySelectorAll('[data-word-gloss-key]')){
+    gloss.hidden=editing||!gloss.textContent;
+    const word=gloss.parentElement;
+    const dictionary=word.querySelector('[data-strong-code]');
+    if(dictionary)dictionary.disabled=editing;
+    if(!editing){
+      word.querySelector('.original-gloss-input')?.remove();
+      continue;
+    }
+    const input=document.createElement('input');
+    input.type='text';
+    input.className='original-gloss-input';
+    input.lang='ko';
+    input.dir='ltr';
+    input.defaultValue=gloss.textContent;
+    input.dataset.wordGlossInput=gloss.dataset.wordGlossKey;
+    input.setAttribute('aria-label',word.querySelector('bdi').textContent+' 뜻');
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.isComposing)event.preventDefault();
+    });
+    gloss.after(input);
+  }
+  panel.querySelector(editing?'.original-gloss-input':'[data-word-gloss-action="edit"]')?.focus({preventScroll:true});
+}
+async function changeWordGloss(button) {
+  const panel=button.closest('.original-overview-section');
+  if(!panel)return;
+  const action=button.dataset.wordGlossAction;
+  if(action==='edit')return setWordGlossEditing(panel,true);
+  const inputs=[...panel.querySelectorAll('.original-gloss-input')];
+  if(!inputs.length||inputs.some(input=>input.readOnly))return;
+  if(action==='cancel')return setWordGlossEditing(panel,false);
+  if(action!=='save')return;
+  const previous=state.wordGlossEdits;
+  const edits=Object.fromEntries(inputs.flatMap(input=>{
+    const text=input.value.trim();
+    if(text===input.defaultValue.trim())return [];
+    const key=input.dataset.wordGlossInput;
+    return [[key,{text,updatedAt:Math.max(Date.now(),(previous[key]?.updatedAt ?? 0)+1)}]];
+  }));
+  if(!Object.keys(edits).length)return setWordGlossEditing(panel,false);
+  state.wordGlossEdits={...previous,...edits};
+  for(const input of inputs)input.readOnly=true;
+  if(!await save()){
+    const restored={...state.wordGlossEdits};
+    for(const [key,edit] of Object.entries(edits)){
+      if(restored[key]!==edit)continue;
+      if(previous[key])restored[key]=previous[key];
+      else delete restored[key];
+    }
+    state.wordGlossEdits=restored;
+    refreshWordGlosses(edits);
+    for(const input of inputs)input.readOnly=false;
+    return;
+  }
+  refreshWordGlosses(previous);
+  setWordGlossEditing(panel,false);
+  notify('단어 뜻을 저장했어요.');
+}
+
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
@@ -2542,24 +2633,37 @@ function originalVerseReading(body,verse,source,chapter) {
     const grammar=[matched?.grammar,...annotations.filter(a=>!matched?.grammar?.includes(a))].filter(Boolean).join(' · ');
     return {form,gloss:String(gloss||'').replace(/\s*\[[^\]]+\]/g,'').trim(),code:code??matched?.lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1],grammar};
   }) : detailWords;
-  const overview = previewWords.map(({form,lemma,gloss,grammar,code:assignedCode})=>{
+  const address=[source.book,chapter,verse].join('/');
+  const verseEditable=validLiteralEditAddress(address);
+  const baseLiteral=source.literalChapters?.[chapter]?.[verse] ?? '';
+  const wordOccurrences=new Map();
+  const overview = previewWords.map(({form,lemma,gloss='',grammar,code:assignedCode})=>{
     const code = assignedCode ?? lemma?.match(/<(W?[HG]\s*\d+[A-Za-z]?)\s*>/i)?.[1];
-    const glossHere = gloss;
+    const normalized=wordKey(form).replace(/[^\p{L}]/gu,'');
+    const occurrence=(wordOccurrences.get(normalized) ?? 0)+1;
+    const key=verseEditable&&normalized?[address,normalized,occurrence].join('/'):'';
+    if(key)wordOccurrences.set(normalized,occurrence);
+    const glossHere = state.wordGlossEdits[key]?.text ?? gloss;
     return '<div class="original-overview-word">'+
       '<bdi class="original-word-text" lang="'+source.language+'" dir="'+source.direction+'">'+esc(form)+'</bdi>'+
-      (glossHere?'<span class="original-gloss" lang="ko" dir="ltr">'+esc(glossHere)+'</span>':'')+
+      (key||glossHere?'<span class="original-gloss" lang="ko" dir="ltr"'+
+        (key?' data-word-gloss-key="'+esc(key)+'" data-default-gloss="'+esc(gloss)+'"':'')+
+        (glossHere?'':' hidden')+'>'+esc(glossHere)+'</span>':'')+
       (grammar?'<span class="original-overview-grammar" lang="ko" dir="ltr">'+originalCodes(grammar)+'</span>':'')+
       (code?strongCodeButton(code):'')+
       '</div>';
   }).join('');
   const breakdown = renderOriginalWordBreakdown(words,source);
-  const address=[source.book,chapter,verse].join('/');
-  const literal=validLiteralEditAddress(address)
+  const literal=verseEditable
     ? '<div class="original-literal-card" data-literal-address="'+esc(address)+'">'+
-      literalCardContents(source.literalLabel,readLiteralEdit(address) ?? source.literalChapters?.[chapter]?.[verse] ?? '')+'</div>'
+      literalCardContents(source.literalLabel,readLiteralEdit(address) ?? baseLiteral)+'</div>'
     : '';
+  const overviewActions=!baseLiteral.trim()&&wordOccurrences.size
+    ? '<div class="original-literal-actions original-overview-actions">'+wordGlossActions(false)+'</div>' : '';
   return '<div class="original-body">'+original+literal+
-    (overview?'<h4 class="original-caption">단어 한눈에 보기</h4><div class="original-overview" dir="'+source.direction+'">'+overview+'</div>':'')+
+    (overview?'<section class="original-overview-section"><header class="original-overview-header">'+
+      '<h4 class="original-caption">단어 한눈에 보기</h4>'+overviewActions+'</header>'+
+      '<div class="original-overview" dir="'+source.direction+'">'+overview+'</div></section>':'')+
     (breakdown?'<section class="original-breakdown"><h4 class="original-caption">단어별 풀이</h4>'+
       '<div class="original-breakdown-list">'+breakdown+'</div></section>':'')+'</div>';
 }
@@ -3747,7 +3851,7 @@ function backupSettings() {
   const ghAuto = localStorage.getItem('logbible-gh-auto') !== 'false';
   const isConnected = Boolean(ghToken && ghUser && ghAuto);
 
-  return '<div class="section-head"><h2>기록 백업</h2></div><section class="card stack"><p>백업 파일에 묵상, 토라포션 묵상, 날짜별 오늘의 말씀, 말씀 묵상, 기도, 새해 말씀, 구절 표시와 구절 모음, 장별 묵상 체크, 일독 계획, 직접 수정한 직역과 화면 설정이 담겨요. 직접 가져온 성경 본문은 별도로 다시 가져와야 해요. 새 기기에서는 같은 웹앱을 열고 이 파일을 가져오세요.</p><p class="muted">마지막 내보내기 · '+(state.backup?esc(new Date(state.backup).toLocaleString('ko-KR')):'아직 내보낸 기록이 없어요')+'</p><button class="btn primary" data-action="export">전체 백업 내보내기</button><button class="btn" data-action="import">백업 파일 가져오기</button><input id="backup-file" type="file" accept=".json,application/json" hidden><p class="muted">백업 파일에는 개인 묵상이 들어 있어요. 나만 접근할 수 있는 곳에 보관해 주세요.</p></section>'+
+  return '<div class="section-head"><h2>기록 백업</h2></div><section class="card stack"><p>백업 파일에 묵상, 토라포션 묵상, 날짜별 오늘의 말씀, 말씀 묵상, 기도, 새해 말씀, 구절 표시와 구절 모음, 장별 묵상 체크, 일독 계획, 직접 수정한 직역과 단어 뜻, 화면 설정이 담겨요. 직접 가져온 성경 본문은 별도로 다시 가져와야 해요. 새 기기에서는 같은 웹앱을 열고 이 파일을 가져오세요.</p><p class="muted">마지막 내보내기 · '+(state.backup?esc(new Date(state.backup).toLocaleString('ko-KR')):'아직 내보낸 기록이 없어요')+'</p><button class="btn primary" data-action="export">전체 백업 내보내기</button><button class="btn" data-action="import">백업 파일 가져오기</button><input id="backup-file" type="file" accept=".json,application/json" hidden><p class="muted">백업 파일에는 개인 묵상이 들어 있어요. 나만 접근할 수 있는 곳에 보관해 주세요.</p></section>'+
     '<div class="section-head"><h2>클라우드 자동 동기화</h2></div>'+
     '<section class="gh-card">'+
     '<div class="gh-header"><div><h3>GitHub 비공개 클라우드</h3></div>'+
@@ -4535,6 +4639,7 @@ function validatedBackup(payload) {
   const result = blank();
   result.verseIllustrations=readVerseIllustrations(input.verseIllustrations);
   result.literalEdits=input.literalEdits;
+  result.wordGlossEdits=readWordGlossEdits(input.wordGlossEdits);
   if(input.torahNotes!==undefined){if(!isObject(input.torahNotes))throw Error('torah notes');for(const [day,note] of Object.entries(input.torahNotes)){if(!validDay(day)||!isObject(note)||typeof note.body!=='string'||typeof note.done!=='boolean')throw Error('torah note');result.torahNotes[day]={body:note.body,done:note.done,...(validReflectionFormat(note.reflectionFormat,note.body)?{reflectionFormat:note.reflectionFormat}:{}),...(typeof note.recordAt==='string'?{recordAt:note.recordAt}:{}),...(typeof note.updated==='string'?{updated:note.updated}:{})};}}
   for (const [day,entry] of Object.entries(input.journal)) {
     const dayDate = new Date(day+'T12:00:00');
@@ -5133,6 +5238,7 @@ document.addEventListener('click',async event => {
   }
   const target = button.dataset;
   if (target.literalAction) return changeLiteralEdit(button);
+  if (target.wordGlossAction) return changeWordGloss(button);
   if(target.saveIllustration)return saveVerseIllustration(button,target.saveIllustration);
   if(target.deleteIllustration)return saveVerseIllustration(button,target.deleteIllustration,true);
   if(Object.hasOwn(target,'splitLocation'))return showSplitLocation();
@@ -5957,6 +6063,7 @@ function displayValue(key,value) {
 function migrate(input) {
   const result = {...blank(),...input};
   result.literalEdits=readLiteralEdits(input.literalEdits);
+  result.wordGlossEdits=readWordGlossEdits(input.wordGlossEdits);
   result.verseIllustrations=readVerseIllustrations(input.verseIllustrations);
   result.torahNotes=isObject(input.torahNotes)?input.torahNotes:{};
   result.highlightHistory=isObject(input.highlightHistory)?Object.fromEntries(Object.entries(input.highlightHistory).filter(([,entry])=>validMarkerHistory(entry))):migrateMarkerHistory(input.marks);
@@ -7273,22 +7380,21 @@ async function runGhSync(force,manual,announce) {
           state.prayers.length||state.newYear.length||Object.keys(state.torahNotes).length||Object.keys(state.chapterLog||{}).length||
           Object.keys(state.readingExtras||{}).length||Object.keys(state.dailyVerses||{}).length||Object.keys(state.dailyNotes||{}).length||
           state.verseBundles?.length||Object.keys(state.highlightHistory||{}).length||state.readingRange||state.readingPlanUpdated||
-          state.readingHistory?.length||Object.keys(state.literalEdits).length||state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
+          state.readingHistory?.length||Object.keys(state.literalEdits).length||Object.keys(state.wordGlossEdits).length||
+          state.readingGoal!==3))localStorage.setItem(key,crypto.randomUUID());
       }
       const revision=localStorage.getItem(key);
       const snapshot=structuredClone(state);
       const combined=remote?mergeSync(base,snapshot,remote):snapshot;
       let merged=mergeReadingPlan(base,snapshot,remote||snapshot,combined);
       const planDiffers=remote&&['readingRange','readingGoal','readingPlanUpdated'].some(field=>JSON.stringify(merged[field])!==JSON.stringify(remote[field]));
-      const literalEdits=mergeLiteralEdits(snapshot.literalEdits,remote?.literalEdits);
-      const literalsDiffer=Object.entries(literalEdits).some(([address,edit])=>{
-        const remoteEdit=remote?.literalEdits?.[address];
-        return remoteEdit?.updatedAt!==edit.updatedAt||remoteEdit?.text!==edit.text;
-      });
-      const shouldUpload=Boolean(revision)||!file||Boolean(planDiffers)||literalsDiffer;
+      const literalEdits=mergeTextEdits(snapshot.literalEdits,remote?.literalEdits);
+      const wordGlossEdits=mergeTextEdits(snapshot.wordGlossEdits,remote?.wordGlossEdits);
+      const shouldUpload=Boolean(revision)||!file||Boolean(planDiffers)||
+        textEditsDiffer(literalEdits,remote?.literalEdits)||textEditsDiffer(wordGlossEdits,remote?.wordGlossEdits);
       // A first connection may download records, but never discard the local plan.
       if(!shouldUpload)merged=mergeReadingPlan(base,snapshot,remote,remote);
-      merged={...merged,literalEdits};
+      merged={...merged,literalEdits,wordGlossEdits};
       if(snapshot.readingRange){
         const recoveryKey='gh-reading-plan-recovery/'+user;
         const previous=await loadLocal(recoveryKey).catch(()=>null);
@@ -7312,7 +7418,9 @@ async function runGhSync(force,manual,announce) {
       const next=mergeReadingPlan(snapshot,structuredClone(state),merged,mergeSync(snapshot,structuredClone(state),merged));
       const calendarBeforeSync=view==='calendar'?calendarScreen():null;
       const previousLiteralEdits=state.literalEdits;
-      state={...next,...preferences,literalEdits:mergeLiteralEdits(previousLiteralEdits,literalEdits)};
+      const previousWordGlossEdits=state.wordGlossEdits;
+      state={...next,...preferences,literalEdits:mergeTextEdits(previousLiteralEdits,literalEdits),
+        wordGlossEdits:mergeTextEdits(previousWordGlossEdits,wordGlossEdits)};
       const calendarChanged=view==='calendar' && calendarScreen()!==calendarBeforeSync;
       await storeLocal('journal',state);
       await storeLocal(baseKey,merged);
@@ -7326,6 +7434,7 @@ async function runGhSync(force,manual,announce) {
       ghSyncRetryAt=0;
       applyDisplay();updateGhSyncStatus();
       refreshLiteralCards(previousLiteralEdits);
+      refreshWordGlosses(previousWordGlossEdits);
       if((view!=='calendar'||calendarChanged)&&!pickingBibleFiles&&!importingEditions&&!['bible','commentary','original','verse-illustration'].includes(view)&&!reflectionEditorFocused()&&!document.activeElement?.matches('input,textarea')&&!main.querySelector('[data-torah-note],[data-thought-editor],[data-prayer-editor],[data-journal-field]'))render();
       if(announce)notify('기록을 안전하게 동기화했어요.');
       break;
