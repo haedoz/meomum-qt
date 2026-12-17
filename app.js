@@ -1,5 +1,6 @@
 import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=560';
-import {jobLiteral,jobLiteralChapters} from './job-literal.js?v=561';
+import {jobLiteral,jobLiteralChapters} from './job-literal.js?v=565';
+import {psalmLiteral,psalmLiteralChapters} from './psalm-literal.js?v=565';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=556';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2373,14 +2374,19 @@ function literalBibleEdition() {
     candidates.find(id=>editionName(editions[id])==='히브리어헬라어직역') ??
     candidates.find(id=>editionName(editions[id])==='한국어직역') ?? candidates[0];
 }
-const suppliedJobLiterals = {...genExoLiteralChapters.JOB,...jobLiteralChapters};
+const suppliedWordPreviews = {JOB:jobLiteral,PSA:psalmLiteral};
+const suppliedLiteralChapters = {
+  ...genExoLiteralChapters,
+  JOB:{...genExoLiteralChapters.JOB,...jobLiteralChapters},
+  PSA:{...genExoLiteralChapters.PSA,...psalmLiteralChapters}
+};
 function originalPassageSource(book,chapter) {
   const hebrew = testamentByBook[book]==='old';
   const label = hebrew?'BHSStp':'LXXStp';
   const candidates = Object.keys(editions).filter(id=>editionName(editions[id]).toLowerCase().includes(label.toLowerCase()));
   const edition = candidates.find(id=>data[id]?.[book]?.[chapter]) ?? candidates.find(id=>data[id]?.[book]);
   const literalEdition=literalBibleEdition();
-  const supplied = book==='JOB'?suppliedJobLiterals:genExoLiteralChapters[book];
+  const supplied = suppliedLiteralChapters[book];
   const fallback = data[literalEdition]?.[book];
   const hasSupplied = Boolean(chapter===undefined ? supplied : supplied?.[chapter]);
   const literalChapters = supplied && fallback ? {...fallback,...supplied} : supplied ?? fallback;
@@ -2614,7 +2620,7 @@ async function changeWordGloss(button) {
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
-  const supplied = (source.book==='JOB'?jobLiteral[chapter]?.[verse]:undefined) ??
+  const supplied = suppliedWordPreviews[source.book]?.[chapter]?.[verse] ??
     genExoLiteral[source.book]?.[chapter]?.[verse];
   const text = Number(verse)<=500?
     imported || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־'):'';
