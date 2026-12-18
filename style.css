@@ -5093,9 +5093,13 @@ dialog .reflection-toolbar-slot { top: 0; }
 
 /* Verse numbers and all continuation lines share fixed tracks. */
 :is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) {
+  --verse-num-width: 1.05rem;
+  --verse-number-gap: 4px;
+  padding-inline: clamp(8px, 2vw, 13px) !important;
+}
+.bible-passage .wide-verse-number {
   --verse-num-width: 1.65rem;
   --verse-number-gap: 5px;
-  padding-inline: clamp(8px, 2vw, 13px) !important;
 }
 :is(.reader-view .bible-passage,.torah-reader .torah-passage,.split-reader .split-passage) .verse > .number {
   justify-self: start;

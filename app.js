@@ -992,7 +992,7 @@ function torahScreen(){
     const [book,chapter,verse]=address.split('/'),key=edition+'/'+address,body=edition?verseText(key):'';
     const chapterKey=book+'/'+chapter,head=chapterKey===lastChapter||(!lastChapter&&split)?'':'<h3>'+titles[book]+' '+chapter+'장'+chapterMemoToggle(memoChapters.get(edition+'/'+chapterKey))+'</h3>';lastChapter=chapterKey;
     const marker=markers.get(verseAddress(key))?.mark;
-    const verseMarkup='<button type="button" class="verse torah-verse" data-torah-verse="'+key+'" aria-pressed="'+chosen.has(key)+'" aria-label="'+esc(titles[book]+' '+chapter+'장 '+verse+'절 선택')+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+verse+'</span><span class="verse-content">'+markedText(body||'현재 번역본에 이 구절이 없어요.',marker)+'</span></button>';
+    const verseMarkup='<button type="button" class="verse torah-verse'+verseNumberClass(verse)+'" data-torah-verse="'+key+'" aria-pressed="'+chosen.has(key)+'" aria-label="'+esc(titles[book]+' '+chapter+'장 '+verse+'절 선택')+'" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+verse+'</span><span class="verse-content">'+markedText(body||'현재 번역본에 이 구절이 없어요.',marker)+'</span></button>';
     return head+inlineVerseMemo(key,verseMarkup,verse);
   }).join('');
   const textContent=edition?passage:'<p class="muted">설정에서 한국어 성경 번역본을 한 번 추가하면 이 범위를 선택한 번역본으로 읽을 수 있어요.</p><button class="btn" data-nav="settings" data-import-link>성경 자료 추가</button>';
@@ -1417,6 +1417,9 @@ function selectedVerseMemo(key) {
   const mark=state.marks[key];
   return id?mark?.extraMemos?.find(memo=>memo.id===id):mark;
 }
+function verseNumberClass(number) {
+  return Number(number)>=100?' wide-verse-number':'';
+}
 function inlineVerseMemo(key,verse,num){
   const memos=verseMemosFor(key);
   const illustration=state.verseIllustrations[verseAddress(key)];
@@ -1432,7 +1435,7 @@ function inlineVerseMemo(key,verse,num){
       '<footer class="verse-memo-actions"><button type="button" class="text-action" aria-label="메모 수정" data-edit-verse-note="'+token+'" data-record-icon title="수정">'+icon('edit')+'</button>'+
       '<button type="button" class="text-action destructive" data-delete-note="'+token+'" aria-label="메모 삭제" data-record-icon title="삭제">'+icon('trash')+'</button></footer></section>';
   }).join('');
-  return '<div class="verse-memo-flag"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
+  return '<div class="verse-memo-flag'+verseNumberClass(num)+'"'+(appearance?' data-memo-style="'+appearance.style+'" style="--memo-color:'+esc(appearance.color)+'"':'')+
     '><div class="verse-memo-line">'+verse+
     '<button type="button" class="verse-memo-toggle" data-toggle-verse-memo="'+esc(key)+'" aria-label="'+num+'절 메모 '+memos.length+'개 펼치기 또는 접기" aria-expanded="'+open+'" aria-controls="'+id+'">'+icon('memoVerse')+'</button></div>'+
     '<section class="verse-memo-group" id="'+id+'" '+(open?'':'hidden')+'><header>'+icon('comment')+
@@ -1446,7 +1449,7 @@ function verseButton(edition,book,chapter,num,content,marker,secondary = false) 
   if (!content) return '<span class="missing-verse">'+(secondary?esc(editionLabel(edition)):num+'절')+' · 이 역본에 본문 없음</span>';
   const key = [edition,book,chapter,num].join('/');
   const mark = state.marks[key];
-  const verse = '<button id="'+(secondary?'compare-v-'+edition+'-':'v-')+num+'" class="verse'+(secondary?' verse-support':'')+'" data-verse="'+key+'"'+
+  const verse = '<button id="'+(secondary?'compare-v-'+edition+'-':'v-')+num+'" class="verse'+(secondary?' verse-support':'')+verseNumberClass(num)+'" data-verse="'+key+'"'+
     (!secondary && !state.comparison.length?' data-reading-verse="'+num+'"':'')+' lang="'+(localLanguages[edition] ?? 'ko')+'" aria-pressed="'+chosen.has(key)+'">'+
     '<span class="number" '+(secondary?'aria-hidden="true" style="visibility:hidden"':'')+'>'+num+'</span><span class="verse-content">'+(secondary?'<span class="comparison-edition">'+esc(editionLabel(edition))+'</span><span class="comparison-text">'+markedText(content,marker)+'</span>':markedText(content,marker))+'</span></button>';
   return inlineVerseMemo(key,verse,num);
@@ -1771,7 +1774,7 @@ function renderSplitReader(focusField,restoreFocus=true) {
   const previousScroll=focusField?0:(splitReader.firstElementChild?.scrollTop||0);
   const {edition,book,chapter}=splitAddress;
   const source=splitSource(edition);
-  const verseRow=(book,chapter,number,body)=>'<div class="verse" data-split-verse="'+esc([book,chapter,number].join('/'))+
+  const verseRow=(book,chapter,number,body)=>'<div class="verse'+verseNumberClass(number)+'" data-split-verse="'+esc([book,chapter,number].join('/'))+
     '" lang="'+(localLanguages[edition]||'ko')+'"><span class="number">'+esc(number)+'</span><span class="verse-content">'+markedText(body)+'</span></div>';
   let content;
   if(view==='torah'){
@@ -1851,7 +1854,7 @@ function readerScreen() {
     const heading=verses[num]?bibleSectionHeading(edition,[book,chapter,num].join('/')):'';
     if (!comparison.length) return heading+first;
     const alternatives = comparison.map((id,index)=>verseButton(id,book,chapter,num,otherVerses[index][num],undefined,true));
-    return heading+'<div class="verse-pair" data-reading-verse="'+num+'">'+first+'<div class="comparison-stack" role="group" aria-label="'+num+'절 대조 번역본">'+alternatives.join('')+'</div></div>';
+    return heading+'<div class="verse-pair'+verseNumberClass(num)+'" data-reading-verse="'+num+'">'+first+'<div class="comparison-stack" role="group" aria-label="'+num+'절 대조 번역본">'+alternatives.join('')+'</div></div>';
   }).join('');
   const available = availableChapters(edition);
   const index = available.indexOf(book+'/'+chapter);
