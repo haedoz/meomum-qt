@@ -1,6 +1,6 @@
 import {genEstLiteral} from './ot-literal-gen-est.js?v=569';
-import {jobMalLiteral} from './ot-literal-job-mal.js?v=573';
-import {matRevLiteral} from './nt-literal-mat-rev.js?v=573';
+import {jobMalLiteral} from './ot-literal-job-mal.js?v=574';
+import {matRevLiteral} from './nt-literal-mat-rev.js?v=574';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=556';
 import {spiritStudyAction} from './spirit-study.js';
