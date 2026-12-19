@@ -7578,6 +7578,10 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 .apocrypha-book-label { gap: 7px; }
 .reader-picker-trigger.apocrypha-book-label > svg { display: block; width: 15px; height: 15px; flex: none; }
 .apocrypha-passage .passage-title { margin: 0; }
+.apocrypha-passage .bible-section-heading {
+  word-break: keep-all;
+  text-wrap: balance;
+}
 .apocrypha-passage .verse { margin: 0; cursor: auto; }
 .apocrypha-passage .apocrypha-paragraph:not(:has(> .mark)) { grid-template-columns: minmax(0, 1fr); }
 .apocrypha-combined-number { --verse-num-width: max-content; }
