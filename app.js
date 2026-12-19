@@ -1,5 +1,6 @@
 import {genEstLiteral} from './ot-literal-gen-est.js?v=569';
 import {jobMalLiteral} from './ot-literal-job-mal.js?v=569';
+import {matRevLiteral} from './nt-literal-mat-rev.js?v=571';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=556';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2377,7 +2378,7 @@ function literalBibleEdition() {
     candidates.find(id=>editionName(editions[id])==='히브리어헬라어직역') ??
     candidates.find(id=>editionName(editions[id])==='한국어직역') ?? candidates[0];
 }
-const suppliedVerses = {...genEstLiteral,...jobMalLiteral};
+const suppliedVerses = {...genEstLiteral,...jobMalLiteral,...matRevLiteral};
 const suppliedLiteralChapters = Object.fromEntries(Object.entries(suppliedVerses).map(([book,chapters]) => [
   book, Object.fromEntries(Object.entries(chapters).map(([chapter,verses]) => [
     chapter, Object.fromEntries(Object.entries(verses).map(([verse,[literal]]) => [verse,literal]))
