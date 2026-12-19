@@ -7568,3 +7568,69 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 }
 .bundle-passages .search-match { background: #f6e4ac; color: #392a10; border-radius: 3px; }
 :root[data-appearance="dark"] .bundle-passages .search-match { background: #5a4627; color: #ffebb2; }
+
+.enoch-library-section { margin-block: 24px 12px; }
+.enoch-library-section > h2 { margin: 0 0 10px; font-size: 1rem; }
+#main.enoch-view { padding-top: 0; }
+.enoch-toolbar.reading-toolbar {
+  grid-template-columns: minmax(0, 1fr) minmax(80px, .78fr) 42px 42px;
+}
+.enoch-book-label,
+.enoch-toolbar .enoch-chapter-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.enoch-book-label {
+  justify-content: flex-start;
+  gap: 7px;
+  padding-inline: 10px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.enoch-book-label svg, .enoch-chapter-arrow svg { width: 16px; height: 16px; flex: none; }
+.enoch-toolbar .reader-picker-trigger { height: 42px; }
+.enoch-toolbar .field::after { top: 50%; bottom: auto; transform: translateY(-70%) rotate(45deg); }
+.enoch-passage {
+  gap: 0;
+  padding: clamp(16px, 3vw, 30px);
+  background: var(--card);
+}
+.enoch-passage h1 { margin: 0 0 1em; font-size: clamp(1.12rem, 2.1vw, 1.42rem); line-height: 1.4; }
+.enoch-text {
+  max-inline-size: 76ch;
+  font-family: var(--font-ko);
+  font-size: var(--reading-size, 15px);
+  letter-spacing: var(--reading-tracking);
+  line-height: max(1.6, var(--reading-leading, 1.6));
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.enoch-text p { margin: 0 0 .95em; }
+.enoch-text p:last-child { margin-bottom: 0; }
+.enoch-text h2 { margin: 1.4em 0 .6em; font-size: 1em; }
+.enoch-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 14px; }
+.enoch-footer-arrows { display: flex; gap: 6px; }
+.enoch-footer-arrows .enoch-chapter-arrow {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-height: 42px;
+  padding: 0;
+}
+.enoch-footer a { color: var(--muted); font-size: .825rem; text-underline-offset: 3px; }
+dialog:has(form[name="enoch-chapter"]) {
+  max-height: 82dvh;
+  overflow: auto;
+}
+form[name="enoch-chapter"] > .row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 3px 6px;
+  background: var(--card);
+}

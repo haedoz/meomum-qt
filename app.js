@@ -6,6 +6,7 @@ import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, v
 import {spiritStudyAction} from './spirit-study.js';
 import {startAppUpdates} from './app-updates.js?v=464';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=512';
+import {enochChapters} from './enoch-data.js?v=575';
 import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=464';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
@@ -593,6 +594,7 @@ function navigationFamily(route){
   if(['bible','commentary','original'].includes(page))return 'bible';
   if(['reading','book-checks'].includes(page))return 'reading-checks';
   if(page==='torah')return 'torah-daily';
+  if(page==='enoch')return 'enoch';
   return '';
 }
 const pageReturnPositions=new Map();
@@ -628,7 +630,7 @@ function navigate(screen, context, studyFromSelection = false, studyFromFirstVer
 function goBack() {
   rememberPagePosition();returningThroughHistory=true;
   if (history.state?.qtPrevious) return history.back();
-  const fallback = {'bible-map':'atlas','seven-study':'atlas','bible-background':'atlas','torah-schedule':'calendar','hebrew-guide':'calendar','today-reading':'today','verse-memo':'bible','verse-illustration':'bible',thoughts:'records',journals:'records',bundles:'records',journal:'calendar',atlas:'records',calendar:'records',prayers:'records',newyear:'calendar','torah-notes':'records',torah:'calendar',prayer:'prayers','prayer-edit':'prayers',reading:'records','book-checks':'records',search:'bible',commentary:'bible',original:'bible'};
+  const fallback = {enoch:'atlas','bible-map':'atlas','seven-study':'atlas','bible-background':'atlas','torah-schedule':'calendar','hebrew-guide':'calendar','today-reading':'today','verse-memo':'bible','verse-illustration':'bible',thoughts:'records',journals:'records',bundles:'records',journal:'calendar',atlas:'records',calendar:'records',prayers:'records',newyear:'calendar','torah-notes':'records',torah:'calendar',prayer:'prayers','prayer-edit':'prayers',reading:'records','book-checks':'records',search:'bible',commentary:'bible',original:'bible'};
   const target = view==='prayer-edit' && main.querySelector('[data-thought-editor]')?'thoughts':fallback[view] ?? 'today';
   history.replaceState(null,'','#'+target);
   render();
@@ -4097,13 +4099,67 @@ function bundlesScreen() {
       '</article>'
     ).join('')+'</div>' : '<p class="empty">아직 저장된 구절 모음이 없어요.<br><small class="muted">성경 본문에서 구절을 선택한 뒤 구절 모음으로 저장할 수 있어요.</small></p>');
 }
+const enochChapterIndexes = new Map(enochChapters.map((chapter,index)=>[chapter.id,index]));
+
+function resourceLibraryScreen() {
+  return libraryScreen()+
+    '<section class="enoch-library-section" aria-labelledby="apocrypha-heading">'+
+    '<h2 id="apocrypha-heading">외경</h2><div class="study-library-grid">'+
+    '<button class="study-library-card" type="button" data-nav="enoch/1">'+
+    '<span class="study-library-art" aria-hidden="true">'+icon('book')+'</span>'+
+    '<span class="study-library-copy"><strong>에녹서</strong><span>에녹 1서</span></span>'+
+    '<span class="study-library-arrow" aria-hidden="true">'+icon('right')+'</span>'+
+    '</button></div></section>';
+}
+
+function enochChapterButton(chapter, direction) {
+  const previous=direction==='left';
+  return '<button class="btn enoch-chapter-arrow" type="button" aria-label="'+(previous?'이전 장':'다음 장')+'" '+
+    (chapter?'data-action="open-enoch-chapter" data-enoch-chapter="'+chapter.id+'"':'disabled')+'>'+
+    icon(direction)+'</button>';
+}
+
+function enochScreen(id) {
+  const index=enochChapterIndexes.get(id) ?? 0;
+  const chapter=enochChapters[index];
+  const paragraphs=chapter.paragraphs.map(paragraph=>typeof paragraph==='string'
+    ?'<p>'+esc(paragraph)+'</p>':'<h2>'+esc(paragraph.heading)+'</h2>').join('');
+  const arrows=enochChapterButton(enochChapters[index-1],'left')+enochChapterButton(enochChapters[index+1],'right');
+  return '<nav class="reading-toolbar enoch-toolbar" aria-label="에녹서 장 이동">'+
+    '<span class="enoch-book-label">'+icon('book')+'에녹서</span>'+
+    readerPickerField('',chapter.label,'pick-enoch-chapter','장 선택')+arrows+'</nav>'+
+    '<article class="reading bible-passage enoch-passage" aria-labelledby="enoch-chapter-title">'+
+    '<h1 id="enoch-chapter-title" tabindex="-1">'+esc(chapter.label)+(chapter.title?' · '+esc(chapter.title):'')+'</h1>'+
+    '<div class="enoch-text">'+paragraphs+'</div></article>'+
+    '<footer class="enoch-footer"><div class="enoch-footer-arrows" role="group" aria-label="장 이동">'+arrows+'</div>'+
+    '<a href="./enoch-source.pdf" target="_blank" rel="noopener">원본 PDF</a></footer>';
+}
+
+function showEnochChapterPicker() {
+  const active=activeRoute.split('/')[1] || '1';
+  dialog('에녹서 · 장 선택','<div class="chapter-choice-grid">'+enochChapters.map(chapter=>
+    '<button type="button" class="chapter-choice" data-action="open-enoch-chapter" data-enoch-chapter="'+chapter.id+
+    '" aria-pressed="'+(active===chapter.id)+'">'+esc(chapter.label)+'</button>').join('')+'</div>','enoch-chapter');
+  modal.querySelector('.chapter-choice[aria-pressed="true"]')?.focus();
+}
+
+function openEnochChapter(button) {
+  const id=button.dataset.enochChapter;
+  if(view!=='enoch'||!enochChapterIndexes.has(id))return;
+  if(modal.open)modal.close();
+  navigate('enoch/'+id);
+  main.querySelector('#enoch-chapter-title')?.focus({preventScroll:true});
+}
+
 function render(studyFromSelection = false, studyFromFirstVerse = false) {
   clearTorahTapFeedback();
   flushReadingBookmark();
-  const screens = {'verse-memo':verseMemoScreen,'verse-illustration':verseIllustrationScreen,'torah-schedule':torahScheduleScreen,torah:torahScreen,'torah-notes':torahNotesScreen,'hebrew-guide':hebrewGuideScreen,atlas:libraryScreen,'seven-study':sevenStudyScreen,'bible-map':()=>atlasScreen(address=>{const edition=[state.reader.edition,...Object.keys(editions)].find(id=>verseText(id+'/'+address));return edition?verseText(edition+'/'+address):'';}),today:todayScreen,'today-reading':todayReadingScreen,bible:readerScreen,calendar:calendarScreen,thoughts:thoughtsScreen,journals:journalsScreen,records:recordsScreen,bundles:bundlesScreen,settings:settingsScreen,prayers:prayersScreen,newyear:newYearScreen,journal:journalScreen,prayer:prayerScreen,reading:readingScreen,'book-checks':recordsScreen,commentary:()=>studyScreen('commentary'),original:()=>studyScreen('original'),'prayer-edit':prayerEditorScreen};
+  const screens = {'verse-memo':verseMemoScreen,'verse-illustration':verseIllustrationScreen,'torah-schedule':torahScheduleScreen,torah:torahScreen,'torah-notes':torahNotesScreen,'hebrew-guide':hebrewGuideScreen,atlas:resourceLibraryScreen,enoch:enochScreen,'seven-study':sevenStudyScreen,'bible-map':()=>atlasScreen(address=>{const edition=[state.reader.edition,...Object.keys(editions)].find(id=>verseText(id+'/'+address));return edition?verseText(edition+'/'+address):'';}),today:todayScreen,'today-reading':todayReadingScreen,bible:readerScreen,calendar:calendarScreen,thoughts:thoughtsScreen,journals:journalsScreen,records:recordsScreen,bundles:bundlesScreen,settings:settingsScreen,prayers:prayersScreen,newyear:newYearScreen,journal:journalScreen,prayer:prayerScreen,reading:readingScreen,'book-checks':recordsScreen,commentary:()=>studyScreen('commentary'),original:()=>studyScreen('original'),'prayer-edit':prayerEditorScreen};
   if(location.hash==='#bible-background')history.replaceState(history.state,'','#atlas');
   if(location.hash==='#spirit-study'){studyLibraryAction({studySection:'spirits'});history.replaceState(history.state,'','#seven-study');}
   const hash = location.hash==='#search'?'bible':(location.hash.slice(1) || state.menuOrder[0]);
+  const requestedEnochChapter=hash.startsWith('enoch/')?hash.slice(6):'';
+  const enochChapter=enochChapterIndexes.has(requestedEnochChapter)?requestedEnochChapter:'';
   const illustrationKey=hash.startsWith('verse-illustration/')&&validRef(hash.slice(19))?hash.slice(19):'';
   const memoKey=hash.startsWith('verse-memo/')&&validRef(hash.slice(11))?hash.slice(11):'';
   const torahDate=hash.startsWith('torah/')&&validDay(hash.slice(6))?hash.slice(6):'';
@@ -4113,8 +4169,8 @@ function render(studyFromSelection = false, studyFromFirstVerse = false) {
   activeJournalId=day && validId(noteId) && state.journal[day]?.notes?.some(note=>note.id===noteId)?noteId:'';
   const prayerId = hash.startsWith('prayer/') && validId(hash.slice(7)) ? hash.slice(7) : '';
   const editorId = hash.startsWith('prayer-edit/') && validId(hash.slice(12)) ? hash.slice(12) : '';
-  const next = illustrationKey?'verse-illustration':memoKey?'verse-memo':torahDate?'torah':day?'journal':prayerId?'prayer':editorId?'prayer-edit':Object.hasOwn(screens,hash) && !['verse-illustration','verse-memo','journal','prayer','prayer-edit'].includes(hash)?hash:'bible';
-  const route = illustrationKey || memoKey || torahDate || day || prayerId || editorId?hash:next;
+  const next = enochChapter?'enoch':illustrationKey?'verse-illustration':memoKey?'verse-memo':torahDate?'torah':day?'journal':prayerId?'prayer':editorId?'prayer-edit':Object.hasOwn(screens,hash) && !['verse-illustration','verse-memo','journal','prayer','prayer-edit'].includes(hash)?hash:'bible';
+  const route = enochChapter || illustrationKey || memoKey || torahDate || day || prayerId || editorId?hash:next;
   const changed = activeRoute!==route;
   if(changed&&view==='bible'&&next!=='bible'&&splitStudyOrigin){splitStudyOrigin=undefined;splitViews.delete('bible');}
   if(changed)rememberPagePosition();
@@ -4179,6 +4235,7 @@ function render(studyFromSelection = false, studyFromFirstVerse = false) {
   activeRoute = route;
   view = next;
   main.classList.toggle('reader-view',view==='bible');
+  main.classList.toggle('enoch-view',view==='enoch');
   main.classList.toggle('study-view',view==='commentary' || view==='original');
   main.classList.toggle('journal-view',view==='journal');
   main.classList.toggle('today-view',view==='today');
@@ -4217,7 +4274,7 @@ function render(studyFromSelection = false, studyFromFirstVerse = false) {
   const isReading=['bible','commentary','original'].includes(view);
   cancelVerseArrival();
   verseMemosByAddress=indexVerseMemos();
-  main.innerHTML=screens[view](illustrationKey || memoKey || prayerId || editorId);
+  main.innerHTML=screens[view](enochChapter || illustrationKey || memoKey || prayerId || editorId);
   for(const image of main.querySelectorAll('.hanukkah-menorah > img, .hebrew-festival-art')){
     const illustration=image.closest('.hanukkah-menorah')||image;
     const reveal=()=>illustration.classList.add('is-ready');
@@ -4278,7 +4335,7 @@ function render(studyFromSelection = false, studyFromFirstVerse = false) {
   renderSplitReader();
   resizeEditorWriting();
   updateVerseScrollRoom();
-  const navView = ['bible-map','seven-study','bible-background'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule','newyear'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
+  const navView = ['enoch','bible-map','seven-study','bible-background'].includes(view)?'atlas':['hebrew-guide','torah','torah-schedule','newyear'].includes(view)?'calendar':view==='today-reading'?'today':['commentary','original'].includes(view)?'bible':['journals','torah-notes','prayers','thoughts','reading','book-checks','prayer','prayer-edit','journal'].includes(view)?'records':view;
   state.menuOrder.forEach((route,index)=>{
     const button = menuItems.get(route);
     if (menuBar.children[index]!==button) menuBar.insertBefore(button,menuBar.children[index]);
@@ -4839,6 +4896,8 @@ function validatedBackup(payload) {
 }
 let pendingImport, pendingComparison = [], pendingMenuOrder = [];
 const actions = {
+  'pick-enoch-chapter':showEnochChapterPicker,
+  'open-enoch-chapter':openEnochChapter,
   'torah-edition':showTorahEdition,
   'resume-bible'() {
     const ref = bibleResumeRef();
