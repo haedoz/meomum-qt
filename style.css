@@ -7571,73 +7571,16 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
 
 .apocrypha-library-section { margin-block: 24px 12px; }
 .apocrypha-library-section > h2 { margin: 0 0 10px; font-size: 1rem; }
-#main.apocrypha-view { padding-top: 0; }
-.apocrypha-toolbar.reading-toolbar {
-  grid-template-columns: minmax(0, 1fr) minmax(80px, .78fr) 42px 42px;
+.reading-toolbar.apocrypha-toolbar { grid-template-columns: minmax(0, 1fr); }
+.reader-view .apocrypha-toolbar > .apocrypha-controls {
+  grid-template-columns: minmax(0, 1fr) minmax(80px, .65fr);
 }
-.apocrypha-book-label,
-.apocrypha-toolbar .apocrypha-chapter-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-}
-.apocrypha-book-label {
-  justify-content: flex-start;
-  gap: 7px;
-  padding-inline: 10px;
-  font-size: .875rem;
-  font-weight: 650;
-}
-.apocrypha-book-label svg, .apocrypha-chapter-arrow svg { width: 16px; height: 16px; flex: none; }
-.apocrypha-toolbar > .field { position: relative; }
-.apocrypha-toolbar .reader-picker-trigger { height: 42px; border-radius: 12px; }
-.apocrypha-toolbar > .field::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  inset-inline-end: 12px;
-  width: 6px;
-  height: 6px;
-  border: solid var(--muted);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-.apocrypha-passage {
-  gap: 0;
-  padding: clamp(16px, 3vw, 30px);
-  background: var(--reading-surface, var(--card));
-  touch-action: pan-y;
-}
-.apocrypha-passage h1 { margin: 0 0 1em; font-size: clamp(1.12rem, 2.1vw, 1.42rem); line-height: 1.4; }
-.apocrypha-text {
-  max-inline-size: 76ch;
-  font-family: var(--font-ko);
-  font-size: var(--reading-size, 15px);
-  letter-spacing: var(--reading-tracking);
-  line-height: max(1.6, var(--reading-leading, 1.6));
-  overflow-wrap: anywhere;
-  word-break: keep-all;
-}
-.apocrypha-text p { margin: 0 0 .95em; }
-.apocrypha-text p:last-child { margin-bottom: 0; }
-.apocrypha-text h2 { margin: 1.4em 0 .6em; font-size: 1em; }
-.apocrypha-verse {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: .5em;
-}
-.apocrypha-verse-number {
-  align-self: baseline;
-  color: var(--accent-ink);
-  font-size: .85em;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
+.apocrypha-book-label { gap: 7px; }
+.reader-picker-trigger.apocrypha-book-label > svg { display: block; width: 15px; height: 15px; flex: none; }
+.apocrypha-passage .passage-title { margin: 0; }
+.apocrypha-passage .verse { margin: 0; cursor: auto; }
+.apocrypha-passage .apocrypha-paragraph:not(:has(> .mark)) { grid-template-columns: minmax(0, 1fr); }
+.apocrypha-combined-number { --verse-num-width: max-content; }
 .apocrypha-footer { margin-block: 14px 6px; }
 .apocrypha-source {
   display: grid;

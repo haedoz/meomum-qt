@@ -4127,28 +4127,31 @@ function apocryphaLocation(route) {
 
 function apocryphaChapterButton(chapter,direction) {
   const label=direction==='left'?'이전 장':'다음 장';
-  return '<button class="btn apocrypha-chapter-arrow" type="button" aria-label="'+label+'" '+
+  return '<button class="btn chapter-arrow" type="button" aria-label="'+label+'" '+
     (chapter?'data-action="open-apocrypha-chapter" data-apocrypha-chapter="'+chapter.id+'"':'disabled')+'>'+
     icon(direction)+'</button>';
 }
 
 function apocryphaParagraph(paragraph) {
-  if(typeof paragraph==='string')return '<p>'+esc(paragraph)+'</p>';
-  if(paragraph.heading)return '<h2>'+esc(paragraph.heading)+'</h2>';
-  return '<p class="apocrypha-verse"><span class="apocrypha-verse-number">'+esc(paragraph.number)+
-    '</span><span>'+esc(paragraph.text)+'</span></p>';
+  if(typeof paragraph==='string')return '<p class="verse apocrypha-paragraph" lang="ko"><span class="verse-content">'+esc(paragraph)+'</span></p>';
+  if(paragraph.heading)return '<h2 class="bible-section-heading">'+esc(paragraph.heading)+'</h2>';
+  const numberClass=paragraph.number.includes(',')?' apocrypha-combined-number':verseNumberClass(paragraph.number);
+  return '<p class="verse'+numberClass+'" lang="ko"><span class="number">'+esc(paragraph.number)+
+    '</span><span class="verse-content">'+esc(paragraph.text)+'</span></p>';
 }
 
 function apocryphaScreen({id,book,index}) {
   const chapter=book.chapters[index];
-  const arrows=apocryphaChapterButton(book.chapters[index-1],'left')+
-    apocryphaChapterButton(book.chapters[index+1],'right');
+  const title=chapter.title?'<h2 class="bible-section-heading">'+esc(chapter.title)+'</h2>':'';
   return '<nav class="reading-toolbar apocrypha-toolbar" aria-label="'+esc(book.title)+' 장 이동">'+
-    '<span class="apocrypha-book-label">'+icon('book')+esc(book.title)+'</span>'+
-    readerPickerField('',chapter.label,'pick-apocrypha-chapter','장 선택')+arrows+'</nav>'+
+    '<div class="reader-controls apocrypha-controls"><span class="reader-picker-trigger apocrypha-book-label">'+
+    icon('book')+esc(book.title)+'</span>'+
+    readerPickerField('',chapter.label,'pick-apocrypha-chapter','장 선택')+'</div></nav>'+
     '<article class="reading bible-passage apocrypha-passage" aria-labelledby="apocrypha-chapter-title">'+
-    '<h1 id="apocrypha-chapter-title" tabindex="-1">'+esc(chapter.label)+(chapter.title?' · '+esc(chapter.title):'')+'</h1>'+
-    '<div class="apocrypha-text">'+chapter.paragraphs.map(apocryphaParagraph).join('')+'</div></article>'+
+    '<header class="passage-heading passage-navigation">'+apocryphaChapterButton(book.chapters[index-1],'left')+
+    '<h1 id="apocrypha-chapter-title" class="passage-title" tabindex="-1"><strong>'+esc(book.title+' '+chapter.label)+'</strong></h1>'+
+    apocryphaChapterButton(book.chapters[index+1],'right')+'</header>'+
+    title+chapter.paragraphs.map(apocryphaParagraph).join('')+'</article>'+
     '<footer class="apocrypha-footer"><a class="apocrypha-source" href="./'+id+'-source.pdf" target="_blank" rel="noopener">'+
     '<span class="apocrypha-source-icon">'+icon('note')+'</span>'+
     '<span class="apocrypha-source-copy"><strong>'+esc(book.title)+' 원본 PDF</strong><small>새 탭에서 열기</small></span>'+
@@ -4262,8 +4265,7 @@ function render(studyFromSelection = false, studyFromFirstVerse = false) {
   }
   activeRoute = route;
   view = next;
-  main.classList.toggle('reader-view',view==='bible');
-  main.classList.toggle('apocrypha-view',view==='apocrypha');
+  main.classList.toggle('reader-view',view==='bible'||view==='apocrypha');
   main.classList.toggle('study-view',view==='commentary' || view==='original');
   main.classList.toggle('journal-view',view==='journal');
   main.classList.toggle('today-view',view==='today');
