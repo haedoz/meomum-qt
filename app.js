@@ -1,6 +1,5 @@
-import {genExoLiteral,genExoLiteralChapters} from './gen-exo-literal.js?v=560';
-import {jobLiteral,jobLiteralChapters} from './job-literal.js?v=565';
-import {psalmLiteral,psalmLiteralChapters} from './psalm-literal.js?v=565';
+import {genEstLiteral} from './ot-literal-gen-est.js?v=569';
+import {jobMalLiteral} from './ot-literal-job-mal.js?v=569';
 import {koreanRevisedHeadings} from './korean-revised-headings.js?v=398';
 import {cleanReflectionHtml, mountReflectionEditor, prepareReflectionPreviews, validReflectionFormat, compressedPhoto} from './reflection-editor.js?v=556';
 import {spiritStudyAction} from './spirit-study.js';
@@ -2378,12 +2377,12 @@ function literalBibleEdition() {
     candidates.find(id=>editionName(editions[id])==='히브리어헬라어직역') ??
     candidates.find(id=>editionName(editions[id])==='한국어직역') ?? candidates[0];
 }
-const suppliedWordPreviews = {JOB:jobLiteral,PSA:psalmLiteral};
-const suppliedLiteralChapters = {
-  ...genExoLiteralChapters,
-  JOB:{...genExoLiteralChapters.JOB,...jobLiteralChapters},
-  PSA:{...genExoLiteralChapters.PSA,...psalmLiteralChapters}
-};
+const suppliedVerses = {...genEstLiteral,...jobMalLiteral};
+const suppliedLiteralChapters = Object.fromEntries(Object.entries(suppliedVerses).map(([book,chapters]) => [
+  book, Object.fromEntries(Object.entries(chapters).map(([chapter,verses]) => [
+    chapter, Object.fromEntries(Object.entries(verses).map(([verse,[literal]]) => [verse,literal]))
+  ]))
+]));
 function originalPassageSource(book,chapter) {
   const hebrew = testamentByBook[book]==='old';
   const label = hebrew?'BHSStp':'LXXStp';
@@ -2624,8 +2623,7 @@ async function changeWordGloss(button) {
 function originalVerseReading(body,verse,source,chapter) {
   const words = originalVerseLines(body);
   const imported = source.chapters?.[chapter]?.[verse]?.replace(/<W?[HG]\s*\d+[A-Za-z]?\s*>/gi,'').trim();
-  const supplied = suppliedWordPreviews[source.book]?.[chapter]?.[verse] ??
-    genExoLiteral[source.book]?.[chapter]?.[verse];
+  const supplied = suppliedVerses[source.book]?.[chapter]?.[verse];
   const text = Number(verse)<=500?
     imported || words.filter(word=>word.form).map(word=>word.form).join(' ').replace(/־\s+/g,'־'):'';
   const original = text?
