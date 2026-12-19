@@ -6810,14 +6810,25 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent-soft) 34%, var(--card));
 }
-.original-literal-header > .original-caption {
+.literal-card-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.literal-card-title > .original-caption {
   width: fit-content;
-  margin: 0 0 6px;
+  margin: 0;
   padding: 2px 7px;
   border-radius: 5px;
   background: var(--accent-soft);
   font-size: .72em;
   font-weight: 650;
+}
+.literal-version-label {
+  color: var(--muted);
+  font-size: .72em;
 }
 .original-literal-header {
   display: flex;
@@ -6826,9 +6837,8 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   gap: 6px;
   margin-block-end: 4px;
 }
-.original-literal-header > .original-caption { margin: 0; }
-.original-literal-actions { display: flex; gap: 4px; }
-.original-literal-actions > button {
+.original-literal-actions { display: flex; flex-shrink: 0; gap: 4px; }
+.original-literal-actions > .text-action {
   display: grid;
   place-items: center;
   width: 36px;
@@ -6840,6 +6850,56 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   color: var(--accent-ink);
 }
 .original-literal-actions svg { width: 16px; height: 16px; }
+.literal-compare-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--accent-ink);
+  font-size: .76em;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.literal-compare-button:hover,
+.literal-compare-button[aria-expanded="true"],
+.literal-compare-button[aria-pressed="true"] { background: var(--accent-soft); }
+.literal-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.literal-compare-option {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.literal-compare-option > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-block-end: 5px;
+}
+.literal-compare-option h5 {
+  margin: 0;
+  color: var(--accent-ink);
+  font-size: .83em;
+}
+.literal-compare-option > p {
+  margin: 0;
+  line-height: 1.62;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .original-overview-header:has(.original-overview-actions) {
   display: flex;
   align-items: center;

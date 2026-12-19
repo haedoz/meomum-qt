@@ -2463,28 +2463,67 @@ function readLiteralEdit(address) {
   try { return localStorage.getItem('logbible-literal-edit/'+address); }
   catch { return null; }
 }
+const literalDisplayKey = 'logbible-literal-display/';
+const temporaryLiteralDisplay = new Map();
+function literalShowsBase(address) {
+  if(temporaryLiteralDisplay.has(address))return temporaryLiteralDisplay.get(address);
+  try { return localStorage.getItem(literalDisplayKey+address)==='base'; }
+  catch { return false; }
+}
+function setLiteralDisplay(address,showBase) {
+  try {
+    if(showBase)localStorage.setItem(literalDisplayKey+address,'base');
+    else localStorage.removeItem(literalDisplayKey+address);
+    temporaryLiteralDisplay.delete(address);
+  } catch {
+    temporaryLiteralDisplay.set(address,showBase);
+  }
+}
+function literalComparisonOpen(card) {
+  return Boolean(card.querySelector('[data-literal-action="compare"][aria-expanded="true"]'));
+}
 function refreshLiteralCards(previousEdits) {
   if(previousEdits===state.literalEdits)return;
   for(const card of document.querySelectorAll('.original-literal-card[data-literal-address]')){
     const address=card.dataset.literalAddress;
     const before=previousEdits[address]?.text, after=state.literalEdits[address]?.text;
-    const display=card.querySelector('.original-literal-verse');
-    if(!display||before===after)continue;
+    if(card.querySelector('textarea')||before===after)continue;
     const [book,chapter,verse]=address.split('/');
-    display.textContent=after ?? originalPassageSource(book,chapter).literalChapters?.[chapter]?.[verse] ?? '';
+    const source=originalPassageSource(book,chapter);
+    card.innerHTML=literalCardContents(address,source.literalLabel,source.literalChapters?.[chapter]?.[verse] ?? '',
+      {comparing:literalComparisonOpen(card)});
   }
 }
 function originalEditButton(attribute,action,label,content,className='text-action') {
   return '<button type="button" class="'+className+'" data-'+attribute+'="'+action+'" aria-label="'+label+'" title="'+label+'">'+content+'</button>';
 }
-function literalCardContents(label,text,editing=false) {
+function literalCardContents(address,label,base,{editing=false,comparing=false}={}) {
+  const personal=readLiteralEdit(address);
+  const comparable=Boolean(base.trim()&&personal?.trim());
+  const showBase=comparable&&literalShowsBase(address);
+  comparing=comparing&&comparable&&!editing;
+  const text=editing||!showBase?personal ?? base:base;
+  const compareButton=comparable?'<button type="button" class="literal-compare-button" data-literal-action="compare" aria-expanded="'+comparing+'">'+
+    icon('compare')+'<span>비교</span></button>':'';
   const actions=editing
     ? originalEditButton('literal-action','save','직역 저장',icon('check'))+originalEditButton('literal-action','cancel','편집 취소',icon('close'))
-    : originalEditButton('literal-action','edit','직역 편집',icon('edit'));
-  return '<header class="original-literal-header"><h4 class="original-caption">'+esc(label)+'</h4>'+
+    : compareButton+originalEditButton('literal-action','edit','직역 편집',icon('edit'));
+  const comparisonPart=(title,value,action,selected)=>'<section class="literal-compare-option"><header><h5>'+title+'</h5>'+
+    '<button type="button" class="literal-compare-button" data-literal-action="'+action+'" aria-label="'+title+' 표시" aria-pressed="'+selected+'">'+
+    (selected?'표시 중':'본문에 표시')+'</button></header><p lang="ko" dir="ltr">'+esc(value)+'</p></section>';
+  return '<header class="original-literal-header"><div class="literal-card-title"><h4 class="original-caption">'+esc(label)+'</h4>'+
+    (comparable&&!editing?'<span class="literal-version-label">'+(showBase?'기본 직역':'내 수정본')+'</span>':'')+'</div>'+
     '<div class="original-literal-actions">'+actions+'</div></header>'+
     (editing?'<textarea class="original-literal-input" lang="ko" dir="ltr" rows="3" aria-label="나의 직역">'+esc(text)+'</textarea>':
-      '<p class="original-literal-verse" lang="ko" dir="ltr">'+esc(text)+'</p>');
+      comparing?'<div class="literal-compare-grid">'+comparisonPart('기본 직역',base,'show-base',showBase)+
+        comparisonPart('내 수정본',personal,'show-personal',!showBase)+'</div>':
+        '<p class="original-literal-verse" lang="ko" dir="ltr">'+esc(text)+'</p>');
+}
+function updateVisibleLiteralCards(address,label,base,activeCard) {
+  for(const card of document.querySelectorAll('.original-literal-card[data-literal-address]')){
+    if(card.dataset.literalAddress!==address||(card!==activeCard&&card.querySelector('textarea')))continue;
+    card.innerHTML=literalCardContents(address,label,base,{comparing:card!==activeCard&&literalComparisonOpen(card)});
+  }
 }
 async function changeLiteralEdit(button) {
   const card=button.closest('.original-literal-card');
@@ -2496,14 +2535,26 @@ async function changeLiteralEdit(button) {
   const base=source.literalChapters?.[chapter]?.[verse] ?? '';
   const label=source.literalLabel;
   const action=button.dataset.literalAction;
-  const previous=readLiteralEdit(address);
+  if(card.querySelector('textarea')?.readOnly)return;
+  if(action==='compare'){
+    card.innerHTML=literalCardContents(address,label,base,{comparing:!literalComparisonOpen(card)});
+    card.querySelector('[data-literal-action="compare"]')?.focus({preventScroll:true});
+    return;
+  }
+  if(action==='show-base'||action==='show-personal'){
+    if(!base.trim()||!readLiteralEdit(address)?.trim())return;
+    setLiteralDisplay(address,action==='show-base');
+    updateVisibleLiteralCards(address,label,base,card);
+    card.querySelector('[data-literal-action="compare"]')?.focus({preventScroll:true});
+    return;
+  }
   if (action==='edit') {
-    card.innerHTML=literalCardContents(label,previous ?? base,true);
+    card.innerHTML=literalCardContents(address,label,base,{editing:true});
     card.querySelector('textarea').focus();
     return;
   }
   if (action==='cancel') {
-    card.innerHTML=literalCardContents(label,previous ?? base);
+    card.innerHTML=literalCardContents(address,label,base);
     card.querySelector('[data-literal-action="edit"]').focus({preventScroll:true});
     return;
   }
@@ -2524,12 +2575,7 @@ async function changeLiteralEdit(button) {
     editor.readOnly=false;
     return;
   }
-  const savedText=readLiteralEdit(address) ?? base;
-  for (const visible of document.querySelectorAll('.original-literal-card[data-literal-address]')) {
-    if (visible.dataset.literalAddress===address && (visible===card || !visible.querySelector('textarea'))) {
-      visible.innerHTML=literalCardContents(label,savedText);
-    }
-  }
+  updateVisibleLiteralCards(address,label,base,card);
   card.querySelector('[data-literal-action="edit"]')?.focus({preventScroll:true});
   notify('나의 직역을 저장했어요.');
 }
@@ -2665,7 +2711,7 @@ function originalVerseReading(body,verse,source,chapter) {
   const breakdown = renderOriginalWordBreakdown(words,source);
   const literal=verseEditable
     ? '<div class="original-literal-card" data-literal-address="'+esc(address)+'">'+
-      literalCardContents(source.literalLabel,readLiteralEdit(address) ?? baseLiteral)+'</div>'
+      literalCardContents(address,source.literalLabel,baseLiteral)+'</div>'
     : '';
   const overviewActions=!baseLiteral.trim()&&wordOccurrences.size
     ? '<div class="original-overview-actions">'+wordGlossActions(false)+'</div>' : '';
