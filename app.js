@@ -1342,12 +1342,14 @@ function todayScreen() {
   const {ref:key,body:quote,label} = selectedText.trim()?
     {ref:selectedRef,body:selectedText,label:editionLabel(reader.edition)}:saved ?? {};
   const hasPassage = Boolean(key && verseText(key));
+  const quoteLanguage = key && (localLanguages[readRef(key).edition] ?? (/^[^\p{L}]*[\u05d0-\u05ea]/u.test(quote) ? 'he' : 'ko'));
+  const quoteAttributes = quoteLanguage ? ' lang="'+quoteLanguage+'"'+(quoteLanguage==='he'?' dir="rtl"':'') : '';
   const heroLink = hasPassage?'오늘의 말씀 본문으로 이동':'성경 번역본 추가';
   const heroAction = hasPassage?'data-visit="'+key+'"':'data-nav="settings" data-import-link';
   return '<header class="today-heading"><time class="date-tag" datetime="'+today+'">'+icon('calendar')+longDate(today)+'</time><h1><span class="manna-title-text">TODAY&#39;S</span></h1></header>'+
     '<section class="hero today-verse-card tappable-card" aria-labelledby="today-verse-heading">'+cardHit(heroLink,heroAction)+
     '<h2 id="today-verse-heading"><span class="today-verse-icon">'+icon('sun')+'</span>오늘의 말씀</h2>'+
-    (key?'<div class="today-quote"><div><blockquote>'+esc(quote)+
+    (key?'<div class="today-quote"><div><blockquote'+quoteAttributes+'>'+esc(quote)+
       '</blockquote><p class="ref"><strong>'+esc(reference(key))+'</strong><span>'+esc(label)+'</span></p></div></div>':
       '<p class="today-verse-empty">'+(reader.edition?'이 번역본에는 오늘의 말씀 후보에 해당하는 구절이 없어요.':'사용할 성경 번역본 파일을 추가해 주세요.')+'</p>')+
     '</section>'+
@@ -4990,6 +4992,8 @@ const actions = {
   'choose-font-he'() { document.querySelector('#custom-font-file-he').click(); },
   'choose-font-grc'() { document.querySelector('#custom-font-file-grc').click(); },
   'choose-font-en'() { document.querySelector('#custom-font-file-en').click(); },
+  'remove-custom-font'(button) { confirmCustomFontRemoval(button.dataset.lang); },
+  'confirm-custom-font-removal'(button) { return removeCustomFont(button); },
   'set-lang-font'(btn) {
     const el = btn || event?.target?.closest('[data-lang-font]');
     const lang = el?.dataset.lang;
@@ -6255,7 +6259,8 @@ function migrate(input) {
   result.palette = Object.hasOwn(palettes,input.palette)?input.palette:
     Object.hasOwn(legacyPalettes,input.palette)?legacyPalettes[input.palette]:'gray';
   result.fontChoice = Object.hasOwn(fontChoices,input.fontChoice)?input.fontChoice:'pretendard';
-  result.fontKorean = input.fontKorean ?? input.fontChoice ?? 'pretendard';
+  const koreanFont = input.fontKorean ?? input.fontChoice;
+  result.fontKorean = koreanFont === 'custom' && !customFonts.ko ? 'pretendard' : (koreanFont ?? 'pretendard');
   result.fontEnglish = (input.fontEnglish === 'custom' && customFonts.en) ? 'custom' : 'system';
   result.fontHebrew = (input.fontHebrew === 'custom' && customFonts.he) ? 'custom' : (input.fontHebrew === 'ezra' ? 'ezra' : 'system');
   result.fontGreek = (input.fontGreek === 'custom' && customFonts.grc) ? 'custom' : 'system';
@@ -6288,6 +6293,52 @@ function migrate(input) {
   return result;
 }
 const customFonts = { ko: null, he: null, grc: null, en: null };
+const customFontPreference = {ko:'fontKorean',he:'fontHebrew',grc:'fontGreek',en:'fontEnglish'};
+function legacyFontLanguage(name = '') {
+  const lower = name.toLowerCase();
+  return /ezra|sil|heb/.test(lower) ? 'he' : /greek|grc/.test(lower) ? 'grc' : 'ko';
+}
+function customFontRemoveButton(lang) {
+  return customFonts[lang] ? '<button type="button" class="btn small" data-action="remove-custom-font" data-lang="'+lang+'"'+
+    (importingFont?' disabled':'')+'>가져온 글꼴 삭제</button>' : '';
+}
+function confirmCustomFontRemoval(lang) {
+  if (importingFont || !Object.hasOwn(customFonts,lang) || !customFonts[lang]) return;
+  dialog('가져온 글꼴 삭제','<p><strong>'+esc(customFonts[lang].name)+'</strong> 글꼴을 이 기기의 앱에서 삭제할까요?</p>'+
+    '<div class="row"><button class="btn" value="cancel">취소</button>'+
+    '<button class="btn danger" type="button" data-action="confirm-custom-font-removal" data-lang="'+lang+'">삭제</button></div>');
+}
+async function removeCustomFont(button) {
+  const lang = button.dataset.lang;
+  if (importingFont || !Object.hasOwn(customFonts,lang) || !customFonts[lang]) return;
+  importingFont = true;
+  button.disabled = true;
+  try {
+    await new Promise((resolve,reject)=>{
+      const transaction = db.transaction('local','readwrite');
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error);
+      const store = transaction.objectStore('local');
+      store.delete('custom-font-'+lang);
+      const legacy = store.get('custom-font');
+      legacy.onsuccess = () => {
+        if (legacy.result && legacyFontLanguage(legacy.result.name)===lang) store.delete('custom-font');
+      };
+    });
+    document.fonts.delete(customFonts[lang].face);
+    customFonts[lang] = null;
+    const preference = customFontPreference[lang];
+    if (state[preference]==='custom') state[preference] = lang==='ko' ? 'pretendard' : 'system';
+    if (modal.contains(button)) modal.close();
+    if (await save()) notify('가져온 글꼴을 삭제했어요.');
+  } catch {
+    notify('글꼴을 삭제하지 못했어요. 다시 시도해 주세요.');
+    button.disabled = false;
+  } finally {
+    importingFont = false;
+    render();
+  }
+}
 function activateCustomFont(lang, name, family, face) {
   if (customFonts[lang]?.face) document.fonts.delete(customFonts[lang].face);
   document.fonts.add(face);
@@ -6537,6 +6588,7 @@ function displaySettings() {
       '</div>'+
       '<div class="row" style="margin-top:4px;">'+
         '<button type="button" class="btn small" data-action="choose-font-ko">'+(customFonts.ko ? '한글 글꼴 변경' : '+ 한글 글꼴 파일 가져오기')+'</button>'+
+        customFontRemoveButton('ko')+
         '<input id="custom-font-file-ko" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>'+
       '</div>'+
     '</div>'+
@@ -6553,6 +6605,7 @@ function displaySettings() {
       '</div>'+
       '<div class="row" style="margin-top:4px;">'+
         '<button type="button" class="btn small" data-action="choose-font-he">'+(customFonts.he ? '히브리어 글꼴 변경 (' + esc(customFonts.he.name) + ')' : '+ 히브리어 글꼴 파일(.ttf/.otf) 가져오기')+'</button>'+
+        customFontRemoveButton('he')+
         '<input id="custom-font-file-he" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>'+
       '</div>'+
     '</div>'+
@@ -6569,6 +6622,7 @@ function displaySettings() {
       '</div>'+
       '<div class="row" style="margin-top:4px;">'+
         '<button type="button" class="btn small" data-action="choose-font-grc">'+(customFonts.grc ? '헬라어 글꼴 변경 (' + esc(customFonts.grc.name) + ')' : '+ 헬라어 글꼴 파일(.ttf/.otf) 가져오기')+'</button>'+
+        customFontRemoveButton('grc')+
         '<input id="custom-font-file-grc" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>'+
       '</div>'+
     '</div>'+
@@ -6585,6 +6639,7 @@ function displaySettings() {
       '</div>'+
       '<div class="row" style="margin-top:4px;">'+
         '<button type="button" class="btn small" data-action="choose-font-en">'+(customFonts.en ? '영문 글꼴 변경 (' + esc(customFonts.en.name) + ')' : '+ 영문 글꼴 파일(.ttf/.otf) 가져오기')+'</button>'+
+        customFontRemoveButton('en')+
         '<input id="custom-font-file-en" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>'+
       '</div>'+
     '</div>'+
@@ -7382,9 +7437,6 @@ try {
     loadLocal('custom-font-en').catch(()=>null),
   ]);
   for (const edition of imported.added) registerLocalEdition(edition);
-  state = migrate(saved ?? blank());
-  await migrateLocalLiteralEdits().catch(()=>{});
-
   if (fontKo) {
     try {
       const face = await new FontFace('CustomFont_ko', fontKo.bytes).load();
@@ -7409,11 +7461,11 @@ try {
       activateCustomFont('en', fontEn.name, 'CustomFont_en', face);
     } catch {}
   }
+  state = migrate(saved ?? blank());
+  await migrateLocalLiteralEdits().catch(()=>{});
   if (fontLegacy && !fontHe && !fontKo) {
     try {
-      const lower = (fontLegacy.name || '').toLowerCase();
-      const targetLang = (lower.includes('ezra') || lower.includes('sil') || lower.includes('heb')) ? 'he' :
-                         (lower.includes('greek') || lower.includes('grc')) ? 'grc' : 'ko';
+      const targetLang = legacyFontLanguage(fontLegacy.name);
       const family = 'CustomFont_' + targetLang;
       const face = await new FontFace(family, fontLegacy.bytes).load();
       activateCustomFont(targetLang, fontLegacy.name, family, face);

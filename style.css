@@ -5129,6 +5129,9 @@ dialog .reflection-toolbar-slot { top: 0; }
   text-align-last: start;
   word-break: normal;
 }
+.today-view .today-verse-card .today-quote blockquote[lang="he"] {
+  font-family: var(--font-he, "LogBible Ezra SIL", serif);
+}
 :is(.original-literal-verse,.bible-passage .verse > .verse-content,.today-view .today-verse-card .today-quote blockquote):lang(ko) {
   text-justify: inter-character;
 }
