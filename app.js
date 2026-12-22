@@ -2739,7 +2739,9 @@ document.addEventListener('click',event=>{if(event.target.closest('[data-diction
 function showOriginalMeaning(button) {
   const code = button.dataset.strongCode;
   const word = button.closest('.original-word, .original-overview-word');
-  const form = word?.querySelector('bdi')?.textContent;
+  const originalForm = word?.querySelector('bdi');
+  const form = originalForm?.textContent;
+  const formLanguage = originalForm?.lang === 'he' ? ' lang="he"' : '';
   const gloss = word?.querySelector('.original-gloss')?.textContent;
   const lemma = word?.querySelector('.original-lemma')?.textContent.trim();
   const grammar = word?.querySelector('.original-grammar')?.textContent;
@@ -2755,7 +2757,7 @@ function showOriginalMeaning(button) {
   if(linkedEntry){const elements=[modal,...modal.querySelectorAll('*')];dictionaryTrail.push({html:modal.innerHTML,className:modal.className,positions:elements.map((el,index)=>[index,el.scrollTop,el.scrollLeft]).filter(([,top,left])=>top||left)});}else dictionaryTrail=[];
   dialog(esc(code)+' · '+(code.startsWith('H')?'히브리어':'헬라어'),
     '<div class="dictionary-body" tabindex="0" role="region" aria-label="원어사전 내용">'+definition+
-    (form?'<div class="original-detail-form"><bdi>'+esc(form)+'</bdi></div>':'')+
+    (form?'<div class="original-detail-form"><bdi'+formLanguage+'>'+esc(form)+'</bdi></div>':'')+
     '<dl class="original-detail">'+fields.filter(([,value])=>value).map(([label,value])=>
       '<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></div>','dictionary');
   if(dictionaryTrail.length){const row=modal.querySelector('form>.row');row.insertAdjacentHTML('afterbegin','<button type="button" class="dictionary-back" data-dictionary-back aria-label="이전 해설로 돌아가기">'+icon('left')+'<span>뒤로</span></button>');}
@@ -2766,7 +2768,8 @@ function dictionaryParagraphs(text,current) {
     const lines = block.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
     if (!lines.length) return '';
     const hasHeadword = index===0 && lines[0].length<=110 && /[\u0370-\u03ff\u0590-\u05ff]/u.test(lines[0]);
-    const headword = hasHeadword?'<p class="dictionary-headword"><bdi>'+dictionaryCodes(lines.shift().replace(/\s*\^+\s*/g,' '),current)+'</bdi></p>':'';
+    const headwordLanguage = /[\u0590-\u05ff]/u.test(lines[0]) ? ' lang="he"' : '';
+    const headword = hasHeadword?'<p class="dictionary-headword"><bdi'+headwordLanguage+'>'+dictionaryCodes(lines.shift().replace(/\s*\^+\s*/g,' '),current)+'</bdi></p>':'';
     return headword+lines.map(line=>'<p>'+dictionaryCodes(line,current).replace(/^(\([\da-z]{1,3}\))(?=\s)/i,'<strong class="dictionary-sense">$1</strong>')+'</p>').join('');
   }).join('');
 }
@@ -6349,9 +6352,8 @@ function applyDisplay() {
       custom: customFonts.ko ? `"${customFonts.ko.family}", Pretendard, sans-serif` : 'Pretendard, sans-serif'
     },
     he: {
-      ezra: '"Ezra SIL", "Ezra SIL SR", serif',
-      system: 'system-ui, serif',
-      custom: customFonts.he ? `"${customFonts.he.family}", "Ezra SIL", serif` : '"Ezra SIL", serif'
+      ezra: '"LogBible Ezra SIL", "Ezra SIL", serif',
+      custom: customFonts.he ? `"${customFonts.he.family}", "LogBible Ezra SIL", serif` : '"LogBible Ezra SIL", serif'
     },
     grc: {
       system: 'system-ui, serif',
@@ -6375,7 +6377,7 @@ function applyDisplay() {
     ? fontFamilies.he.custom
     : (state.fontHebrew === 'ezra')
       ? fontFamilies.he.ezra
-      : `${koFont}, "Ezra SIL", system-ui, serif`;
+      : `${koFont}, system-ui, serif`;
 
   const grcFont = (state.fontGreek === 'custom' && customFonts.grc)
     ? fontFamilies.grc.custom
