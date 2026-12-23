@@ -8,6 +8,7 @@ import {startAppUpdates} from './app-updates.js?v=464';
 import {libraryScreen,sevenStudyScreen,studyLibraryAction} from './study-library.js?v=512';
 import {enochChapters} from './enoch-data.js?v=575';
 import {jubileesChapters} from './jubilees-data.js?v=576';
+import {jasherChapters} from './jasher-data.js?v=581';
 import {torahScheduleScreen,torahScheduleAction,torahTitleMeaning} from './torah-schedule.js?v=464';
 import {torahDays,torahVerseCounts,adjacentTorahDay} from './torah-calendar-days.js';
 import {mergeSync,mergeReadingPlan} from './offline-sync.js?v=2';
@@ -4109,17 +4110,25 @@ function bundlesScreen() {
 const apocryphaBooks = new Map([
   ['enoch', {title:'에녹서', description:'에녹 1서', chapters:enochChapters}],
   ['jubilees', {title:'희년서', description:'1–50장', chapters:jubileesChapters}],
+  ['jasher', {title:'야살의 책', description:'유대 전승 문헌 · 1–91장', chapters:jasherChapters, relatedLiterature:true}],
 ]);
 
-function resourceLibraryScreen() {
-  const cards=[...apocryphaBooks].map(([id,book])=>
+function resourceLibrarySection(heading,headingId,books) {
+  const cards=books.map(([id,book])=>
     '<button class="study-library-card" type="button" data-nav="'+id+'/1">'+
     '<span class="study-library-art" aria-hidden="true">'+icon('book')+'</span>'+
     '<span class="study-library-copy"><strong>'+esc(book.title)+'</strong><span>'+esc(book.description)+'</span></span>'+
     '<span class="study-library-arrow" aria-hidden="true">'+icon('right')+'</span></button>'
   ).join('');
-  return libraryScreen()+'<section class="apocrypha-library-section" aria-labelledby="apocrypha-heading">'+
-    '<h2 id="apocrypha-heading">외경</h2><div class="study-library-grid">'+cards+'</div></section>';
+  return '<section class="apocrypha-library-section" aria-labelledby="'+headingId+'">'+
+    '<h2 id="'+headingId+'">'+heading+'</h2><div class="study-library-grid">'+cards+'</div></section>';
+}
+
+function resourceLibraryScreen() {
+  const books=[...apocryphaBooks];
+  return libraryScreen()+
+    resourceLibrarySection('외경','apocrypha-heading',books.filter(([,book])=>!book.relatedLiterature))+
+    resourceLibrarySection('성경 관련 문헌','related-literature-heading',books.filter(([,book])=>book.relatedLiterature));
 }
 
 function apocryphaLocation(route) {
@@ -4148,6 +4157,8 @@ function apocryphaParagraph(paragraph) {
 function apocryphaScreen({id,book,index}) {
   const chapter=book.chapters[index];
   const title=chapter.title?'<h2 class="bible-section-heading">'+esc(chapter.title)+'</h2>':'';
+  const pdfDestination='./'+id+'-source.pdf'+(chapter.pdfPage?'#page='+chapter.pdfPage:'');
+  const pdfDescription=chapter.pdfPage?'새 탭에서 '+chapter.label+' 열기':'새 탭에서 열기';
   return '<nav class="reading-toolbar apocrypha-toolbar" aria-label="'+esc(book.title)+' 장 이동">'+
     '<div class="reader-controls apocrypha-controls"><span class="reader-picker-trigger apocrypha-book-label">'+
     icon('book')+esc(book.title)+'</span>'+
@@ -4157,9 +4168,9 @@ function apocryphaScreen({id,book,index}) {
     '<h1 id="apocrypha-chapter-title" class="passage-title" tabindex="-1"><strong>'+esc(book.title+' '+chapter.label)+'</strong></h1>'+
     apocryphaChapterButton(book.chapters[index+1],'right')+'</header>'+
     title+chapter.paragraphs.map(apocryphaParagraph).join('')+'</article>'+
-    '<footer class="apocrypha-footer"><a class="apocrypha-source" href="./'+id+'-source.pdf" target="_blank" rel="noopener">'+
+    '<footer class="apocrypha-footer"><a class="apocrypha-source" href="'+pdfDestination+'" target="_blank" rel="noopener">'+
     '<span class="apocrypha-source-icon">'+icon('note')+'</span>'+
-    '<span class="apocrypha-source-copy"><strong>'+esc(book.title)+' 원본 PDF</strong><small>새 탭에서 열기</small></span>'+
+    '<span class="apocrypha-source-copy"><strong>'+esc(book.title)+' 원본 PDF</strong><small>'+esc(pdfDescription)+'</small></span>'+
     '<span class="apocrypha-source-open">'+icon('external')+'</span></a></footer>';
 }
 

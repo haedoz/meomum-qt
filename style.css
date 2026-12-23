@@ -7609,7 +7609,7 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: var(--card);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent-soft) 45%, var(--card)), var(--card) 65%);
   color: var(--ink);
   text-decoration: none;
 }
@@ -7624,7 +7624,13 @@ html.writing-focused form[name="year-editor"] :is(input,textarea) { scroll-margi
   color: var(--accent-ink);
 }
 .apocrypha-source-icon svg { width: 20px; height: 20px; }
-.apocrypha-source-open { color: var(--muted); }
+.apocrypha-source-open {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--accent-ink);
+}
 .apocrypha-source-open svg { width: 16px; height: 16px; }
 .apocrypha-source-copy { display: grid; gap: 3px; line-height: 1.35; }
 .apocrypha-source-copy strong { font-size: .875rem; }
