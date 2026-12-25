@@ -4127,7 +4127,7 @@ function resourceLibrarySection(heading,headingId,books) {
 function resourceLibraryScreen() {
   const books=[...apocryphaBooks];
   return libraryScreen()+
-    resourceLibrarySection('외경','apocrypha-heading',books.filter(([,book])=>!book.relatedLiterature))+
+    resourceLibrarySection('위경','apocrypha-heading',books.filter(([,book])=>!book.relatedLiterature))+
     resourceLibrarySection('성경 관련 문헌','related-literature-heading',books.filter(([,book])=>book.relatedLiterature));
 }
 
